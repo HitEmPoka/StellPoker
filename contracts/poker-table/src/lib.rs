@@ -3377,10 +3377,16 @@ impl PokerTableContract {
 
         let amount = table.rake_balance;
         if amount > 0 {
+            let token = token::Client::new(&env, &table.config.token);
+            let reserved = Self::get_pending_withdrawals(env.clone(), table.config.token.clone());
+            let held = token.balance(&env.current_contract_address());
+            if held.saturating_sub(reserved) < amount {
+                return Err(PokerTableError::InvalidAction);
+            }
+
             table.rake_balance = 0;
             save_table(&env, &table);
 
-            let token = token::Client::new(&env, &table.config.token);
             token.transfer(&env.current_contract_address(), &table.admin, &amount);
         }
 
@@ -3404,12 +3410,33 @@ impl PokerTableContract {
         let key = DataKey::ClaimableBalance(table_id, player.clone());
         let current: i128 = env.storage().persistent().get(&key).unwrap_or(0);
         env.storage().persistent().set(&key, &(current + amount));
+
+        if let Ok(table) = load_table(env, table_id) {
+            let res_key = DataKey::PendingWithdrawals(table.config.token);
+            let reserved: i128 = env.storage().persistent().get(&res_key).unwrap_or(0);
+            env.storage().persistent().set(&res_key, &(reserved + amount));
+        }
     }
 
     /// Read a player's withdrawable pull-payment balance for a table.
     pub fn get_withdrawable_balance(env: Env, table_id: u32, player: Address) -> i128 {
         let key = DataKey::ClaimableBalance(table_id, player);
         env.storage().persistent().get(&key).unwrap_or(0)
+    }
+
+    /// Read the total pending pull-payment reserve for an asset.
+    pub fn get_pending_withdrawals(env: Env, token: Address) -> i128 {
+        env.storage()
+            .persistent()
+            .get(&DataKey::PendingWithdrawals(token))
+            .unwrap_or(0)
+    }
+
+    /// Read the unreserved token balance held by the contract for an asset.
+    pub fn get_free_balance(env: Env, token: Address) -> i128 {
+        let held = token::Client::new(&env, &token).balance(&env.current_contract_address());
+        let reserved = Self::get_pending_withdrawals(env, token);
+        held.saturating_sub(reserved)
     }
 
     /// Pull-payment withdrawal for a player's credited balance on a table.
@@ -3420,6 +3447,12 @@ impl PokerTableContract {
         let amount: i128 = env.storage().persistent().get(&key).unwrap_or(0);
         if amount > 0 {
             env.storage().persistent().remove(&key);
+            let res_key = DataKey::PendingWithdrawals(table.config.token.clone());
+            let reserved: i128 = env.storage().persistent().get(&res_key).unwrap_or(0);
+            env.storage()
+                .persistent()
+                .set(&res_key, &reserved.saturating_sub(amount));
+
             let token = token::Client::new(&env, &table.config.token);
             token.transfer(&env.current_contract_address(), &player, &amount);
         }

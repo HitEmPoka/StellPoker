@@ -1240,6 +1240,8 @@ pub enum DataKey {
     SitOutNextBb(u32),
     /// Snapshot of jackpot configuration captured at hand start (#912).
     HandJackpotSnapshot(u32),
+    /// Total pending pull-payment withdrawals reserved per token asset (#913).
+    PendingWithdrawals(Address),
     /// `(hand_number, seat)` of the last bet or raise on the river (#866).
     LastAggressor(u32),
     /// Per-table tournament color-up schedule (#870).
