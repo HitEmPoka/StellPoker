@@ -243,4 +243,17 @@ mod queue_test {
         let overflow = Address::generate(&s.env);
         join(&s, table_id, &overflow, 300);
     }
+
+    #[test]
+    fn duplicate_join_is_rejected_without_double_seating() {
+        let s = setup();
+        let table_id = create_small_table(&s);
+        let p1 = Address::generate(&s.env);
+        join(&s, table_id, &p1, 500);
+
+        let res = s.client.try_join_table(&table_id, &p1, &500);
+        assert!(res.is_err());
+        let table = s.client.get_table(&table_id);
+        assert_eq!(table.players.len(), 1);
+    }
 }

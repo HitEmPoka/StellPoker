@@ -5291,11 +5291,21 @@ impl PokerTableContract {
             return join_queue(&env, table_id, player, buy_in);
         }
 
+        let seat = table.players.len() as u32;
+        // Re-validate seat occupancy immediately before transfer/write (#871).
+        for i in 0..table.players.len() {
+            let p = table
+                .players
+                .get(i)
+                .ok_or(PokerTableError::InvalidPlayerIndex)?;
+            if p.seat_index == seat {
+                return Err(PokerTableError::SeatTaken);
+            }
+        }
+
         // Transfer buy-in to contract.
         let token = token::Client::new(&env, &table.config.token);
         token.transfer(&player, &env.current_contract_address(), &buy_in);
-
-        let seat = table.players.len() as u32;
         table.players.push_back(PlayerState {
             address: player.clone(),
             stack: buy_in,
@@ -5321,6 +5331,53 @@ impl PokerTableContract {
         );
 
         Ok(seat)
+    }
+
+    /// Move a seated player to an open `target_seat` between hands (#873).
+    pub fn request_seat_change(
+        env: Env,
+        table_id: u32,
+        player: Address,
+        target_seat: u32,
+    ) -> Result<(), PokerTableError> {
+        player.require_auth();
+        require_not_paused(&env, table_id)?;
+        let mut table = load_table(&env, table_id)?;
+        if !matches!(table.phase, GamePhase::Waiting) {
+            return Err(PokerTableError::HandAlreadyInProgress);
+        }
+        if target_seat >= table.config.max_players {
+            return Err(PokerTableError::InvalidPlayerIndex);
+        }
+
+        let mut player_idx: Option<u32> = None;
+        for i in 0..table.players.len() {
+            let p = table
+                .players
+                .get(i)
+                .ok_or(PokerTableError::InvalidPlayerIndex)?;
+            if p.seat_index == target_seat {
+                return Err(PokerTableError::SeatTaken);
+            }
+            if constant_time::address_eq(&env, &p.address, &player) {
+                player_idx = Some(i);
+            }
+        }
+
+        let idx = player_idx.ok_or(PokerTableError::PlayerNotAtTable)?;
+        let mut p = table
+            .players
+            .get(idx)
+            .ok_or(PokerTableError::InvalidPlayerIndex)?;
+        p.seat_index = target_seat;
+        table.players.set(idx, p);
+        save_table(&env, &table);
+
+        env.events().publish(
+            (Symbol::new(&env, "seat_changed"), table_id),
+            (player, target_seat),
+        );
+        Ok(())
     }
 
     /// Tables a wallet is currently seated at.
