@@ -277,6 +277,7 @@ fn table_config(admin: &Address, rake_bps: u32) -> TableConfig {
         treasury: None,
         dead_chip_timeout_ledgers: 0,
         reclaim_period_ledgers: 0,
+        max_exposure: 0,
     }
 }
 

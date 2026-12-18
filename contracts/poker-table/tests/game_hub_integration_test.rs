@@ -103,6 +103,7 @@ fn test_game_hub_integration_full_lifecycle() {
         treasury: None,
         dead_chip_timeout_ledgers: 0,
         reclaim_period_ledgers: 0,
+        max_exposure: 0,
     };
 
     let table_id = poker_client.create_table(&table_admin, &config);

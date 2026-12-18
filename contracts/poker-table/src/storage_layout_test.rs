@@ -83,6 +83,8 @@ const EXPECTED_LAYOUT: &[(&str, u32, bool)] = &[
     ("SitOutNextBb", 1, false),
     ("LastAggressor", 1, false),
     ("ColorUpSchedule", 1, false),
+    ("JoinCooldown", 1, false),
+    ("JoinLedger", 2, true),
 ];
 
 /// Construct every `DataKey` variant once so a removal/rename is a
@@ -144,6 +146,8 @@ fn construct_all(env: &Env, table_id: u32, player: &Address) -> std::vec::Vec<Da
         DataKey::SitOutNextBb(table_id),
         DataKey::LastAggressor(table_id),
         DataKey::ColorUpSchedule(table_id),
+        DataKey::JoinCooldown(table_id),
+        DataKey::JoinLedger(table_id, player.clone()),
     ]
 }
 
@@ -204,6 +208,8 @@ fn variant_name(key: &DataKey) -> &'static str {
         DataKey::SitOutNextBb(_) => "SitOutNextBb",
         DataKey::LastAggressor(_) => "LastAggressor",
         DataKey::ColorUpSchedule(_) => "ColorUpSchedule",
+        DataKey::JoinCooldown(_) => "JoinCooldown",
+        DataKey::JoinLedger(_, _) => "JoinLedger",
     }
 }
 
@@ -252,14 +258,16 @@ fn variant_arity(key: &DataKey) -> u32 {
         | DataKey::RabbitHunt(_)
         | DataKey::SitOutNextBb(_)
         | DataKey::LastAggressor(_)
-        | DataKey::ColorUpSchedule(_) => 1,
+        | DataKey::ColorUpSchedule(_)
+        | DataKey::JoinCooldown(_) => 1,
         DataKey::PlayerActionCounter(_, _)
         | DataKey::HandRecord(_, _)
         | DataKey::TimeBank(_, _)
         | DataKey::JackpotClaim(_, _)
         | DataKey::ConfigChangeLog(_, _)
         | DataKey::RakeHistory(_, _)
-        | DataKey::ShownCards(_, _) => 2,
+        | DataKey::ShownCards(_, _)
+        | DataKey::JoinLedger(_, _) => 2,
         DataKey::ActionCommitment(_, _, _)
         | DataKey::ActionCommitmentHash(_, _, _)
         | DataKey::ActionCommitmentNonce(_, _, _) => 3,

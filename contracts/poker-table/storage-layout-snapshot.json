@@ -75,6 +75,18 @@
       "description": "Per-table tournament color-up schedule (#870)."
     },
     {
+      "name": "JoinCooldown",
+      "arity": 1,
+      "domain": "instance",
+      "description": "Per-table join cooldown in ledgers (#921). A seat younger than this is not dealt in."
+    },
+    {
+      "name": "JoinLedger",
+      "arity": 2,
+      "domain": "persistent",
+      "description": "Ledger sequence when a player took their seat (#921): (table_id, player)."
+    },
+    {
       "name": "ConfigChangeLog",
       "arity": 2,
       "domain": "persistent",

@@ -143,6 +143,7 @@ fn cfg(g: &G) -> TableConfig {
         treasury: None,
         dead_chip_timeout_ledgers: 0,
         reclaim_period_ledgers: 0,
+        max_exposure: 0,
     }
 }
 
@@ -393,6 +394,7 @@ fn gas_withdraw_rake() {
         treasury: None,
         dead_chip_timeout_ledgers: 0,
         reclaim_period_ledgers: 0,
+        max_exposure: 0,
     };
     let table_id = g.client.create_table(&g.admin, &config);
     mint_and_join(&g, table_id, 5000);
