@@ -106,6 +106,7 @@ mod queue_test {
             treasury: None,
             dead_chip_timeout_ledgers: 0,
             reclaim_period_ledgers: 0,
+        max_exposure: 0,
         };
         s.client.create_table(&s.admin, &config)
     }

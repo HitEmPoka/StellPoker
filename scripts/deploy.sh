@@ -104,6 +104,10 @@ echo ""
 echo "=== Compiling Noir circuits ==="
 ./scripts/compile-circuits.sh
 
+# Keep the exact compiled artifacts visible in the deployment manifest. A
+# release pipeline can compare these hashes with its on-chain VK inventory.
+./scripts/record-vk-artifact-hashes.sh "${VK_HASH_MANIFEST:-${OUTPUT_ENV_FILE:-.vk-artifact-hashes.env}.vk-hashes}"
+
 # --- Step 3: Set up deployer identity ---
 echo ""
 echo "=== Setting up deployer identity ==="
