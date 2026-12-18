@@ -1,4 +1,5 @@
-use soroban_sdk::{Env, Symbol, Vec};
+use soroban_sdk::xdr::ToXdr;
+use soroban_sdk::{Bytes, BytesN, Env, Symbol, Vec};
 
 use crate::constant_time;
 use crate::metrics;
@@ -43,6 +44,85 @@ pub fn record_action(env: &Env, table: &mut TableState, seat: u32, action: &Acti
 pub fn reset_actions(env: &Env, table: &mut TableState) {
     table.hand_actions = Vec::new(env);
 }
+
+fn push_bytes(preimage: &mut Bytes, bytes: &[u8]) {
+    for b in bytes {
+        preimage.push(*b);
+    }
+}
+
+fn push_u32(preimage: &mut Bytes, value: u32) {
+    push_bytes(preimage, &value.to_le_bytes());
+}
+
+fn push_i128(preimage: &mut Bytes, value: i128) {
+    push_bytes(preimage, &value.to_le_bytes());
+}
+
+fn action_kind_tag(kind: &ActionKind) -> u8 {
+    match kind {
+        ActionKind::Fold => 1,
+        ActionKind::Check => 2,
+        ActionKind::Call => 3,
+        ActionKind::Bet => 4,
+        ActionKind::Raise => 5,
+        ActionKind::AllIn => 6,
+    }
+}
+
+/// Digest of one archived hand: binds the hand number, the dealt players, the
+/// board, the action summary, the payouts, the pot/rake split and the settling
+/// ledger (#920). Anything a standings commitment relies on is covered here.
+fn hand_digest(env: &Env, record: &HandRecord) -> BytesN<32> {
+    let mut preimage = Bytes::new(env);
+    push_u32(&mut preimage, record.hand_number);
+    push_u32(&mut preimage, record.players.len());
+    for i in 0..record.players.len() {
+        if let Some(address) = record.players.get(i) {
+            preimage.append(&address.to_xdr(env));
+        }
+    }
+    push_u32(&mut preimage, record.board.len());
+    for i in 0..record.board.len() {
+        push_u32(&mut preimage, record.board.get(i).unwrap_or(0));
+    }
+    push_u32(&mut preimage, record.actions.len());
+    for i in 0..record.actions.len() {
+        if let Some(action) = record.actions.get(i) {
+            push_u32(&mut preimage, action.seat);
+            preimage.push(action_kind_tag(&action.kind));
+            push_i128(&mut preimage, action.amount);
+        }
+    }
+    push_u32(&mut preimage, record.payouts.len());
+    for i in 0..record.payouts.len() {
+        if let Some(payout) = record.payouts.get(i) {
+            push_u32(&mut preimage, payout.seat);
+            preimage.append(&payout.address.to_xdr(env));
+            push_i128(&mut preimage, payout.amount);
+        }
+    }
+    push_i128(&mut preimage, record.total_pot);
+    push_i128(&mut preimage, record.rake);
+    preimage.push(record.showdown as u8);
+    push_u32(&mut preimage, record.settled_ledger);
+    let digest: BytesN<32> = env.crypto().keccak256(&preimage).into();
+    digest
+}
+
+/// Fold `hand_digest` into the table's rolling history root (#920).
+///
+/// `root' = keccak256(prev_root || digest(hand))`, so a commitment to the root
+/// pins the whole ordered hand sequence, not just the latest hand. Eviction
+/// from the circular buffer does not rewind the root.
+fn advance_root(env: &Env, previous: &BytesN<32>, digest: &BytesN<32>) -> BytesN<32> {
+    let mut preimage = Bytes::new(env);
+    push_bytes(&mut preimage, &previous.to_array());
+    push_bytes(&mut preimage, &digest.to_array());
+    let root: BytesN<32> = env.crypto().keccak256(&preimage).into();
+    root
+}
+
 
 /// Archive a settled hand into the table's circular buffer.
 ///
@@ -94,6 +174,8 @@ pub fn archive_hand(
     };
 
     let mut meta = load_meta(env, table.id);
+    let digest = hand_digest(env, &record);
+    let root = advance_root(env, &meta.root, &digest);
     let slot = meta.next_slot;
     let key = DataKey::HandRecord(table.id, slot);
     env.storage().persistent().set(&key, &record);
@@ -104,6 +186,8 @@ pub fn archive_hand(
         meta.stored += 1;
     }
     meta.total_archived = meta.total_archived.saturating_add(1);
+    meta.root = root;
+    meta.latest_hand_number = record.hand_number;
     save_meta(env, table.id, &meta);
     metrics::record_hand_settled(env, table.id, rake);
 
@@ -113,6 +197,21 @@ pub fn archive_hand(
     );
     Ok(())
 }
+
+/// The table's rolling hand-history root (#920). All-zero until the first hand
+/// archives; afterwards a commitment to this value pins the exact ordered hand
+/// sequence that settled, which is what a tournament standings commitment is
+/// verified against.
+pub fn history_root(env: &Env, table_id: u32) -> BytesN<32> {
+    load_meta(env, table_id).root
+}
+
+/// Hand number of the most recently archived hand (#920). `0` when the table
+/// has not settled a hand yet.
+pub fn last_hand_number(env: &Env, table_id: u32) -> u32 {
+    load_meta(env, table_id).latest_hand_number
+}
+
 
 /// Read up to `limit` archived hands, newest first. A `limit` of 0 (or one
 /// larger than the buffer) returns every stored record.
@@ -206,6 +305,8 @@ pub fn load_meta(env: &Env, table_id: u32) -> HandHistoryMeta {
             next_slot: 0,
             stored: 0,
             total_archived: 0,
+            root: BytesN::from_array(env, &[0u8; 32]),
+            latest_hand_number: 0,
         })
 }
 

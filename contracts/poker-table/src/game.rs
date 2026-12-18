@@ -1,5 +1,6 @@
 use soroban_sdk::{Address, Env, Symbol, Vec};
 
+use crate::anti_snipe;
 use crate::constant_time;
 use crate::game_hub;
 use crate::history;
@@ -33,6 +34,34 @@ pub fn start_new_hand(env: &Env, table: &mut TableState) -> Result<(), PokerTabl
         env.storage()
             .instance()
             .set(&DataKey::SitOutNextBb(table.id), &requests);
+    }
+
+    // Late-join anti-snipe (#921). A seat younger than the join cooldown is
+    // held out of this deal, exactly like a sit-out seat: no cards, no blinds,
+    // no antes. A seat whose cooldown has elapsed is dealt back in. The first
+    // hand of a brand-new table exempts every seat, so a new table can deal
+    // immediately.
+    let first_hand = anti_snipe::is_first_hand(table);
+    for i in 0..table.players.len() {
+        let mut p = table
+            .players
+            .get(i)
+            .ok_or(PokerTableError::InvalidPlayerIndex)?;
+        if first_hand || anti_snipe::seat_is_eligible(env, table, &p.address) {
+            if p.sitting_out && !requests.contains(&p.address) {
+                p.sitting_out = false;
+                table.players.set(i, p);
+            }
+            continue;
+        }
+        if !p.sitting_out {
+            p.sitting_out = true;
+            env.events().publish(
+                (Symbol::new(env, "join_cooldown_hold"), table.id),
+                (p.address.clone(), table.hand_number),
+            );
+        }
+        table.players.set(i, p);
     }
 
     // Rotate dealer button

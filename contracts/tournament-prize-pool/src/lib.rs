@@ -2,10 +2,15 @@
 #![allow(deprecated)]
 
 use soroban_sdk::{
-    contract, contracterror, contractimpl, contracttype, token, Address, Env, Symbol, Vec,
+    contract, contracterror, contractimpl, contracttype, token, Address, BytesN, Env, Symbol, Vec,
 };
 
 pub const BPS_DIVISOR: i128 = 10_000;
+
+/// Maximum configurable dispute window in ledgers (~5 s each). ~24 h.
+pub const MAX_DISPUTE_WINDOW_LEDGERS: u64 = 17_280;
+/// Default dispute window: 120 ledgers ≈ 10 minutes.
+pub const DEFAULT_DISPUTE_WINDOW_LEDGERS: u64 = 120;
 
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -32,6 +37,10 @@ pub struct TournamentConfig {
     pub payout_mode: PayoutMode,
     pub top_n_bps: Vec<u32>, // Basis points for each place (e.g. [5000, 3000, 2000] for top 3)
     pub start_time: u64,     // Ledger timestamp
+    /// Dispute window in ledgers before funds become claimable after
+    /// `finalize_tournament` is called (#920). Capped at
+    /// `MAX_DISPUTE_WINDOW_LEDGERS`. `0` falls back to the default.
+    pub dispute_window_ledgers: u64,
 }
 
 #[contracttype]
@@ -56,6 +65,14 @@ pub struct TournamentState {
     pub total_bounty_collected: i128,
     pub net_prize_pool: i128,
     pub payouts_distributed: bool,
+    /// keccak256 root of the poker-table hand-history that covers this
+    /// tournament (#920). Committed by the admin when calling
+    /// `commit_standings`; payout functions verify that the commitment is
+    /// present before releasing funds.
+    pub hand_history_root: Option<BytesN<32>>,
+    /// Ledger timestamp after which funds are claimable, set when the
+    /// standings commitment is recorded (#920). `0` means not yet set.
+    pub claimable_after: u64,
 }
 
 #[contracttype]
@@ -95,6 +112,14 @@ pub enum TournamentError {
     PayoutsAlreadyDistributed = 13,
     InvalidRankings = 14,
     InvalidStackCounts = 15,
+    /// Payout attempted before a standings commitment has been recorded (#920).
+    StandingsNotCommitted = 16,
+    /// Dispute window has not yet elapsed (#920).
+    DisputeWindowActive = 17,
+    /// The provided hand-history root does not match the recorded commitment (#920).
+    HandHistoryRootMismatch = 18,
+    /// The dispute window exceeds `MAX_DISPUTE_WINDOW_LEDGERS` (#920).
+    InvalidDisputeWindow = 19,
 }
 
 #[contract]
@@ -181,6 +206,8 @@ impl TournamentPrizePoolContract {
             total_bounty_collected: 0,
             net_prize_pool: 0,
             payouts_distributed: false,
+            hand_history_root: None,
+            claimable_after: 0,
         };
 
         env.storage()
@@ -413,6 +440,14 @@ impl TournamentPrizePoolContract {
             return Err(TournamentError::PayoutsAlreadyDistributed);
         }
 
+        // Require a standings commitment and an elapsed dispute window (#920).
+        if state.hand_history_root.is_none() {
+            return Err(TournamentError::StandingsNotCommitted);
+        }
+        if env.ledger().timestamp() < state.claimable_after {
+            return Err(TournamentError::DisputeWindowActive);
+        }
+
         let splits = match state.config.payout_mode {
             PayoutMode::WinnerTakeAll => {
                 let mut v = Vec::new(&env);
@@ -470,6 +505,14 @@ impl TournamentPrizePoolContract {
         }
         if state.payouts_distributed {
             return Err(TournamentError::PayoutsAlreadyDistributed);
+        }
+
+        // Require a standings commitment and an elapsed dispute window (#920).
+        if state.hand_history_root.is_none() {
+            return Err(TournamentError::StandingsNotCommitted);
+        }
+        if env.ledger().timestamp() < state.claimable_after {
+            return Err(TournamentError::DisputeWindowActive);
         }
 
         let n = final_players.len();
@@ -537,6 +580,14 @@ impl TournamentPrizePoolContract {
             return Err(TournamentError::PayoutsAlreadyDistributed);
         }
 
+        // Require a standings commitment and an elapsed dispute window (#920).
+        if state.hand_history_root.is_none() {
+            return Err(TournamentError::StandingsNotCommitted);
+        }
+        if env.ledger().timestamp() < state.claimable_after {
+            return Err(TournamentError::DisputeWindowActive);
+        }
+
         let mut sum: i128 = 0;
         for i in 0..payouts.len() {
             let (_, amt) = payouts.get(i).unwrap();
@@ -563,6 +614,53 @@ impl TournamentPrizePoolContract {
         env.events().publish(
             (Symbol::new(&env, "custom_prizes_distributed"),),
             (tournament_id, sum),
+        );
+        Ok(())
+    }
+
+    /// Commit the hand-history root and open the dispute window (#920).
+    ///
+    /// Must be called by the tournament admin while the tournament is Running.
+    /// Payout functions are blocked until this commitment is recorded **and**
+    /// the dispute window has elapsed.
+    ///
+    /// `hand_history_root` — the rolling keccak256 root returned by the
+    /// poker-table contract's `get_history_root` for the table that hosted
+    /// this tournament. It binds the declared standings to the on-chain hand
+    /// record so an observer can verify that the payout order matches the
+    /// actual play.
+    pub fn commit_standings(
+        env: Env,
+        caller: Address,
+        tournament_id: u32,
+        hand_history_root: BytesN<32>,
+    ) -> Result<(), TournamentError> {
+        caller.require_auth();
+        let mut state = Self::get_tournament_state(&env, tournament_id)?;
+        if caller != state.admin {
+            return Err(TournamentError::Unauthorized);
+        }
+        if state.status != TournamentStatus::Running {
+            return Err(TournamentError::InvalidStatus);
+        }
+
+        let window = if state.config.dispute_window_ledgers == 0 {
+            DEFAULT_DISPUTE_WINDOW_LEDGERS
+        } else {
+            state.config.dispute_window_ledgers.min(MAX_DISPUTE_WINDOW_LEDGERS)
+        };
+
+        let now = env.ledger().timestamp();
+        state.hand_history_root = Some(hand_history_root.clone());
+        state.claimable_after = now + window;
+
+        env.storage()
+            .persistent()
+            .set(&DataKey::Tournament(tournament_id), &state);
+
+        env.events().publish(
+            (Symbol::new(&env, "standings_committed"),),
+            (tournament_id, hand_history_root, state.claimable_after),
         );
         Ok(())
     }

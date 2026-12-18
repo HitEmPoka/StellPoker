@@ -1991,6 +1991,10 @@ pub struct PlayerPosition {
     pub sitting_out: bool,
     /// Asked to sit out the next big blind (#859).
     pub sit_out_next_bb: bool,
+    /// Ledger at or after which this seat may be dealt in (#921). A seat is
+    /// held out of the deal until its join cooldown elapses; `0` means the
+    /// seat is eligible now. Predictable, so clients can show a countdown.
+    pub eligible_ledger: u32,
     pub phase: GamePhase,
     pub hand_number: u32,
 }
@@ -2212,6 +2216,13 @@ pub struct HandHistoryMeta {
     pub stored: u32,
     /// Hands archived over the table's lifetime, including evicted ones.
     pub total_archived: u32,
+    /// Rolling hash chain over every archived hand (#920). Each settled hand
+    /// folds its digest into the previous root, so a commitment to this root
+    /// pins the exact hand sequence that produced it. All-zero before any hand.
+    pub root: BytesN<32>,
+    /// Hand number of the most recently archived hand (#920). `0` when the
+    /// table has not archived a hand yet.
+    pub latest_hand_number: u32,
 }
 
 /// A contract upgrade proposed through the governance path (Issue #504).
@@ -2605,6 +2616,12 @@ pub enum DataKey {
     LastAggressor(u32),
     /// Per-table tournament color-up schedule (#870).
     ColorUpSchedule(u32),
+    /// Per-table join cooldown in ledgers (#921). A seat younger than this is
+    /// not dealt into a hand until the cooldown elapses.
+    JoinCooldown(u32),
+    /// Ledger sequence at which a seat was taken (#921):
+    /// (table_id, player).
+    JoinLedger(u32, Address),
 }
 
 /// Deterministic odd-chip assignment policy for tournament color-ups (#870).
