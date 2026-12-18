@@ -604,6 +604,8 @@ pub enum PokerTableError {
     InvalidColorUpConfig = 129,
     /// SAC token uses an unsupported decimal scale; amounts cannot be normalized safely.
     UnsupportedTokenScale = 130,
+    /// Target seat is already occupied (concurrent join or seat-change race).
+    SeatTaken = 131,
 }
 
 /// A wallet's position at one table, as returned in bulk by

@@ -849,11 +849,21 @@ impl PokerTableContract {
             return join_queue(&env, table_id, player, buy_in);
         }
 
+        let seat = table.players.len() as u32;
+        // Re-validate seat occupancy immediately before transfer/write (#871).
+        for i in 0..table.players.len() {
+            let p = table
+                .players
+                .get(i)
+                .ok_or(PokerTableError::InvalidPlayerIndex)?;
+            if p.seat_index == seat {
+                return Err(PokerTableError::SeatTaken);
+            }
+        }
+
         // Transfer buy-in to contract.
         let token = token::Client::new(&env, &table.config.token);
         token.transfer(&player, &env.current_contract_address(), &buy_in);
-
-        let seat = table.players.len() as u32;
         table.players.push_back(PlayerState {
             address: player.clone(),
             stack: buy_in,
