@@ -6,6 +6,7 @@ use soroban_sdk::{
 };
 
 mod anti_cheat;
+mod anti_snipe;
 #[cfg(test)]
 mod arg_validation_fuzz_test;
 mod auth;
@@ -287,6 +288,7 @@ fn player_position(env: &Env, player: &Address, table_id: u32) -> PlayerPosition
         total_buy_in: 0,
         sitting_out: false,
         sit_out_next_bb: false,
+        eligible_ledger: 0,
         phase,
         hand_number,
     };
@@ -306,6 +308,7 @@ fn player_position(env: &Env, player: &Address, table_id: u32) -> PlayerPosition
                     total_buy_in: p.total_buy_in,
                     sitting_out: p.sitting_out,
                     sit_out_next_bb: game::sit_out_requests(env, table_id).contains(player),
+                    eligible_ledger: anti_snipe::seat_eligibility_ledger(env, &table, player),
                     phase: table.phase.clone(),
                     hand_number: table.hand_number,
                 };
@@ -648,6 +651,9 @@ fn seat_next_from_queue(env: &Env, table_id: u32) -> Result<(), PokerTableError>
     });
     save_table(env, &table);
     save_queue(env, table_id, &new_queue);
+    // The cooldown counts from the moment the queued player actually takes
+    // the seat, not from when they escrowed their buy-in (#921).
+    anti_snipe::record_join(env, table_id, &next.player);
     metrics::record_seats_added(env, 1);
 
     env.events().publish(
@@ -869,6 +875,8 @@ impl PokerTableContract {
 
         save_table(&env, &table);
         index_player_table(&env, &player, table_id);
+        // Seat age drives the anti-snipe join cooldown (#921).
+        anti_snipe::record_join(&env, table_id, &player);
         metrics::record_seats_added(&env, 1);
         // Initialize time bank for the new player if configured
         time_bank::init_for_player(&env, table_id, &player, None);
@@ -1119,6 +1127,8 @@ impl PokerTableContract {
 
         save_table(&env, &table);
         unindex_player_table(&env, &player, table_id);
+        // The seat's join record leaves with it (#921).
+        anti_snipe::clear_join(&env, table_id, &player);
         metrics::record_seats_removed(&env, 1);
 
         env.events().publish(
@@ -1197,6 +1207,25 @@ impl PokerTableContract {
         }
         if table.players.len() < table.config.min_players {
             return Err(PokerTableError::NotEnoughPlayers);
+        }
+
+        // Late-join anti-snipe (#921): a fresh seat is not dealt into the next
+        // hand, so a hand only starts when enough *eligible* seats exist. The
+        // first hand of a brand-new table is exempt, and the cooldown is capped
+        // by `anti_snipe::MAX_JOIN_COOLDOWN_LEDGERS`, so this can never lock a
+        // table for long.
+        if table.hand_number > 0 {
+            let mut eligible: u32 = 0;
+            for i in 0..table.players.len() {
+                if let Some(p) = table.players.get(i) {
+                    if anti_snipe::seat_is_eligible(&env, &table, &p.address) {
+                        eligible += 1;
+                    }
+                }
+            }
+            if eligible < table.config.min_players {
+                return Err(PokerTableError::NotEnoughEligiblePlayers);
+            }
         }
 
         // Reset settlement_entered_ledger when a new hand starts
@@ -2318,6 +2347,49 @@ impl PokerTableContract {
     /// retained right now and how many hands have been archived in total.
     pub fn get_hand_history_meta(env: Env, table_id: u32) -> HandHistoryMeta {
         history::load_meta(&env, table_id)
+    }
+
+    /// Rolling keccak256 root over every archived hand (#920). Each archived
+    /// hand folds its digest into the previous root, so this value pins the
+    /// entire ordered hand sequence. The root starts all-zero and grows with
+    /// the table. A tournament standings commitment must reference a root that
+    /// covers all hands declared in the standings.
+    pub fn get_history_root(env: Env, table_id: u32) -> BytesN<32> {
+        history::history_root(&env, table_id)
+    }
+
+    /// Hand number of the most recently archived hand (#920). `0` when no hand
+    /// has been archived yet.
+    pub fn get_last_archived_hand(env: Env, table_id: u32) -> u32 {
+        history::last_hand_number(&env, table_id)
+    }
+
+    /// Configure the join cooldown for this table (#921). Every seat joined
+    /// after this call must wait `ledgers` ledgers before it may be dealt in.
+    /// `0` disables the hold. The admin or game hub may call this at any time.
+    /// Bounded at `anti_snipe::MAX_JOIN_COOLDOWN_LEDGERS` to prevent lock-outs.
+    pub fn set_join_cooldown(
+        env: Env,
+        table_id: u32,
+        ledgers: u32,
+    ) -> Result<(), PokerTableError> {
+        let table = load_table(&env, table_id)?;
+        require_table_owner_or_governance(&table, &table.admin)?;
+        anti_snipe::set_cooldown(&env, table_id, ledgers)
+    }
+
+    /// Current join cooldown in ledgers for this table (#921).
+    pub fn get_join_cooldown(env: Env, table_id: u32) -> u32 {
+        anti_snipe::cooldown(&env, table_id)
+    }
+
+    /// Ledger at which a seated player becomes eligible to be dealt in (#921).
+    /// Returns `0` if the seat is already eligible or if no cooldown is set.
+    pub fn get_seat_eligibility_ledger(env: Env, table_id: u32, player: Address) -> u32 {
+        match load_table(&env, table_id) {
+            Ok(table) => anti_snipe::seat_eligibility_ledger(&env, &table, &player),
+            Err(_) => 0,
+        }
     }
 
     /// Read any single hole cards voluntarily disclosed after settlement for a hand.
