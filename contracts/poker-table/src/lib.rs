@@ -5736,6 +5736,20 @@ impl PokerTableContract {
 
         game::start_new_hand(&env, &mut table)?;
 
+        // Snapshot jackpot config at hand start so mid-hand admin changes do not
+        // affect the current hand (#912).
+        let snapshot = JackpotSnapshot {
+            hand_number: table.hand_number,
+            jackpot_enabled: env
+                .storage()
+                .persistent()
+                .has(&DataKey::JackpotVerifier(table_id)),
+            jackpot_share_bps: table.config.extra_jackpot_share_bps,
+        };
+        env.storage()
+            .persistent()
+            .set(&DataKey::HandJackpotSnapshot(table_id), &snapshot);
+
         // Notify game hub: start_game with first 2 players.
         let p1 = table
             .players
@@ -7747,6 +7761,13 @@ impl PokerTableContract {
         Ok(table.jackpot_balance)
     }
 
+    /// Read the jackpot config snapshot captured at the start of the current hand.
+    pub fn get_hand_jackpot_snapshot(env: Env, table_id: u32) -> Option<JackpotSnapshot> {
+        env.storage()
+            .persistent()
+            .get(&DataKey::HandJackpotSnapshot(table_id))
+    }
+
     /// Add `amount` to the table's seven-deuce bounty (#856). The table admin
     /// funds it; the chips are escrowed outside the pot and paid to the next
     /// player who wins a showdown outright with 7-2 offsuit. Returns the new
@@ -7891,16 +7912,88 @@ impl PokerTableContract {
 
         let amount = table.rake_balance;
         if amount > 0 {
+            let token = token::Client::new(&env, &table.config.token);
+            let reserved = Self::get_pending_withdrawals(env.clone(), table.config.token.clone());
+            let held = token.balance(&env.current_contract_address());
+            if held.saturating_sub(reserved) < amount {
+                return Err(PokerTableError::InvalidAction);
+            }
+
             table.rake_balance = 0;
             save_table(&env, &table);
 
-            let token = token::Client::new(&env, &table.config.token);
             token.transfer(&env.current_contract_address(), &table.admin, &amount);
         }
 
         env.events().publish(
             (Symbol::new(&env, "rake_withdrawn"), table_id),
             (table.admin.clone(), amount),
+        );
+        Ok(amount)
+    }
+
+    /// Credit winnings to a player's internal pull-payment balance.
+    pub fn credit_withdrawable(
+        env: &Env,
+        table_id: u32,
+        player: &Address,
+        amount: i128,
+    ) {
+        if amount <= 0 {
+            return;
+        }
+        let key = DataKey::ClaimableBalance(table_id, player.clone());
+        let current: i128 = env.storage().persistent().get(&key).unwrap_or(0);
+        env.storage().persistent().set(&key, &(current + amount));
+
+        if let Ok(table) = load_table(env, table_id) {
+            let res_key = DataKey::PendingWithdrawals(table.config.token);
+            let reserved: i128 = env.storage().persistent().get(&res_key).unwrap_or(0);
+            env.storage().persistent().set(&res_key, &(reserved + amount));
+        }
+    }
+
+    /// Read a player's withdrawable pull-payment balance for a table.
+    pub fn get_withdrawable_balance(env: Env, table_id: u32, player: Address) -> i128 {
+        let key = DataKey::ClaimableBalance(table_id, player);
+        env.storage().persistent().get(&key).unwrap_or(0)
+    }
+
+    /// Read the total pending pull-payment reserve for an asset.
+    pub fn get_pending_withdrawals(env: Env, token: Address) -> i128 {
+        env.storage()
+            .persistent()
+            .get(&DataKey::PendingWithdrawals(token))
+            .unwrap_or(0)
+    }
+
+    /// Read the unreserved token balance held by the contract for an asset.
+    pub fn get_free_balance(env: Env, token: Address) -> i128 {
+        let held = token::Client::new(&env, &token).balance(&env.current_contract_address());
+        let reserved = Self::get_pending_withdrawals(env, token);
+        held.saturating_sub(reserved)
+    }
+
+    /// Pull-payment withdrawal for a player's credited balance on a table.
+    pub fn withdraw(env: Env, table_id: u32, player: Address) -> Result<i128, PokerTableError> {
+        player.require_auth();
+        let table = load_table(&env, table_id)?;
+        let key = DataKey::ClaimableBalance(table_id, player.clone());
+        let amount: i128 = env.storage().persistent().get(&key).unwrap_or(0);
+        if amount > 0 {
+            env.storage().persistent().remove(&key);
+            let res_key = DataKey::PendingWithdrawals(table.config.token.clone());
+            let reserved: i128 = env.storage().persistent().get(&res_key).unwrap_or(0);
+            env.storage()
+                .persistent()
+                .set(&res_key, &reserved.saturating_sub(amount));
+
+            let token = token::Client::new(&env, &table.config.token);
+            token.transfer(&env.current_contract_address(), &player, &amount);
+        }
+        env.events().publish(
+            (Symbol::new(&env, "withdrawn"), table_id),
+            (player, amount),
         );
         Ok(amount)
     }

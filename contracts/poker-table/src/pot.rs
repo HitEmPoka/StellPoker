@@ -159,6 +159,42 @@ pub fn apply_rake(
     Ok((net_pots, total_rake))
 }
 
+/// Apply percentage rake excluding `uncalled_amount` and capped at `rake_cap`
+/// (when `rake_cap > 0`).
+pub fn apply_rake_capped(
+    env: &Env,
+    pots: &Vec<SidePot>,
+    rake_bps: u32,
+    rake_cap: i128,
+    uncalled_amount: i128,
+) -> Result<(Vec<SidePot>, i128), PokerTableError> {
+    let mut net_pots: Vec<SidePot> = Vec::new(env);
+    let mut total_rake: i128 = 0;
+    let mut remaining_uncalled = uncalled_amount.max(0);
+    let mut remaining_cap = if rake_cap > 0 { Some(rake_cap) } else { None };
+
+    for i in 0..pots.len() {
+        let pot = pots.get(i).ok_or(PokerTableError::InvalidPlayerIndex)?;
+        let excluded = remaining_uncalled.min(pot.amount);
+        remaining_uncalled -= excluded;
+        let rakeable = pot.amount - excluded;
+
+        let mut rake = mul_bps(rakeable, rake_bps);
+        if let Some(cap_left) = remaining_cap {
+            rake = rake.min(cap_left);
+            remaining_cap = Some(cap_left - rake);
+        }
+
+        total_rake += rake;
+        net_pots.push_back(SidePot {
+            amount: pot.amount - rake,
+            eligible_players: pot.eligible_players,
+        });
+    }
+
+    Ok((net_pots, total_rake))
+}
+
 /// Compute the main pot and any side pots for the current hand.
 ///
 /// Side pots are required whenever players go all-in for different total
