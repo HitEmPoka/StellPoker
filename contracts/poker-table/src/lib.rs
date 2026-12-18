@@ -1204,6 +1204,20 @@ impl PokerTableContract {
 
         game::start_new_hand(&env, &mut table)?;
 
+        // Snapshot jackpot config at hand start so mid-hand admin changes do not
+        // affect the current hand (#912).
+        let snapshot = JackpotSnapshot {
+            hand_number: table.hand_number,
+            jackpot_enabled: env
+                .storage()
+                .persistent()
+                .has(&DataKey::JackpotVerifier(table_id)),
+            jackpot_share_bps: table.config.extra_jackpot_share_bps,
+        };
+        env.storage()
+            .persistent()
+            .set(&DataKey::HandJackpotSnapshot(table_id), &snapshot);
+
         // Notify game hub: start_game with first 2 players.
         let p1 = table
             .players
@@ -3210,6 +3224,13 @@ impl PokerTableContract {
     pub fn get_jackpot_balance(env: Env, table_id: u32) -> Result<i128, PokerTableError> {
         let table = load_table(&env, table_id)?;
         Ok(table.jackpot_balance)
+    }
+
+    /// Read the jackpot config snapshot captured at the start of the current hand.
+    pub fn get_hand_jackpot_snapshot(env: Env, table_id: u32) -> Option<JackpotSnapshot> {
+        env.storage()
+            .persistent()
+            .get(&DataKey::HandJackpotSnapshot(table_id))
     }
 
     /// Add `amount` to the table's seven-deuce bounty (#856). The table admin

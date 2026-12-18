@@ -1238,6 +1238,8 @@ pub enum DataKey {
     /// Players who asked to sit out the next big blind (#859). A listed player
     /// who is also `sitting_out` is sitting that hand out.
     SitOutNextBb(u32),
+    /// Snapshot of jackpot configuration captured at hand start (#912).
+    HandJackpotSnapshot(u32),
     /// `(hand_number, seat)` of the last bet or raise on the river (#866).
     LastAggressor(u32),
     /// Per-table tournament color-up schedule (#870).
@@ -1316,4 +1318,12 @@ pub struct TableExportV1 {
     pub seats: Vec<ExportSeat>,
     pub board_cards: Vec<u32>,
     pub config: TableConfig,
+}
+
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct JackpotSnapshot {
+    pub hand_number: u32,
+    pub jackpot_enabled: bool,
+    pub jackpot_share_bps: u32,
 }
