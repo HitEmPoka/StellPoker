@@ -10,6 +10,9 @@ mod anti_cheat;
 mod arg_validation_fuzz_test;
 mod auth;
 mod ban_list;
+mod table_policy;
+#[cfg(test)]
+mod table_policy_test;
 mod betting;
 #[cfg(test)]
 mod blinds_schedule_test;
@@ -740,6 +743,9 @@ impl PokerTableContract {
         }
         validate_blinds_schedule(&config.blinds_schedule)?;
 
+        // Creation limits and bond (#914). Runs before any state is written.
+        let bond = table_policy::enforce_creation(&env, &admin, &config.token)?;
+
         let table_id = env
             .storage()
             .instance()
@@ -795,6 +801,7 @@ impl PokerTableContract {
             .instance()
             .set(&Symbol::new(&env, "next_id"), &(table_id + 1));
 
+        table_policy::record_creation(&env, table_id, &admin, bond);
         rake_history::record_initial(&env, table_id, table.config.rake_bps, &admin);
 
         env.events()
@@ -833,6 +840,7 @@ impl PokerTableContract {
         if buy_in < table.config.min_buy_in || buy_in > table.config.max_buy_in {
             return Err(PokerTableError::InvalidBuyIn);
         }
+        table_policy::check_buy_in_floor(&env, &table, buy_in)?;
 
         // Check player not already seated.
         for i in 0..table.players.len() {
@@ -970,6 +978,7 @@ impl PokerTableContract {
         {
             return Err(PokerTableError::InvalidRebuyAmount);
         }
+        table_policy::check_buy_in_floor(&env, &table, new_stack)?;
 
         // Take the chips before crediting the stack.
         let token = token::Client::new(&env, &table.config.token);
@@ -993,6 +1002,38 @@ impl PokerTableContract {
 
     /// Chips a seated player has deposited this session (initial buy-in plus
     /// every rebuy) and how many rebuys they have used.
+    /// Admin-only: sets a table's minimum buy-in in big blinds (default 20).
+    pub fn set_min_buy_in_bb(env: Env, table_id: u32, bb: u32) -> Result<(), PokerTableError> {
+        let table = load_table(&env, table_id)?;
+        table_policy::set_min_buy_in_bb(&env, &table, bb)
+    }
+
+    /// The effective minimum buy-in for a table, in token base units. Use this to
+    /// show the bound when `BuyInBelowMinimum` is returned.
+    pub fn get_min_buy_in(env: Env, table_id: u32) -> Result<i128, PokerTableError> {
+        let table = load_table(&env, table_id)?;
+        table_policy::effective_min_buy_in(&env, &table)
+    }
+
+    /// Admin-only: sets the global table-creation policy (bond and rate limits).
+    pub fn set_creation_policy(
+        env: Env,
+        admin: Address,
+        policy: table_policy::CreationPolicy,
+    ) -> Result<(), PokerTableError> {
+        table_policy::set_creation_policy(&env, &admin, policy)
+    }
+
+    /// Admin-only: sets where one table's residual dust is sent on closure.
+    pub fn set_dust_treasury(
+        env: Env,
+        table_id: u32,
+        treasury: Address,
+    ) -> Result<(), PokerTableError> {
+        let table = load_table(&env, table_id)?;
+        table_policy::set_dust_treasury(&env, &table, &treasury)
+    }
+
     pub fn get_player_buy_in(
         env: Env,
         table_id: u32,
@@ -2537,6 +2578,8 @@ impl PokerTableContract {
             return Err(PokerTableError::TableClosureNotReady);
         }
         let refunded = refund_table_players(&env, &mut table)?;
+        table_policy::sweep_residual(&env, &mut table)?;
+        table_policy::release_table(&env, &table);
         env.storage().persistent().remove(&key);
         save_table(&env, &table);
         env.events()
@@ -2643,6 +2686,7 @@ impl PokerTableContract {
         let closure_key = DataKey::TableClosure(table_id);
         env.storage().persistent().remove(&closure_key);
 
+        table_policy::release_table(&env, &table);
         let record = SunsetRecord {
             sunset_at_ledger: env.ledger().sequence(),
             rake_swept,
@@ -3645,6 +3689,7 @@ impl PokerTableContract {
         if base_amount < table.config.min_buy_in || base_amount > table.config.max_buy_in {
             return Err(PokerTableError::InvalidBuyIn);
         }
+        table_policy::check_buy_in_floor(&env, &table, base_amount)?;
 
         // Transfer the currency from player to contract
         let currency_token = token::Client::new(&env, &currency);

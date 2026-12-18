@@ -27,6 +27,9 @@ pub const MIN_REPUTATION: u32 = 0;
 #[contract]
 pub struct PlayerRatingContract;
 
+#[cfg(test)]
+mod stake_weight_test;
+
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct PlayerRating {
@@ -79,6 +82,8 @@ pub enum DataKey {
     Recorder(Address),
     Paused,
     Reputation(Address),
+    /// Cumulative stake a player has put into rated hands (#917).
+    StakeTotal(Address),
 }
 
 #[contracterror]
@@ -327,6 +332,119 @@ impl PlayerRatingContract {
             (winner_index, n, new_winner),
         );
         Ok(())
+    }
+
+    /// Records a hand with each participant's stake (#917). A rating change is scaled by the
+    /// participant's stake weight (see `stake_weight_bps`), so one stake split across many
+    /// wallets gains no more rating than the same stake in one wallet. A player appears on
+    /// the leaderboard only after `min_hands` and a cumulative stake of `PUBLIC_STAKE_TOTAL`.
+    pub fn record_hand_weighted(
+        env: Env,
+        caller: Address,
+        participants: Vec<Address>,
+        stakes: Vec<i128>,
+        winner_index: u32,
+    ) -> Result<(), RatingError> {
+        caller.require_auth();
+        Self::require_not_paused(&env)?;
+        Self::require_recorder_or_admin(&env, &caller)?;
+
+        let n = participants.len();
+        if n < 2 || winner_index >= n || stakes.len() != n {
+            return Err(RatingError::EmptyResults);
+        }
+
+        let cfg = Self::config(&env)?;
+        let ledger = env.ledger().sequence();
+
+        let mut ratings: Vec<u32> = Vec::new(&env);
+        let mut hands: Vec<u32> = Vec::new(&env);
+        let mut wins: Vec<u32> = Vec::new(&env);
+        let mut weights: Vec<u32> = Vec::new(&env);
+        for i in 0..n {
+            let addr = participants.get(i).unwrap();
+            let stake = stakes.get(i).unwrap();
+            if stake < 0 {
+                return Err(RatingError::InvalidConfig);
+            }
+            let pr = Self::get_or_create(&env, &addr, &cfg, ledger);
+            ratings.push_back(pr.rating);
+            hands.push_back(pr.hands_played);
+            wins.push_back(pr.hands_won);
+            weights.push_back(stake_weight_bps(stake));
+        }
+
+        let winner_rating = ratings.get(winner_index).unwrap();
+        let mut opp_sum: u64 = 0;
+        for i in 0..n {
+            if i != winner_index {
+                opp_sum += ratings.get(i).unwrap() as u64;
+            }
+        }
+        let opp_avg = (opp_sum / (n as u64 - 1)) as u32;
+
+        for i in 0..n {
+            let addr = participants.get(i).unwrap();
+            let old_r = ratings.get(i).unwrap();
+            let won = i == winner_index;
+            let raw = if won {
+                elo_delta(winner_rating, opp_avg, true, cfg.k_factor)
+            } else {
+                elo_delta(old_r, winner_rating, false, cfg.k_factor)
+            };
+            let new_r = apply_delta(old_r, scale_delta(raw, weights.get(i).unwrap()));
+
+            let total_stake = Self::add_stake(&env, &addr, stakes.get(i).unwrap());
+            let updated = PlayerRating {
+                address: addr.clone(),
+                rating: new_r,
+                hands_played: hands.get(i).unwrap() + 1,
+                hands_won: wins.get(i).unwrap() + if won { 1 } else { 0 },
+                last_update_ledger: ledger,
+            };
+            env.storage()
+                .persistent()
+                .set(&DataKey::Player(addr.clone()), &updated);
+            env.storage()
+                .persistent()
+                .extend_ttl(&DataKey::Player(addr.clone()), 100_000, 100_000);
+
+            // Off the leaderboard until the player meets both thresholds. Passing
+            // u32::MAX as the minimum removes the entry.
+            let eligible = updated.hands_played >= cfg.min_hands && total_stake >= PUBLIC_STAKE_TOTAL;
+            Self::refresh_leaderboard_entry(&env, &updated, if eligible { cfg.min_hands } else { u32::MAX });
+        }
+
+        env.events().publish(
+            (Symbol::new(&env, "hand_rated_weighted"),),
+            (winner_index, n),
+        );
+        Ok(())
+    }
+
+    /// Cumulative stake a player has put into rated hands.
+    pub fn get_stake_total(env: Env, player: Address) -> i128 {
+        env.storage()
+            .persistent()
+            .get(&DataKey::StakeTotal(player))
+            .unwrap_or(0)
+    }
+
+    /// True when a player's rating is public: enough hands and enough cumulative stake.
+    pub fn is_public_rating(env: Env, player: Address) -> Result<bool, RatingError> {
+        let cfg = Self::config(&env)?;
+        let rating: Option<PlayerRating> = env.storage().persistent().get(&DataKey::Player(player.clone()));
+        let hands = rating.map(|r| r.hands_played).unwrap_or(0);
+        let stake = Self::get_stake_total(env, player);
+        Ok(hands >= cfg.min_hands && stake >= PUBLIC_STAKE_TOTAL)
+    }
+
+    fn add_stake(env: &Env, addr: &Address, stake: i128) -> i128 {
+        let key = DataKey::StakeTotal(addr.clone());
+        let total = env.storage().persistent().get(&key).unwrap_or(0i128) + stake;
+        env.storage().persistent().set(&key, &total);
+        env.storage().persistent().extend_ttl(&key, 100_000, 100_000);
+        total
     }
 
     /// Get a player's rating record (creates default view if never played).
@@ -736,6 +854,29 @@ impl PlayerRatingContract {
 
 /// Integer ELO delta. `won` = true if `player` beat `opponent`.
 /// Uses a piecewise expected-score approximation (no floats on Soroban).
+/// Stake at which a hand counts at full weight.
+pub const STAKE_FULL_WEIGHT: i128 = 1_000_000_000;
+/// Below this stake a hand has no effect on the rating.
+pub const MIN_RATING_STAKE: i128 = 1_000_000;
+/// Cumulative stake required before a rating is public.
+pub const PUBLIC_STAKE_TOTAL: i128 = 10_000_000_000;
+
+/// Stake weight in basis points (0..=10000), linear up to `STAKE_FULL_WEIGHT`.
+/// Stakes under `MIN_RATING_STAKE` weigh 0. A player farming rating with small stakes
+/// therefore gains a fraction of what a high-stake player gains for the same result.
+pub(crate) fn stake_weight_bps(stake: i128) -> u32 {
+    if stake < MIN_RATING_STAKE {
+        return 0;
+    }
+    let capped = stake.min(STAKE_FULL_WEIGHT);
+    ((capped * 10_000) / STAKE_FULL_WEIGHT) as u32
+}
+
+/// Scales a rating delta by a weight in basis points.
+pub(crate) fn scale_delta(delta: i32, weight_bps: u32) -> i32 {
+    ((delta as i64 * weight_bps as i64) / 10_000) as i32
+}
+
 fn elo_delta(player: u32, opponent: u32, won: bool, k: u32) -> i32 {
     // expected score in basis points (0..10000) via logistic approx on rating diff.
     let diff = opponent as i64 - player as i64;
