@@ -1,7 +1,7 @@
 #![no_std]
 
 use soroban_sdk::{
-    contract, contracterror, contractimpl, contracttype, token, Address, Env, Symbol,
+    contract, contracterror, contractimpl, contracttype, token, Address, Env, Symbol, Vec,
 };
 
 /// Loyalty tier based on accumulated lifetime points / rake volume.
@@ -51,6 +51,23 @@ pub struct TierConfig {
     pub diamond_threshold: u64,
 }
 
+/// A referrer's commission on one referee. Accruals stop once `expires_ledger` passes.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Referral {
+    pub referrer: Address,
+    pub commission_bps: u32,
+    pub expires_ledger: u32,
+}
+
+/// Claimable affiliate balance for one referrer.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct AffiliateAccount {
+    pub claimable: i128,
+    pub last_accrual_ledger: u32,
+}
+
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum DataKey {
@@ -61,6 +78,11 @@ pub enum DataKey {
     Player(Address),
     Recorder(Address),
     Paused,
+    Referral(Address),
+    Referees(Address),
+    Affiliate(Address),
+    AffiliateTreasuryCap,
+    AffiliateAccrued,
 }
 
 #[contracterror]
@@ -76,7 +98,20 @@ pub enum RakebackError {
     NoRewardTokenConfigured = 7,
     DiscountExceedsMax = 8,
     InsufficientTokenBalance = 9,
+    InvalidCommission = 10,
+    AlreadyReferred = 11,
+    SelfReferral = 12,
+    AffiliateTreasuryExhausted = 13,
+    NothingToClaim = 14,
+    ClaimWindowExpired = 15,
 }
+
+/// Highest commission a referrer may register, as a share of rake (10%).
+pub const MAX_AFFILIATE_BPS: u32 = 1_000;
+/// Ledgers a referral stays active after registration (about 30 days at 5s per ledger).
+pub const REFERRAL_TERM_LEDGERS: u32 = 518_400;
+/// Ledgers after the last accrual during which a balance can still be claimed.
+pub const CLAIM_WINDOW_LEDGERS: u32 = 518_400;
 
 const DEFAULT_POINTS_PER_RAKE: u32 = 10;
 const DEFAULT_TOKEN_REDEMPTION_RATE: u32 = 100;
@@ -185,6 +220,189 @@ impl RakebackRewardsContract {
         );
 
         Ok(earned_points)
+    }
+
+    /// Registers `referee` under `referrer` at `commission_bps` of rake, capped at MAX_AFFILIATE_BPS.
+    /// A referee has one referrer and cannot refer themselves.
+    pub fn register_referral(
+        env: Env,
+        referrer: Address,
+        referee: Address,
+        commission_bps: u32,
+    ) -> Result<(), RakebackError> {
+        referrer.require_auth();
+        Self::ensure_not_paused(&env)?;
+        if referrer == referee {
+            return Err(RakebackError::SelfReferral);
+        }
+        if commission_bps == 0 || commission_bps > MAX_AFFILIATE_BPS {
+            return Err(RakebackError::InvalidCommission);
+        }
+        let key = DataKey::Referral(referee.clone());
+        if env.storage().persistent().has(&key) {
+            return Err(RakebackError::AlreadyReferred);
+        }
+        let referral = Referral {
+            referrer: referrer.clone(),
+            commission_bps,
+            expires_ledger: env.ledger().sequence() + REFERRAL_TERM_LEDGERS,
+        };
+        env.storage().persistent().set(&key, &referral);
+
+        let referees_key = DataKey::Referees(referrer.clone());
+        let mut referees: Vec<Address> = env
+            .storage()
+            .persistent()
+            .get(&referees_key)
+            .unwrap_or(Vec::new(&env));
+        referees.push_back(referee.clone());
+        env.storage().persistent().set(&referees_key, &referees);
+
+        env.events().publish(
+            (Symbol::new(&env, "referral_registered"), referrer),
+            (referee, commission_bps, referral.expires_ledger),
+        );
+        Ok(())
+    }
+
+    /// Accrues the referrer's commission on `rake_paid` from `referee`. Only an authorized
+    /// recorder calls this. Accrual never changes table balances or pots; it only adds to
+    /// the referrer's claimable ledger. Returns the amount accrued, which is 0 for an expired
+    /// referral or once the treasury cap is reached.
+    pub fn accrue_affiliate(
+        env: Env,
+        caller: Address,
+        referee: Address,
+        rake_paid: i128,
+    ) -> Result<i128, RakebackError> {
+        caller.require_auth();
+        Self::ensure_not_paused(&env)?;
+        if !Self::is_authorized_recorder(&env, &caller) {
+            return Err(RakebackError::Unauthorized);
+        }
+        if rake_paid <= 0 {
+            return Err(RakebackError::InvalidAmount);
+        }
+        let referral: Referral = match env.storage().persistent().get(&DataKey::Referral(referee.clone())) {
+            Some(referral) => referral,
+            None => return Ok(0),
+        };
+        let now = env.ledger().sequence();
+        if now > referral.expires_ledger {
+            return Ok(0);
+        }
+
+        // Commission is capped at MAX_AFFILIATE_BPS of rake, so it cannot exceed the set share.
+        let share_bps = referral.commission_bps.min(MAX_AFFILIATE_BPS) as i128;
+        let mut amount = rake_paid
+            .checked_mul(share_bps)
+            .ok_or(RakebackError::InvalidAmount)?
+            / 10_000;
+
+        let accrued: i128 = env.storage().instance().get(&DataKey::AffiliateAccrued).unwrap_or(0);
+        let cap: i128 = env.storage().instance().get(&DataKey::AffiliateTreasuryCap).unwrap_or(i128::MAX);
+        if accrued >= cap {
+            return Ok(0);
+        }
+        if accrued + amount > cap {
+            amount = cap - accrued;
+        }
+        if amount <= 0 {
+            return Ok(0);
+        }
+
+        env.storage().instance().set(&DataKey::AffiliateAccrued, &(accrued + amount));
+        let account_key = DataKey::Affiliate(referral.referrer.clone());
+        let mut account: AffiliateAccount = env
+            .storage()
+            .persistent()
+            .get(&account_key)
+            .unwrap_or(AffiliateAccount { claimable: 0, last_accrual_ledger: now });
+        account.claimable = account
+            .claimable
+            .checked_add(amount)
+            .ok_or(RakebackError::InvalidAmount)?;
+        account.last_accrual_ledger = now;
+        env.storage().persistent().set(&account_key, &account);
+
+        env.events().publish(
+            (Symbol::new(&env, "affiliate_accrued"), referral.referrer),
+            (referee, amount, account.claimable),
+        );
+        Ok(amount)
+    }
+
+    /// Claims the referrer's whole claimable balance. A second claim with nothing left
+    /// returns NothingToClaim and transfers nothing, so claims are idempotent. A balance
+    /// not claimed within CLAIM_WINDOW_LEDGERS of its last accrual expires and can no
+    /// longer be claimed.
+    pub fn claim_affiliate(env: Env, referrer: Address) -> Result<i128, RakebackError> {
+        referrer.require_auth();
+        Self::ensure_not_paused(&env)?;
+        let account_key = DataKey::Affiliate(referrer.clone());
+        let mut account: AffiliateAccount = env
+            .storage()
+            .persistent()
+            .get(&account_key)
+            .ok_or(RakebackError::NothingToClaim)?;
+        if account.claimable <= 0 {
+            return Err(RakebackError::NothingToClaim);
+        }
+        // An expired balance cannot be claimed. Returning an error reverts all state
+        // changes in Soroban, so nothing is written on this path.
+        let now = env.ledger().sequence();
+        if now > account.last_accrual_ledger + CLAIM_WINDOW_LEDGERS {
+            return Err(RakebackError::ClaimWindowExpired);
+        }
+        let amount = account.claimable;
+        account.claimable = 0;
+        env.storage().persistent().set(&account_key, &account);
+
+        let token_addr: Address = env
+            .storage()
+            .instance()
+            .get(&DataKey::RewardToken)
+            .ok_or(RakebackError::NoRewardTokenConfigured)?;
+        let token_client = token::Client::new(&env, &token_addr);
+        token_client.transfer(&env.current_contract_address(), &referrer, &amount);
+
+        env.events().publish(
+            (Symbol::new(&env, "affiliate_claimed"), referrer),
+            amount,
+        );
+        Ok(amount)
+    }
+
+    /// Returns every referee registered under `referrer`, for the referral graph view.
+    pub fn get_referees(env: Env, referrer: Address) -> Vec<Address> {
+        env.storage()
+            .persistent()
+            .get(&DataKey::Referees(referrer))
+            .unwrap_or(Vec::new(&env))
+    }
+
+    /// Returns the referral record for `referee`, if any.
+    pub fn get_referral(env: Env, referee: Address) -> Option<Referral> {
+        env.storage().persistent().get(&DataKey::Referral(referee))
+    }
+
+    /// Returns the referrer's claimable balance (0 if none).
+    pub fn get_affiliate_balance(env: Env, referrer: Address) -> i128 {
+        env.storage()
+            .persistent()
+            .get::<_, AffiliateAccount>(&DataKey::Affiliate(referrer))
+            .map(|account| account.claimable)
+            .unwrap_or(0)
+    }
+
+    /// Sets the total affiliate accrual the treasury will allow, across all referrers. Admin only.
+    pub fn set_affiliate_treasury_cap(env: Env, cap: i128) -> Result<(), RakebackError> {
+        Self::require_admin(&env)?;
+        if cap < 0 {
+            return Err(RakebackError::InvalidAmount);
+        }
+        env.storage().instance().set(&DataKey::AffiliateTreasuryCap, &cap);
+        Ok(())
     }
 
     /// Get current player rewards profile.

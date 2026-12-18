@@ -127,6 +127,25 @@ pub struct TournamentPrizePoolContract;
 
 #[contractimpl]
 impl TournamentPrizePoolContract {
+    /// Previews TopN payouts for `entrants` players at `buy_in` each, using the
+    /// same validation and split as `create_tournament` and `distribute_top_n_payouts`.
+    /// Returns one amount per finishing position; the amounts sum to the pool.
+    pub fn preview_top_n_payouts(
+        env: Env,
+        buy_in: i128,
+        entrants: u32,
+        top_n_bps: Vec<u32>,
+    ) -> Result<Vec<i128>, TournamentError> {
+        if buy_in <= 0 || entrants == 0 {
+            return Err(TournamentError::InvalidConfig);
+        }
+        validate_payout_curve(&top_n_bps)?;
+        let pool = buy_in
+            .checked_mul(entrants as i128)
+            .ok_or(TournamentError::InvalidConfig)?;
+        Ok(split_prize_pool(&env, pool, &top_n_bps))
+    }
+
     /// Initialize Tournament Prize Pool contract
     pub fn initialize(env: Env, admin: Address) -> Result<(), TournamentError> {
         admin.require_auth();
@@ -164,13 +183,7 @@ impl TournamentPrizePoolContract {
         }
 
         if config.payout_mode == PayoutMode::TopN {
-            let mut sum: u32 = 0;
-            for i in 0..config.top_n_bps.len() {
-                sum = sum.saturating_add(config.top_n_bps.get(i).unwrap());
-            }
-            if sum != 10_000 {
-                return Err(TournamentError::InvalidConfig);
-            }
+            validate_payout_curve(&config.top_n_bps)?;
         }
 
         let tournament_id: u32 = env
@@ -450,21 +463,13 @@ impl TournamentPrizePoolContract {
         }
 
         let token_client = token::Client::new(&env, &state.config.token);
-        let prize_pool = state.net_prize_pool;
-        let mut total_paid: i128 = 0;
+        let amounts = split_prize_pool(&env, state.net_prize_pool, &splits);
 
-        for i in 0..splits.len() {
+        for i in 0..amounts.len() {
             let winner = rankings.get(i).unwrap();
-            let bps = splits.get(i).unwrap();
-            let mut amount = (prize_pool * (bps as i128)) / BPS_DIVISOR;
-            // Add any rounding remainder to 1st place
-            if i == splits.len() - 1 {
-                let diff = prize_pool - (total_paid + amount);
-                amount += diff;
-            }
+            let amount = amounts.get(i).unwrap();
             if amount > 0 {
                 token_client.transfer(&env.current_contract_address(), &winner, &amount);
-                total_paid += amount;
             }
         }
 
@@ -807,6 +812,49 @@ impl TournamentPrizePoolContract {
 
         allocations
     }
+}
+
+/// Checks a TopN payout curve in basis points by position. The curve must be non-empty,
+/// every share must be non-zero, shares must not increase with position, and the
+/// shares must sum to exactly `BPS_DIVISOR`.
+fn validate_payout_curve(curve: &Vec<u32>) -> Result<(), TournamentError> {
+    if curve.is_empty() {
+        return Err(TournamentError::InvalidConfig);
+    }
+    let mut sum: u32 = 0;
+    let mut previous: u32 = u32::MAX;
+    for i in 0..curve.len() {
+        let bps = curve.get(i).unwrap();
+        if bps == 0 || bps > previous {
+            return Err(TournamentError::InvalidConfig);
+        }
+        previous = bps;
+        sum = sum
+            .checked_add(bps)
+            .ok_or(TournamentError::InvalidConfig)?;
+    }
+    if sum as i128 != BPS_DIVISOR {
+        return Err(TournamentError::InvalidConfig);
+    }
+    Ok(())
+}
+
+/// Splits `pool` by `curve`. Each share rounds down. The rounding remainder goes to
+/// the last position in the curve, so the amounts always sum exactly to `pool`.
+fn split_prize_pool(env: &Env, pool: i128, curve: &Vec<u32>) -> Vec<i128> {
+    let mut amounts = Vec::new(env);
+    let mut total: i128 = 0;
+    let last = curve.len() - 1;
+    for i in 0..curve.len() {
+        let bps = curve.get(i).unwrap() as i128;
+        let mut amount = (pool * bps) / BPS_DIVISOR;
+        if i == last {
+            amount = pool - total;
+        }
+        total += amount;
+        amounts.push_back(amount);
+    }
+    amounts
 }
 
 #[cfg(test)]
