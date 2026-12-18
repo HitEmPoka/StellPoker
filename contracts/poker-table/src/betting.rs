@@ -560,3 +560,24 @@ fn find_player_and_max_bet(
     let p = found.ok_or(PokerTableError::PlayerNotAtTable)?;
     Ok((p.seat_index, p, max_bet))
 }
+
+/// Clamps a requested bet/raise amount to the player's effective stack depth (#872).
+pub fn clamp_to_effective_stack(requested: i128, stack: i128) -> i128 {
+    if requested <= 0 || stack <= 0 {
+        return 0;
+    }
+    core::cmp::min(requested, stack)
+}
+
+#[cfg(test)]
+mod stack_depth_tests {
+    use super::clamp_to_effective_stack;
+
+    #[test]
+    fn clamps_over_bet_to_effective_stack_and_preserves_exact_stack() {
+        assert_eq!(clamp_to_effective_stack(500, 1_000), 500);
+        assert_eq!(clamp_to_effective_stack(1_000, 1_000), 1_000);
+        assert_eq!(clamp_to_effective_stack(2_500, 1_000), 1_000);
+        assert_eq!(clamp_to_effective_stack(-50, 1_000), 0);
+    }
+}
