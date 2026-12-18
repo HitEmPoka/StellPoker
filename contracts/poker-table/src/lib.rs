@@ -3370,6 +3370,45 @@ impl PokerTableContract {
         Ok(amount)
     }
 
+    /// Credit winnings to a player's internal pull-payment balance.
+    pub fn credit_withdrawable(
+        env: &Env,
+        table_id: u32,
+        player: &Address,
+        amount: i128,
+    ) {
+        if amount <= 0 {
+            return;
+        }
+        let key = DataKey::ClaimableBalance(table_id, player.clone());
+        let current: i128 = env.storage().persistent().get(&key).unwrap_or(0);
+        env.storage().persistent().set(&key, &(current + amount));
+    }
+
+    /// Read a player's withdrawable pull-payment balance for a table.
+    pub fn get_withdrawable_balance(env: Env, table_id: u32, player: Address) -> i128 {
+        let key = DataKey::ClaimableBalance(table_id, player);
+        env.storage().persistent().get(&key).unwrap_or(0)
+    }
+
+    /// Pull-payment withdrawal for a player's credited balance on a table.
+    pub fn withdraw(env: Env, table_id: u32, player: Address) -> Result<i128, PokerTableError> {
+        player.require_auth();
+        let table = load_table(&env, table_id)?;
+        let key = DataKey::ClaimableBalance(table_id, player.clone());
+        let amount: i128 = env.storage().persistent().get(&key).unwrap_or(0);
+        if amount > 0 {
+            env.storage().persistent().remove(&key);
+            let token = token::Client::new(&env, &table.config.token);
+            token.transfer(&env.current_contract_address(), &player, &amount);
+        }
+        env.events().publish(
+            (Symbol::new(&env, "withdrawn"), table_id),
+            (player, amount),
+        );
+        Ok(amount)
+    }
+
     /// Sweep dead chips (uncollected player stacks and pot) to the treasury contract.
     /// Can be called by anyone after the dead chip timeout has elapsed since the table
     /// entered Settlement phase. The table must have a treasury configured and a non-zero
