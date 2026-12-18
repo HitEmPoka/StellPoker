@@ -594,6 +594,9 @@ pub enum PokerTableError {
     RabbitHuntNotAvailable = 125,
     /// Rabbit-hunt cards must be the next unused deck indices, in order.
     InvalidRabbitHuntIndices = 126,
+    // --- Two-step admin transfer (Issue #906) ---
+    NoPendingAdminTransfer = 127,
+    NotPendingAdmin = 128,
 }
 
 /// A wallet's position at one table, as returned in bulk by
@@ -643,19 +646,19 @@ pub struct PlayerState {
 #[contracttype]
 #[derive(Clone, Debug, PartialEq)]
 pub enum GamePhase {
-    Waiting,      // Waiting for players
+    Waiting,           // Waiting for players
     WaitingForPlayers, // Alias for Waiting (legacy)
-    Dealing,      // Committee is dealing
-    Preflop,      // Betting round: preflop
-    DealingFlop,  // Committee revealing flop
-    Flop,         // Betting round: flop
-    DealingTurn,  // Committee revealing turn
-    Turn,         // Betting round: turn
-    DealingRiver, // Committee revealing river
-    River,        // Betting round: river
-    Showdown,     // Revealing hands and determining winner
-    Settlement,   // Pot distributed, ready for next hand
-    Dispute,      // Something went wrong; funds frozen
+    Dealing,           // Committee is dealing
+    Preflop,           // Betting round: preflop
+    DealingFlop,       // Committee revealing flop
+    Flop,              // Betting round: flop
+    DealingTurn,       // Committee revealing turn
+    Turn,              // Betting round: turn
+    DealingRiver,      // Committee revealing river
+    River,             // Betting round: river
+    Showdown,          // Revealing hands and determining winner
+    Settlement,        // Pot distributed, ready for next hand
+    Dispute,           // Something went wrong; funds frozen
     // Run-It-Twice phases
     AwaitingRunItTwice, // Waiting for all-in players to decide on RIT
     ShowdownRun1,       // First run's showdown
@@ -1095,8 +1098,8 @@ pub struct TableState {
 #[derive(Clone)]
 pub enum DataKey {
     Table(u32),
-    Paused(u32), // per-table pause flag (legacy: full table pause)
-    BettingPaused(u32), // per-table betting pause (blocks new betting actions)
+    Paused(u32),           // per-table pause flag (legacy: full table pause)
+    BettingPaused(u32),    // per-table betting pause (blocks new betting actions)
     SettlementPaused(u32), // per-table settlement pause (blocks hand settlement)
     /// One archived hand: (table_id, circular buffer slot).
     HandRecord(u32, u32),
@@ -1193,6 +1196,8 @@ pub enum DataKey {
     BombPotConfig(u32),
     /// Rabbit-hunt progress `(hand_number, cards_revealed)` for a table (#858).
     RabbitHunt(u32),
+    /// Pending admin transfer for two-step ownership change (#906).
+    PendingAdmin(u32),
 }
 
 /// Stable format version emitted by `export_table_state`.

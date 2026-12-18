@@ -106,6 +106,9 @@ pub enum VerifierError {
     StaleCircuitId = 21,
     UnknownId = 22,
     StaleId = 23,
+    // Two-step admin transfer (Issue #906)
+    NoPendingAdminTransfer = 24,
+    NotPendingAdmin = 25,
 }
 
 #[contracttype]
@@ -161,6 +164,8 @@ pub enum StorageKey {
     CircuitStatus(u32),
     /// Per-reason failure counter, incremented on each verification failure.
     FailureCounter(FailureReason),
+    /// Pending admin transfer for two-step ownership change (#906).
+    PendingAdmin,
 }
 
 /// Versioned registry entry for a circuit verification key. The content hash
@@ -386,6 +391,111 @@ impl ZkVerifierContract {
         governance::load_pending(&env)
     }
 
+    /// Propose a new admin (step 1 of two-step transfer).
+    /// Only the current admin can propose. The new admin must accept via `accept_admin`.
+    /// Emits `admin_proposed` event.
+    pub fn propose_admin(
+        env: Env,
+        current_admin: Address,
+        new_admin: Address,
+    ) -> Result<(), VerifierError> {
+        current_admin.require_auth();
+        let stored_admin: Address = env
+            .storage()
+            .instance()
+            .get(&StorageKey::Admin)
+            .ok_or(VerifierError::NotInitialized)?;
+        if !ct_address_eq(&env, &current_admin, &stored_admin) {
+            return Err(VerifierError::NotAdmin);
+        }
+
+        env.storage()
+            .instance()
+            .set(&StorageKey::PendingAdmin, &new_admin);
+
+        env.events().publish(
+            (Symbol::new(&env, "admin_proposed"),),
+            (current_admin, new_admin.clone()),
+        );
+
+        Ok(())
+    }
+
+    /// Accept admin role (step 2 of two-step transfer).
+    /// Only the pending admin can accept. Completes the transfer.
+    /// Emits `admin_transferred` event.
+    pub fn accept_admin(env: Env, new_admin: Address) -> Result<(), VerifierError> {
+        new_admin.require_auth();
+
+        let pending_admin: Address = env
+            .storage()
+            .instance()
+            .get(&StorageKey::PendingAdmin)
+            .ok_or(VerifierError::NoPendingAdminTransfer)?;
+
+        if !ct_address_eq(&env, &new_admin, &pending_admin) {
+            return Err(VerifierError::NotPendingAdmin);
+        }
+
+        let old_admin: Address = env
+            .storage()
+            .instance()
+            .get(&StorageKey::Admin)
+            .ok_or(VerifierError::NotInitialized)?;
+
+        env.storage().instance().set(&StorageKey::Admin, &new_admin);
+        env.storage().instance().remove(&StorageKey::PendingAdmin);
+
+        env.events().publish(
+            (Symbol::new(&env, "admin_transferred"),),
+            (old_admin, new_admin),
+        );
+
+        Ok(())
+    }
+
+    /// Cancel a pending admin transfer (can be called by current admin).
+    /// Emits `admin_proposal_cancelled` event.
+    pub fn cancel_admin_transfer(env: Env, current_admin: Address) -> Result<(), VerifierError> {
+        current_admin.require_auth();
+        let stored_admin: Address = env
+            .storage()
+            .instance()
+            .get(&StorageKey::Admin)
+            .ok_or(VerifierError::NotInitialized)?;
+        if !ct_address_eq(&env, &current_admin, &stored_admin) {
+            return Err(VerifierError::NotAdmin);
+        }
+
+        let pending_admin: Address = env
+            .storage()
+            .instance()
+            .get(&StorageKey::PendingAdmin)
+            .ok_or(VerifierError::NoPendingAdminTransfer)?;
+
+        env.storage().instance().remove(&StorageKey::PendingAdmin);
+
+        env.events().publish(
+            (Symbol::new(&env, "admin_proposal_cancelled"),),
+            (current_admin, pending_admin),
+        );
+
+        Ok(())
+    }
+
+    /// Get the current admin address.
+    pub fn get_admin(env: Env) -> Result<Address, VerifierError> {
+        env.storage()
+            .instance()
+            .get(&StorageKey::Admin)
+            .ok_or(VerifierError::NotInitialized)
+    }
+
+    /// Get the pending admin address, if any.
+    pub fn get_pending_admin(env: Env) -> Option<Address> {
+        env.storage().instance().get(&StorageKey::PendingAdmin)
+    }
+
     /// Store a verification key for a circuit type.
     /// Called once per circuit during deployment.
     pub fn set_verification_key(
@@ -486,17 +596,14 @@ impl ZkVerifierContract {
         }
 
         // Load VK for this circuit
-        let vk_entry: VerificationKeyEntry = match env
-            .storage()
-            .persistent()
-            .get(&StorageKey::Vk(circuit))
-        {
-            Some(vk) => vk,
-            None => {
-                Self::record_failure(&env, FailureReason::BadVk);
-                return Ok(false);
-            }
-        };
+        let vk_entry: VerificationKeyEntry =
+            match env.storage().persistent().get(&StorageKey::Vk(circuit)) {
+                Some(vk) => vk,
+                None => {
+                    Self::record_failure(&env, FailureReason::BadVk);
+                    return Ok(false);
+                }
+            };
 
         // Parse VK and create verifier
         let verifier = match UltraHonkVerifier::new(&env, &vk_entry.vk_data) {
@@ -1695,8 +1802,7 @@ mod test {
         let public_inputs = Bytes::new(&env);
         let deck_root = BytesN::from_array(&env, &[0u8; 32]);
         let commitments: Vec<BytesN<32>> = Vec::new(&env);
-        let result =
-            client.try_verify_deal(&proof, &public_inputs, &deck_root, &commitments);
+        let result = client.try_verify_deal(&proof, &public_inputs, &deck_root, &commitments);
         assert_eq!(result, Ok(Ok(false)));
         assert_eq!(client.get_failure_count(&FailureReason::MalformedInputs), 1);
     }

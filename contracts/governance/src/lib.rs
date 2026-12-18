@@ -1,7 +1,9 @@
 #![no_std]
 #![allow(deprecated)]
 
-use soroban_sdk::{contract, contracterror, contractimpl, contracttype, symbol_short, Address, Env, Symbol, Vec};
+use soroban_sdk::{
+    contract, contracterror, contractimpl, contracttype, symbol_short, Address, Env, Symbol, Vec,
+};
 
 /// MVP governance contract for committee parameter changes (see ADR-006).
 ///
@@ -26,6 +28,9 @@ pub enum GovernanceError {
     ThresholdNotMet = 10,
     AlreadyExecuted = 11,
     InvalidParam = 12,
+    NoPendingAdminTransfer = 13,
+    NotPendingAdmin = 14,
+    Unauthorized = 15,
 }
 
 #[contracttype]
@@ -68,6 +73,8 @@ pub enum DataKey {
     QuorumBps,
     ApprovalThresholdBps,
     TimelockSeconds,
+    /// Pending admin transfer for two-step ownership change (#906).
+    PendingAdmin,
 }
 
 const BPS_DENOM: u32 = 10_000;
@@ -91,7 +98,10 @@ impl Governance {
         }
         admin.require_auth();
         assert!(!members.is_empty(), "members cannot be empty");
-        assert!(quorum_bps > 0 && quorum_bps <= BPS_DENOM, "invalid quorum_bps");
+        assert!(
+            quorum_bps > 0 && quorum_bps <= BPS_DENOM,
+            "invalid quorum_bps"
+        );
         assert!(
             approval_threshold_bps > 0 && approval_threshold_bps <= BPS_DENOM,
             "invalid approval_threshold_bps"
@@ -100,7 +110,9 @@ impl Governance {
         env.storage().instance().set(&DataKey::Admin, &admin);
         env.storage().instance().set(&DataKey::Initialized, &true);
         env.storage().instance().set(&DataKey::Members, &members);
-        env.storage().instance().set(&DataKey::QuorumBps, &quorum_bps);
+        env.storage()
+            .instance()
+            .set(&DataKey::QuorumBps, &quorum_bps);
         env.storage()
             .instance()
             .set(&DataKey::ApprovalThresholdBps, &approval_threshold_bps);
@@ -157,7 +169,8 @@ impl Governance {
         let quorum_votes = quorum_votes.max(1);
         // Approval votes: floor(votes_needed * approval_bps / 10_000) + 1
         // (strict majority when approval_bps = 5000 and quorum_votes is even).
-        let approval_votes = (quorum_votes as u64 * approval_bps as u64 / BPS_DENOM as u64) as u32 + 1;
+        let approval_votes =
+            (quorum_votes as u64 * approval_bps as u64 / BPS_DENOM as u64) as u32 + 1;
 
         let count: u32 = env
             .storage()
@@ -300,6 +313,118 @@ impl Governance {
         )
     }
 
+    /// Propose a new admin (step 1 of two-step transfer).
+    /// Only the current admin can propose. The new admin must accept via `accept_admin`.
+    /// Emits `admin_proposed` event.
+    pub fn propose_admin(
+        env: Env,
+        current_admin: Address,
+        new_admin: Address,
+    ) -> Result<(), GovernanceError> {
+        Self::require_initialized(&env)?;
+        current_admin.require_auth();
+
+        let stored_admin: Address = env
+            .storage()
+            .instance()
+            .get(&DataKey::Admin)
+            .ok_or(GovernanceError::NotInitialized)?;
+
+        if stored_admin != current_admin {
+            return Err(GovernanceError::Unauthorized);
+        }
+
+        env.storage()
+            .instance()
+            .set(&DataKey::PendingAdmin, &new_admin);
+
+        env.events().publish(
+            (Symbol::new(&env, "admin_proposed"),),
+            (current_admin, new_admin.clone()),
+        );
+
+        Ok(())
+    }
+
+    /// Accept admin role (step 2 of two-step transfer).
+    /// Only the pending admin can accept. Completes the transfer.
+    /// Emits `admin_transferred` event.
+    pub fn accept_admin(env: Env, new_admin: Address) -> Result<(), GovernanceError> {
+        Self::require_initialized(&env)?;
+        new_admin.require_auth();
+
+        let pending_admin: Address = env
+            .storage()
+            .instance()
+            .get(&DataKey::PendingAdmin)
+            .ok_or(GovernanceError::NoPendingAdminTransfer)?;
+
+        if new_admin != pending_admin {
+            return Err(GovernanceError::NotPendingAdmin);
+        }
+
+        let old_admin: Address = env
+            .storage()
+            .instance()
+            .get(&DataKey::Admin)
+            .ok_or(GovernanceError::NotInitialized)?;
+
+        env.storage().instance().set(&DataKey::Admin, &new_admin);
+        env.storage().instance().remove(&DataKey::PendingAdmin);
+
+        env.events().publish(
+            (Symbol::new(&env, "admin_transferred"),),
+            (old_admin, new_admin),
+        );
+
+        Ok(())
+    }
+
+    /// Cancel a pending admin transfer (can be called by current admin).
+    /// Emits `admin_proposal_cancelled` event.
+    pub fn cancel_admin_transfer(env: Env, current_admin: Address) -> Result<(), GovernanceError> {
+        Self::require_initialized(&env)?;
+        current_admin.require_auth();
+
+        let stored_admin: Address = env
+            .storage()
+            .instance()
+            .get(&DataKey::Admin)
+            .ok_or(GovernanceError::NotInitialized)?;
+
+        if stored_admin != current_admin {
+            return Err(GovernanceError::Unauthorized);
+        }
+
+        let pending_admin: Address = env
+            .storage()
+            .instance()
+            .get(&DataKey::PendingAdmin)
+            .ok_or(GovernanceError::NoPendingAdminTransfer)?;
+
+        env.storage().instance().remove(&DataKey::PendingAdmin);
+
+        env.events().publish(
+            (Symbol::new(&env, "admin_proposal_cancelled"),),
+            (current_admin, pending_admin),
+        );
+
+        Ok(())
+    }
+
+    /// Get the current admin address.
+    pub fn get_admin(env: Env) -> Result<Address, GovernanceError> {
+        env.storage()
+            .instance()
+            .get(&DataKey::Admin)
+            .ok_or(GovernanceError::NotInitialized)
+    }
+
+    /// Get the pending admin address, if any.
+    pub fn get_pending_admin(env: Env) -> Option<Address> {
+        env.storage().instance().get(&DataKey::PendingAdmin)
+    }
+
     fn require_initialized(env: &Env) -> Result<(), GovernanceError> {
         if !env.storage().instance().has(&DataKey::Initialized) {
             return Err(GovernanceError::NotInitialized);
@@ -323,7 +448,10 @@ impl Governance {
 #[cfg(test)]
 mod test {
     use super::*;
-    use soroban_sdk::{testutils::{Address as _, Ledger as _}, Address, Env, Vec};
+    use soroban_sdk::{
+        testutils::{Address as _, Ledger as _},
+        Address, Env, Vec,
+    };
 
     const TIMELOCK: u64 = 100;
 
