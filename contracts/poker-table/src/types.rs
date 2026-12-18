@@ -604,6 +604,15 @@ pub enum PokerTableError {
     InvalidColorUpConfig = 129,
     /// SAC token uses an unsupported decimal scale; amounts cannot be normalized safely.
     UnsupportedTokenScale = 130,
+    /// Buy-in or rebuy is below the table's minimum (20 big blinds by default).
+    /// Read the bound through `get_min_buy_in`.
+    BuyInBelowMinimum = 131,
+    /// The creator already has the maximum number of open tables.
+    TableCreationLimitReached = 132,
+    /// The creator has hit the table-creation rate limit for this window.
+    TableCreationRateLimited = 133,
+    /// Residual balances could not be swept on closure.
+    ResidualNotSwept = 134,
 }
 
 /// A wallet's position at one table, as returned in bulk by
