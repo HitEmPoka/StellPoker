@@ -738,6 +738,12 @@ impl PokerTableContract {
         {
             return Err(PokerTableError::InvalidPlayerCount);
         }
+        // max_exposure must be either 0 (unlimited) or at least max_buy_in so
+        // at least one player can join. A cap lower than max_buy_in would make
+        // the table unusable from the start.
+        if config.max_exposure > 0 && config.max_exposure < config.max_buy_in {
+            return Err(PokerTableError::ExposureCapExceeded);
+        }
         validate_blinds_schedule(&config.blinds_schedule)?;
 
         let table_id = env
@@ -847,6 +853,19 @@ impl PokerTableContract {
 
         if (table.players.len() as u32) >= table.config.max_players {
             return join_queue(&env, table_id, player, buy_in);
+        }
+
+        // Reject if adding this buy-in would push total table exposure over the cap.
+        if table.config.max_exposure > 0 {
+            let current_exposure: i128 = table
+                .players
+                .iter()
+                .map(|p| p.stack)
+                .fold(0i128, |acc, s| acc + s)
+                + table.pot;
+            if current_exposure + buy_in > table.config.max_exposure {
+                return Err(PokerTableError::ExposureCapExceeded);
+            }
         }
 
         // Transfer buy-in to contract.
@@ -969,6 +988,19 @@ impl PokerTableContract {
             || new_stack < table.config.min_buy_in
         {
             return Err(PokerTableError::InvalidRebuyAmount);
+        }
+
+        // Reject if the rebuy would push total table exposure over the cap.
+        if table.config.max_exposure > 0 {
+            let current_exposure: i128 = table
+                .players
+                .iter()
+                .map(|p| p.stack)
+                .fold(0i128, |acc, s| acc + s)
+                + table.pot;
+            if current_exposure + amount > table.config.max_exposure {
+                return Err(PokerTableError::ExposureCapExceeded);
+            }
         }
 
         // Take the chips before crediting the stack.
@@ -3210,6 +3242,91 @@ impl PokerTableContract {
     pub fn get_jackpot_balance(env: Env, table_id: u32) -> Result<i128, PokerTableError> {
         let table = load_table(&env, table_id)?;
         Ok(table.jackpot_balance)
+    }
+
+    /// Public solvency check for a table (issue #903).
+    ///
+    /// Returns a [`SolvencyReport`] containing the table's total chip liability
+    /// (all player stacks + pot + rake balance + jackpot balance) and the
+    /// actual on-chain token balance held by the contract. No authentication is
+    /// required; anyone can call this to verify the table remains solvent.
+    ///
+    /// An invariant-violation event is emitted when the token balance falls
+    /// below the computed liability so monitoring infrastructure can detect it
+    /// without polling.
+    pub fn check_solvency(
+        env: Env,
+        table_id: u32,
+    ) -> Result<SolvencyReport, PokerTableError> {
+        let table = load_table(&env, table_id)?;
+
+        let mut total_stacks: i128 = 0;
+        for i in 0..table.players.len() {
+            let p = table
+                .players
+                .get(i)
+                .ok_or(PokerTableError::InvalidPlayerIndex)?;
+            total_stacks += p.stack;
+        }
+
+        let pot = table.pot;
+        let rake_balance = table.rake_balance;
+        let jackpot_balance = table.jackpot_balance;
+        let total_liability = total_stacks + pot + rake_balance + jackpot_balance;
+
+        let token = token::Client::new(&env, &table.config.token);
+        let token_balance = token.balance(&env.current_contract_address());
+
+        let solvent = token_balance >= total_liability;
+
+        if !solvent {
+            env.events().publish(
+                (Symbol::new(&env, "solvency_breach"), table_id),
+                (total_liability, token_balance),
+            );
+        }
+
+        Ok(SolvencyReport {
+            table_id,
+            total_stacks,
+            pot,
+            rake_balance,
+            jackpot_balance,
+            total_liability,
+            token_balance,
+            solvent,
+        })
+    }
+
+    /// Current total exposure and remaining headroom for a table (issue #902).
+    ///
+    /// Returns `(current_exposure, remaining_headroom)` where
+    /// `current_exposure` is `sum(stacks) + pot` and `remaining_headroom` is
+    /// `max_exposure - current_exposure` (or `i128::MAX` when the cap is 0,
+    /// i.e. unlimited). No authentication required.
+    pub fn get_table_exposure(
+        env: Env,
+        table_id: u32,
+    ) -> Result<(i128, i128), PokerTableError> {
+        let table = load_table(&env, table_id)?;
+
+        let mut total_stacks: i128 = 0;
+        for i in 0..table.players.len() {
+            let p = table
+                .players
+                .get(i)
+                .ok_or(PokerTableError::InvalidPlayerIndex)?;
+            total_stacks += p.stack;
+        }
+        let current_exposure = total_stacks + table.pot;
+
+        let remaining_headroom = if table.config.max_exposure == 0 {
+            i128::MAX
+        } else {
+            table.config.max_exposure - current_exposure
+        };
+
+        Ok((current_exposure, remaining_headroom))
     }
 
     /// Add `amount` to the table's seven-deuce bounty (#856). The table admin

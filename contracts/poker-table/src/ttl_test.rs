@@ -84,6 +84,7 @@ fn setup() -> T<'static> {
         treasury: None,
         dead_chip_timeout_ledgers: 0,
         reclaim_period_ledgers: 0,
+        max_exposure: 0,
     };
     let table_id = client.create_table(&admin, &config);
 

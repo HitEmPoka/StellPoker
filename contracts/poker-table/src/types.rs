@@ -119,6 +119,12 @@ pub struct TableConfig {
     /// by proving ownership (calling `reclaim_dead_chips` with a signed message).
     /// `0` disables reclaim period (chips are permanently transferred to treasury).
     pub reclaim_period_ledgers: u32,
+    /// Maximum total token exposure the table may hold across all player stacks
+    /// and the pot at any one time. Joins and rebuys that would push the aggregate
+    /// above this ceiling are rejected with `ExposureCapExceeded`. `0` means
+    /// unlimited (no cap). Can only be lowered below the current exposure for
+    /// new entries — existing chips are unaffected (issue #902).
+    pub max_exposure: i128,
 }
 
 #[contracttype]
@@ -604,6 +610,35 @@ pub enum PokerTableError {
     InvalidColorUpConfig = 129,
     /// SAC token uses an unsupported decimal scale; amounts cannot be normalized safely.
     UnsupportedTokenScale = 130,
+    /// A join or rebuy would push the table's aggregate exposure above its configured cap.
+    ExposureCapExceeded = 131,
+}
+
+/// Point-in-time solvency report for a single table (issue #903).
+///
+/// `total_liability` is the sum of every seated player's stack, any chips
+/// committed to the pot, the accumulated rake balance, and the jackpot pool.
+/// `token_balance` is the actual on-chain token balance held by the contract.
+/// The table is solvent when `token_balance >= total_liability`; a shortfall
+/// indicates chips have been lost or were never escrowed correctly.
+#[contracttype]
+#[derive(Clone, Debug, PartialEq)]
+pub struct SolvencyReport {
+    pub table_id: u32,
+    /// Sum of all seated player stacks.
+    pub total_stacks: i128,
+    /// Chips currently in the pot (live hand only; 0 between hands).
+    pub pot: i128,
+    /// Accumulated house rake not yet withdrawn.
+    pub rake_balance: i128,
+    /// Bad-beat jackpot pool balance.
+    pub jackpot_balance: i128,
+    /// Total chips the contract must be able to cover (`total_stacks + pot + rake_balance + jackpot_balance`).
+    pub total_liability: i128,
+    /// Actual token balance held by the contract address.
+    pub token_balance: i128,
+    /// `true` when `token_balance >= total_liability`.
+    pub solvent: bool,
 }
 
 /// A wallet's position at one table, as returned in bulk by
