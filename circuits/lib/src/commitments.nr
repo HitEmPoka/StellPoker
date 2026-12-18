@@ -1,6 +1,12 @@
 // Poseidon2 commitment utilities for Stellar Poker.
 // Uses Poseidon2 permutation over BN254.
 
+// Canonical domain tags for deck leaves, salts, and hand commitments. Keeping
+// them together prevents callers from inventing incompatible prefixes.
+pub global DOMAIN_DECK_LEAF: Field = 0x5350444c; // "SPDL"
+pub global DOMAIN_SALT: Field = 0x53505354; // "SPST"
+pub global DOMAIN_HAND_COMMITMENT: Field = 0x53504843; // "SPHC"
+
 // Poseidon2 hash: message_length must equal array length
 pub fn poseidon2_hash_2(a: Field, b: Field) -> Field {
     // For Noir 1.0.0-beta, poseidon2_permutation requires array len == message_length
