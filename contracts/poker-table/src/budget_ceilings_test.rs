@@ -111,6 +111,7 @@ fn budget_cfg(b: &B) -> TableConfig {
         treasury: None,
         dead_chip_timeout_ledgers: 0,
         reclaim_period_ledgers: 0,
+        max_exposure: 0,
     }
 }
 
@@ -347,6 +348,7 @@ fn budget_ceiling_withdraw_rake() {
         treasury: None,
         dead_chip_timeout_ledgers: 0,
         reclaim_period_ledgers: 0,
+        max_exposure: 0,
     };
     let table_id = b.client.create_table(&b.admin, &config);
     mint_and_join(&b, table_id, 5000);
