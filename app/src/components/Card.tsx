@@ -27,6 +27,8 @@ interface CardProps {
   dealFrom?: { x: number; y: number };
   /** Hand strength indicator color ring (shown for own hole cards after flop). */
   strength?: HandStrength | null;
+  /** Enable WCAG-AA 4-color + pattern-fill palette for colorblind accessibility. */
+  colorblindSafe?: boolean;
 }
 
 type CardDims = {
@@ -48,6 +50,30 @@ const SUIT_SYMBOLS: Record<string, string> = {
   clubs: '♣',
   spades: '♠',
 };
+
+const COLORBLIND_SUIT_COLORS: Record<string, string> = {
+  hearts: '#b91c1c',
+  diamonds: '#1d4ed8',
+  clubs: '#15803d',
+  spades: '#111827',
+};
+
+const COLORBLIND_SUIT_PATTERNS: Record<string, string> = {
+  hearts: 'repeating-linear-gradient(45deg, transparent, transparent 4px, rgba(185,28,28,0.08) 4px, rgba(185,28,28,0.08) 8px)',
+  diamonds: 'radial-gradient(rgba(29,78,216,0.12) 1.5px, transparent 1.5px)',
+  clubs: 'repeating-linear-gradient(0deg, transparent, transparent 5px, rgba(21,128,61,0.08) 5px, rgba(21,128,61,0.08) 6px)',
+  spades: 'none',
+};
+
+function isColorblindPaletteEnabled(explicit?: boolean): boolean {
+  if (explicit !== undefined) return explicit;
+  if (typeof window === 'undefined') return false;
+  try {
+    return window.localStorage.getItem('stellpoker.colorblindPalette') === 'true';
+  } catch {
+    return false;
+  }
+}
 
 /* Pixel card back: dark blue with a small star/S pattern */
 function CardBack({ w, h }: { w: number; h: number }) {
@@ -85,20 +111,26 @@ function CardBack({ w, h }: { w: number; h: number }) {
 }
 
 /* The face (rank + suit) of a revealed card. */
-function CardFace({ value, d, className, strength }: { value: number; d: CardDims; className?: string; strength?: HandStrength | null }) {
+function CardFace({ value, d, className, strength, colorblindSafe }: { value: number; d: CardDims; className?: string; strength?: HandStrength | null; colorblindSafe?: boolean }) {
   const card = decodeCard(value);
-  const color = card.color === 'red' ? '#e74c3c' : '#2c3e50';
+  const useColorblind = isColorblindPaletteEnabled(colorblindSafe);
+  const color = useColorblind
+    ? (COLORBLIND_SUIT_COLORS[card.suit] ?? '#111827')
+    : (card.color === 'red' ? '#e74c3c' : '#2c3e50');
+  const patternBg = useColorblind ? COLORBLIND_SUIT_PATTERNS[card.suit] : undefined;
   const suitSymbol = SUIT_SYMBOLS[card.suit] || '♠';
   const strengthColor = strength ? getHandStrengthColor(strength) : null;
   const strengthLabel = strength ? getHandStrengthLabel(strength) : null;
 
   return (
     <div
+      data-suit-pattern={useColorblind ? card.suit : undefined}
       className={`pixel-border-white flex flex-col items-center justify-between${className ? ` ${className}` : ''}`}
       style={{
         width: `${d.w}px`,
         height: `${d.h}px`,
         background: '#fefefe',
+        ...(patternBg && patternBg !== 'none' ? { backgroundImage: patternBg, backgroundSize: card.suit === 'diamonds' ? '8px 8px' : undefined } : {}),
         padding: '4px',
         imageRendering: 'auto',
         position: 'relative',
@@ -160,7 +192,7 @@ function CardFace({ value, d, className, strength }: { value: number; d: CardDim
 /** Renders Card.
  * @param props(object) - props(object).
  */
-export function Card({ value, faceDown = false, size = "md", flip = false, flipDelay = 0, dealFrom, strength = null }: CardProps) {
+export function Card({ value, faceDown = false, size = "md", flip = false, flipDelay = 0, dealFrom, strength = null, colorblindSafe }: CardProps) {
   const d = DIMS[size];
   const reducedData = isReducedDataMode();
 
@@ -191,7 +223,7 @@ export function Card({ value, faceDown = false, size = "md", flip = false, flipD
               <CardBack w={d.w} h={d.h} />
             </div>
             <div className="card-flip-face card-flip-front">
-              <CardFace value={value} d={d} strength={strength} />
+              <CardFace value={value} d={d} strength={strength} colorblindSafe={colorblindSafe} />
             </div>
           </div>
         </div>
@@ -201,7 +233,7 @@ export function Card({ value, faceDown = false, size = "md", flip = false, flipD
 
   return (
     <div className="card-responsive inline-block" role="img" aria-label={cardLabel(value)}>
-      <CardFace value={value} d={d} className={reducedData ? undefined : "animate-card-deal"} strength={strength} />
+      <CardFace value={value} d={d} className={reducedData ? undefined : "animate-card-deal"} strength={strength} colorblindSafe={colorblindSafe} />
     </div>
   );
 }
