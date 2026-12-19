@@ -19,23 +19,28 @@
 
 use std::collections::HashMap;
 use std::sync::{Arc, OnceLock};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use tokio::sync::RwLock;
 
 const DEFAULT_EXPECTED_RESPONSE_MS: u64 = 2_000;
 const SCORE_MAX: f64 = 100.0;
 const SCORE_MIN: f64 = 0.0;
-const SCORE_PENALTY: f64 = 10.0;
-const SCORE_RECOVERY: f64 = 2.0;
 const INITIAL_SCORE: f64 = 100.0;
-/// Below this score a node is logged as a persistent offender.
-const OFFENDER_THRESHOLD: f64 = 30.0;
+const EWMA_ALPHA: f64 = 0.2;
+const FAILURE_THRESHOLD: u32 = 3;
+const BREAKER_COOLDOWN: Duration = Duration::from_secs(30);
 
 #[derive(Clone, Debug, Default)]
 struct Entry {
     score: f64,
+    ewma_latency_ms: f64,
+    ewma_success: f64,
     slow_responses: u64,
     total_responses: u64,
+    consecutive_failures: u32,
+    breaker_open: bool,
+    probe_in_flight: bool,
+    opened_at: Option<Instant>,
 }
 
 type ReliabilityStore = Arc<RwLock<HashMap<String, Entry>>>;
@@ -56,23 +61,30 @@ pub fn expected_response_time() -> Duration {
     Duration::from_millis(ms)
 }
 
-/// Record a single node round-trip latency, updating its reliability score.
+/// Record a successful node round-trip using EWMA latency and success rate.
 /// Returns `true` if this response was slower than expected.
 pub async fn record(endpoint: &str, latency: Duration) -> bool {
     let expected = expected_response_time();
     let is_slow = latency > expected;
 
     let mut map = store().write().await;
-    let entry = map.entry(endpoint.to_string()).or_insert(Entry {
-        score: INITIAL_SCORE,
-        slow_responses: 0,
-        total_responses: 0,
+    let entry = map.entry(endpoint.to_string()).or_insert_with(|| Entry {
+        score: INITIAL_SCORE, ewma_latency_ms: latency.as_secs_f64() * 1000.0,
+        ewma_success: 1.0, ..Entry::default()
     });
     entry.total_responses += 1;
+    let latency_ms = latency.as_secs_f64() * 1000.0;
+    entry.ewma_latency_ms = EWMA_ALPHA * latency_ms + (1.0 - EWMA_ALPHA) * entry.ewma_latency_ms;
+    entry.ewma_success = EWMA_ALPHA + (1.0 - EWMA_ALPHA) * entry.ewma_success;
+    entry.consecutive_failures = 0;
+    entry.score = (entry.ewma_success * 100.0).clamp(0.0, 100.0);
+    entry.breaker_open = false;
+    entry.probe_in_flight = false;
+    entry.opened_at = None;
 
     if is_slow {
         entry.slow_responses += 1;
-        entry.score = (entry.score - SCORE_PENALTY).max(SCORE_MIN);
+        entry.score = (entry.score * 0.85).max(SCORE_MIN);
         tracing::warn!(
             node = %endpoint,
             latency_ms = latency.as_millis(),
@@ -80,20 +92,60 @@ pub async fn record(endpoint: &str, latency: Duration) -> bool {
             score = entry.score,
             "MPC node responded slowly"
         );
-        if entry.score < OFFENDER_THRESHOLD {
-            tracing::error!(
-                node = %endpoint,
-                score = entry.score,
-                slow_responses = entry.slow_responses,
-                total_responses = entry.total_responses,
-                "MPC node is a persistent slow-response offender"
-            );
-        }
-    } else {
-        entry.score = (entry.score + SCORE_RECOVERY).min(SCORE_MAX);
     }
 
     is_slow
+}
+
+/// Mark a transport/protocol failure. Three consecutive failures open the
+/// breaker and remove the node from new session selection.
+pub async fn record_failure(endpoint: &str, reason: &str) {
+    let mut map = store().write().await;
+    let entry = map.entry(endpoint.to_string()).or_insert_with(|| Entry {
+        score: INITIAL_SCORE, ewma_success: 1.0, ..Entry::default()
+    });
+    entry.total_responses += 1;
+    entry.consecutive_failures += 1;
+    entry.ewma_success = (1.0 - EWMA_ALPHA) * entry.ewma_success;
+    entry.score = (entry.ewma_success * 100.0).clamp(SCORE_MIN, SCORE_MAX);
+    if entry.consecutive_failures >= FAILURE_THRESHOLD && !entry.breaker_open {
+        entry.breaker_open = true;
+        entry.opened_at = Some(Instant::now());
+        tracing::warn!(node = %endpoint, reason, "MPC node circuit breaker opened");
+    }
+}
+
+/// Returns whether a node may receive a new session. An open breaker admits
+/// one canary probe after the cooldown; a successful probe closes it.
+pub async fn is_available(endpoint: &str) -> bool {
+    let mut map = store().write().await;
+    let entry = map.entry(endpoint.to_string()).or_insert_with(|| Entry {
+        score: INITIAL_SCORE, ewma_success: 1.0, ..Entry::default()
+    });
+    if !entry.breaker_open { return true; }
+    if entry.probe_in_flight { return false; }
+    if entry.opened_at.map(|opened| opened.elapsed() >= BREAKER_COOLDOWN).unwrap_or(true) {
+        entry.probe_in_flight = true;
+        tracing::info!(node = %endpoint, "MPC node circuit breaker entering half-open canary state");
+        return true;
+    }
+    false
+}
+
+/// Record an explicit heartbeat/probe success and close the breaker.
+pub async fn record_probe_success(endpoint: &str) {
+    let mut map = store().write().await;
+    if let Some(entry) = map.get_mut(endpoint) {
+        if entry.breaker_open {
+            tracing::info!(node = %endpoint, "MPC node circuit breaker closed after successful probe");
+        }
+        entry.breaker_open = false;
+        entry.probe_in_flight = false;
+        entry.consecutive_failures = 0;
+        entry.ewma_success = (entry.ewma_success + EWMA_ALPHA).min(1.0);
+        entry.score = entry.ewma_success * 100.0;
+        entry.opened_at = None;
+    }
 }
 
 /// Current reliability score for a node, or the default (fully reliable)

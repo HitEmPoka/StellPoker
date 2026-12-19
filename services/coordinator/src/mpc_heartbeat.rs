@@ -164,7 +164,9 @@ pub async fn record_heartbeat(store: &HeartbeatStore, node_id: u32) -> Result<()
         .ok_or_else(|| format!("Unknown node_id: {}", node_id))?;
 
     let was_unhealthy = !state.is_healthy;
+    let endpoint = state.endpoint.clone();
     state.record_success();
+    crate::node_reliability::record_probe_success(&endpoint).await;
 
     if was_unhealthy {
         tracing::info!(

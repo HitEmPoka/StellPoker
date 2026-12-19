@@ -343,7 +343,14 @@ async fn prepare_from_nodes(
             let resp = req
                 .send()
                 .await
-                .map_err(|e| format!("failed to call node {} {}: {}", idx, op, e))?;
+                .map_err(|e| {
+                    let reason = e.to_string();
+                    let endpoint = endpoint.clone();
+                    tokio::spawn(async move {
+                        node_reliability::record_failure(&endpoint, &reason).await;
+                    });
+                    format!("failed to call node {} {}: {}", idx, op, e)
+                })?;
             // Graceful degradation (issue #110): track round-trip latency so
             // persistently slow nodes are logged and scored, without failing
             // this call — the node did respond, just slowly.

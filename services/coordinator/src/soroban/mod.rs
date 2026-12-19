@@ -220,6 +220,51 @@ fn parse_table_contract_versions(raw: &str) -> Vec<TableContractRoute> {
 
 const INSTRUCTION_LEEWAY_STEPS: [u64; 4] = [0, 50_000_000, 200_000_000, 500_000_000];
 
+/// Submission-window policy for Issue #955. The RPC close time is used to
+/// estimate the next ledger boundary; submissions close to that boundary are
+/// held until the next window opens instead of being sent into a likely miss.
+fn submission_window_config() -> (Duration, Duration, Duration) {
+    let ledger_close = std::env::var("SOROBAN_LEDGER_CLOSE_SECONDS")
+        .ok().and_then(|v| v.parse().ok()).unwrap_or(5);
+    let minimum_remaining = std::env::var("SOROBAN_MIN_SUBMISSION_WINDOW_MS")
+        .ok().and_then(|v| v.parse().ok()).unwrap_or(1_200);
+    let lead = std::env::var("SOROBAN_SUBMISSION_LEAD_MS")
+        .ok().and_then(|v| v.parse().ok()).unwrap_or(250);
+    (Duration::from_secs(ledger_close), Duration::from_millis(minimum_remaining), Duration::from_millis(lead))
+}
+
+async fn wait_for_submission_window(config: &SorobanConfig) -> Result<(), String> {
+    if matches!(std::env::var("SOROBAN_LEDGER_WINDOW_GATING").ok().as_deref(), Some("0" | "false" | "off")) {
+        return Ok(());
+    }
+    let (ledger_close, minimum_remaining, lead) = submission_window_config();
+    let response = reqwest::Client::new()
+        .post(&config.rpc_url)
+        .json(&serde_json::json!({"jsonrpc":"2.0","id":1,"method":"getLatestLedger"}))
+        .send().await.map_err(|e| format!("latest-ledger request failed: {e}"))?;
+    let body: serde_json::Value = response.json().await.map_err(|e| format!("latest-ledger response failed: {e}"))?;
+    let close_time = body.pointer("/result/closeTime").and_then(|v| v.as_u64())
+        .or_else(|| body.pointer("/result/close_time").and_then(|v| v.as_u64()));
+    let Some(close_time) = close_time else { return Ok(()); };
+    let next_close = std::time::UNIX_EPOCH + Duration::from_secs(close_time).saturating_add(ledger_close);
+    let remaining = next_close.duration_since(std::time::SystemTime::now()).unwrap_or_default();
+    if remaining < minimum_remaining {
+        let deadline_ms = std::env::var("MPC_HAND_DEADLINE_UNIX_MS").ok().and_then(|v| v.parse::<u128>().ok());
+        let wake = next_close + lead;
+        if let Some(deadline_ms) = deadline_ms {
+            let wake_ms = wake.duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_millis();
+            if wake_ms >= deadline_ms {
+                tracing::warn!(remaining_ms = remaining.as_millis(), "submission window too short and hand deadline prevents waiting");
+                return Err("submission window too short before hand timeout".to_string());
+            }
+        }
+        let wait = wake.duration_since(std::time::SystemTime::now()).unwrap_or_default();
+        tracing::info!(wait_ms = wait.as_millis(), remaining_ms = remaining.as_millis(), "waiting for next Soroban ledger submission window");
+        tokio::time::sleep(wait).await;
+    }
+    Ok(())
+}
+
 fn is_transient_invoke_error(output: &std::process::Output) -> bool {
     if output.status.success() {
         return false;
@@ -238,6 +283,7 @@ pub(crate) async fn invoke_contract_with_retries(
     config: &SorobanConfig,
     contract_args: Vec<String>,
 ) -> Result<std::process::Output, String> {
+    wait_for_submission_window(config).await?;
     let mut last_output: Option<std::process::Output> = None;
 
     for (attempt_idx, leeway) in INSTRUCTION_LEEWAY_STEPS.iter().enumerate() {
@@ -301,6 +347,7 @@ pub(crate) async fn invoke_contract_with_source(
     source: &str,
     contract_args: Vec<String>,
 ) -> Result<std::process::Output, String> {
+    wait_for_submission_window(config).await?;
     let mut args: Vec<String> = vec![
         "contract".to_string(),
         "invoke".to_string(),
