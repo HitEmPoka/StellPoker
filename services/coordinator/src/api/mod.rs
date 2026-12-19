@@ -45,6 +45,19 @@ use session::{
     select_mpc_nodes, validate_players, validate_reveal_phase, validate_table_id,
 };
 
+fn reserve_submission_sequence(state: &AppState) {
+    let Ok(account) = state.soroban_config.committee_address() else { return; };
+    let current_sequence = std::env::var("STELLAR_ACCOUNT_SEQUENCE")
+        .ok().and_then(|value| value.parse().ok()).unwrap_or(0);
+    let current_ledger = std::env::var("STELLAR_CURRENT_LEDGER")
+        .ok().and_then(|value| value.parse().ok()).unwrap_or(0);
+    if let Ok(mut allocator) = state.sequence_allocator.lock() {
+        if let Err(error) = allocator.reserve(&account, current_sequence, current_ledger, 1) {
+            tracing::warn!(%error, account = %account, "unable to reserve Stellar sequence");
+        }
+    }
+}
+
 const MAX_PLAYERS: usize = 6;
 const MIN_PLAYERS: usize = 2;
 
@@ -780,6 +793,7 @@ pub async fn request_deal(
         );
         Some(cached_hash)
     } else {
+        reserve_submission_sequence(&state);
         let hash = match soroban::submit_deal_proof(
             &state.soroban_config,
             table_id,
@@ -1089,6 +1103,7 @@ pub async fn request_reveal(
         );
         Some(cached_hash)
     } else {
+        reserve_submission_sequence(&state);
         let hash = match soroban::submit_reveal_proof(
             &state.soroban_config,
             table_id,
@@ -1347,6 +1362,7 @@ pub async fn request_showdown(
         );
         (Some(cached_hash), false)
     } else {
+        reserve_submission_sequence(&state);
         let result = match soroban::submit_showdown_proof(
             &state.soroban_config,
             table_id,
@@ -1402,6 +1418,12 @@ pub async fn request_showdown(
         result
     };
 
+    if let Some(ref h) = tx_hash {
+        if !settled_by_timeout {
+            state.settlement_events.register_submission(h, table_id, &proof_session_id).await;
+        }
+    }
+
     let is_rit_run1 = session.phase == "showdown_run1";
     let is_rit_run2 = session.phase == "showdown_run2";
 
@@ -1415,7 +1437,11 @@ pub async fn request_showdown(
         session.showdown_result = None;
     } else if is_rit_run2 {
         // Run 2 showdown complete — full settlement
-        session.phase = "settlement".to_string();
+        session.phase = if state.soroban_config.is_configured() && !settled_by_timeout {
+            "settlement_pending".to_string()
+        } else {
+            "settlement".to_string()
+        };
         session.showdown_tx_hash = tx_hash.clone();
         session.showdown_session_id = Some(showdown_proof.session_id.clone());
         session.showdown_result = if settled_by_timeout {
