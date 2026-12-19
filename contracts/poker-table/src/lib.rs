@@ -2,7 +2,8 @@
 #![allow(deprecated)]
 
 use soroban_sdk::{
-    contract, contractimpl, symbol_short, token, xdr::ToXdr, Address, Bytes, BytesN, Env, Symbol, Vec,
+    contract, contractimpl, symbol_short, token, xdr::ToXdr, Address, Bytes, BytesN, Env, Symbol,
+    Vec,
 };
 
 mod anti_cheat;
@@ -14,19 +15,22 @@ mod ban_list;
 mod betting;
 #[cfg(test)]
 mod blinds_schedule_test;
-mod budget_guard;
 #[cfg(test)]
 mod budget_ceilings_test;
+mod budget_guard;
 #[cfg(test)]
 mod button_test;
 #[cfg(test)]
 mod chip_math_test;
-#[cfg(test)]
-mod contract_version_test;
 mod commit_reveal;
 mod config_versioning;
-mod contract_version;
 mod constant_time;
+mod contract_version;
+#[cfg(test)]
+mod contract_version_test;
+mod dispute_window;
+#[cfg(test)]
+mod dispute_window_test;
 #[cfg(test)]
 mod event_schema;
 #[cfg(test)]
@@ -48,9 +52,11 @@ mod metrics_test;
 #[cfg(test)]
 mod min_raise_test;
 mod multi_currency;
-mod pot;
 #[cfg(test)]
 mod positions_test;
+mod pot;
+#[cfg(test)]
+mod queue_test;
 mod rake_history;
 #[cfg(test)]
 mod rake_history_test;
@@ -76,9 +82,6 @@ mod ttl;
 #[cfg(test)]
 mod ttl_test;
 pub mod types;
-mod dispute_window;
-#[cfg(test)]
-mod dispute_window_test;
 #[cfg(test)]
 mod upgrade_inflight_test;
 #[cfg(test)]
@@ -2065,15 +2068,7 @@ impl PokerTableContract {
         multiplier: u32,
         position: StraddlePosition,
     ) -> Result<(), PokerTableError> {
-        Self::configure_straddle_extended(
-            env,
-            table_id,
-            multiplier,
-            position,
-            false,
-            0,
-            true,
-        )
+        Self::configure_straddle_extended(env, table_id, multiplier, position, false, 0, true)
     }
 
     /// Extended straddle configuration with Mississippi and live/straddle controls.
@@ -2192,8 +2187,13 @@ impl PokerTableContract {
         env.storage()
             .instance()
             .remove(&DataKey::MississippiPending(table_id));
-        env.events()
-            .publish((Symbol::new(&env, "mississippi_straddle_cancelled"), table_id), player);
+        env.events().publish(
+            (
+                Symbol::new(&env, "mississippi_straddle_cancelled"),
+                table_id,
+            ),
+            player,
+        );
         Ok(())
     }
 
@@ -2541,8 +2541,10 @@ impl PokerTableContract {
         env.storage()
             .instance()
             .set(&DataKey::BettingPaused(table_id), &false);
-        env.events()
-            .publish((Symbol::new(&env, "betting_unpaused"), table_id), table.admin);
+        env.events().publish(
+            (Symbol::new(&env, "betting_unpaused"), table_id),
+            table.admin,
+        );
         Ok(())
     }
 
@@ -2561,8 +2563,10 @@ impl PokerTableContract {
         env.storage()
             .instance()
             .set(&DataKey::SettlementPaused(table_id), &true);
-        env.events()
-            .publish((Symbol::new(&env, "settlement_paused"), table_id), table.admin);
+        env.events().publish(
+            (Symbol::new(&env, "settlement_paused"), table_id),
+            table.admin,
+        );
         Ok(())
     }
 
@@ -2573,8 +2577,10 @@ impl PokerTableContract {
         env.storage()
             .instance()
             .set(&DataKey::SettlementPaused(table_id), &false);
-        env.events()
-            .publish((Symbol::new(&env, "settlement_unpaused"), table_id), table.admin);
+        env.events().publish(
+            (Symbol::new(&env, "settlement_unpaused"), table_id),
+            table.admin,
+        );
         Ok(())
     }
 
@@ -2590,6 +2596,110 @@ impl PokerTableContract {
     pub fn get_admin(env: Env, table_id: u32) -> Result<Address, PokerTableError> {
         let table = load_table(&env, table_id)?;
         Ok(table.admin)
+    }
+
+    /// Propose a new admin for a table (step 1 of two-step transfer).
+    /// Only the current admin can propose. The new admin must accept via `accept_admin`.
+    /// Emits `admin_proposed` event.
+    pub fn propose_admin(
+        env: Env,
+        table_id: u32,
+        current_admin: Address,
+        new_admin: Address,
+    ) -> Result<(), PokerTableError> {
+        current_admin.require_auth();
+        let table = load_table(&env, table_id)?;
+
+        if !constant_time::address_eq(&env, &current_admin, &table.admin) {
+            return Err(PokerTableError::NotAuthorizedCommittee);
+        }
+
+        env.storage()
+            .persistent()
+            .set(&DataKey::PendingAdmin(table_id), &new_admin);
+
+        env.events().publish(
+            (Symbol::new(&env, "admin_proposed"), table_id),
+            (current_admin, new_admin.clone()),
+        );
+
+        Ok(())
+    }
+
+    /// Accept admin role for a table (step 2 of two-step transfer).
+    /// Only the pending admin can accept. Completes the transfer.
+    /// Emits `admin_transferred` event.
+    pub fn accept_admin(
+        env: Env,
+        table_id: u32,
+        new_admin: Address,
+    ) -> Result<(), PokerTableError> {
+        new_admin.require_auth();
+
+        let pending_admin: Address = env
+            .storage()
+            .persistent()
+            .get(&DataKey::PendingAdmin(table_id))
+            .ok_or(PokerTableError::NoPendingAdminTransfer)?;
+
+        if !constant_time::address_eq(&env, &new_admin, &pending_admin) {
+            return Err(PokerTableError::NotPendingAdmin);
+        }
+
+        let mut table = load_table_for_update(&env, table_id)?;
+        let old_admin = table.admin.clone();
+        table.admin = new_admin.clone();
+        save_table(&env, &table);
+
+        env.storage()
+            .persistent()
+            .remove(&DataKey::PendingAdmin(table_id));
+
+        env.events().publish(
+            (Symbol::new(&env, "admin_transferred"), table_id),
+            (old_admin, new_admin),
+        );
+
+        Ok(())
+    }
+
+    /// Cancel a pending admin transfer (can be called by current admin).
+    /// Emits `admin_proposal_cancelled` event.
+    pub fn cancel_admin_transfer(
+        env: Env,
+        table_id: u32,
+        current_admin: Address,
+    ) -> Result<(), PokerTableError> {
+        current_admin.require_auth();
+        let table = load_table(&env, table_id)?;
+
+        if !constant_time::address_eq(&env, &current_admin, &table.admin) {
+            return Err(PokerTableError::NotAuthorizedCommittee);
+        }
+
+        let pending_admin: Address = env
+            .storage()
+            .persistent()
+            .get(&DataKey::PendingAdmin(table_id))
+            .ok_or(PokerTableError::NoPendingAdminTransfer)?;
+
+        env.storage()
+            .persistent()
+            .remove(&DataKey::PendingAdmin(table_id));
+
+        env.events().publish(
+            (Symbol::new(&env, "admin_proposal_cancelled"), table_id),
+            (current_admin, pending_admin),
+        );
+
+        Ok(())
+    }
+
+    /// Get the pending admin address for a table, if any.
+    pub fn get_pending_admin(env: Env, table_id: u32) -> Option<Address> {
+        env.storage()
+            .persistent()
+            .get(&DataKey::PendingAdmin(table_id))
     }
 
     /// Propose forced closure. The table owner or configured Game Hub
@@ -2889,7 +2999,8 @@ impl PokerTableContract {
         wasm_hash: BytesN<32>,
     ) -> Result<(), PokerTableError> {
         let pending = governance::can_execute(&env, table_id, &wasm_hash)?;
-        env.deployer().update_current_contract_wasm(wasm_hash.clone());
+        env.deployer()
+            .update_current_contract_wasm(wasm_hash.clone());
         governance::clear_pending(&env, table_id);
 
         env.events().publish(
@@ -3044,10 +3155,7 @@ impl PokerTableContract {
     }
 
     /// Read the pending upgrade proposal for a table, if any.
-    pub fn get_pending_upgrade(
-        env: Env,
-        table_id: u32,
-    ) -> Result<PendingUpgrade, PokerTableError> {
+    pub fn get_pending_upgrade(env: Env, table_id: u32) -> Result<PendingUpgrade, PokerTableError> {
         governance::load_pending(&env, table_id)
     }
 
@@ -3186,7 +3294,10 @@ impl PokerTableContract {
         contract_version::get_migration_window(&env, table_id)
     }
 
-    pub fn close_contract_migration_window(env: Env, table_id: u32) -> Result<bool, PokerTableError> {
+    pub fn close_contract_migration_window(
+        env: Env,
+        table_id: u32,
+    ) -> Result<bool, PokerTableError> {
         let table = load_table(&env, table_id)?;
         table.admin.require_auth();
         let closed = contract_version::close_migration_window(&env, table_id);
@@ -8518,11 +8629,7 @@ impl PokerTableContract {
     /// Must be called by the player whose turn it is, during a betting phase,
     /// before the deadline expires. Deducts `extension_seconds` from their bank
     /// and pushes `action_deadline` forward. Enforced via contract-level timeout checks.
-    pub fn use_time_bank(
-        env: Env,
-        table_id: u32,
-        player: Address,
-    ) -> Result<u64, PokerTableError> {
+    pub fn use_time_bank(env: Env, table_id: u32, player: Address) -> Result<u64, PokerTableError> {
         player.require_auth();
         require_not_paused(&env, table_id)?;
         let mut table = load_table(&env, table_id)?;
@@ -8695,9 +8802,7 @@ impl PokerTableContract {
         if env.storage().persistent().has(&claim_key) {
             return Err(PokerTableError::JackpotAlreadyClaimed);
         }
-        env.storage()
-            .persistent()
-            .set(&claim_key, &claimant);
+        env.storage().persistent().set(&claim_key, &claimant);
         env.storage()
             .persistent()
             .extend_ttl(&claim_key, TABLE_TTL_THRESHOLD, TABLE_TTL_EXTEND);
@@ -8761,9 +8866,7 @@ impl PokerTableContract {
 
         env.storage().persistent().set(&commit_key, &action_hash);
         let nonce_key = DataKey::ActionCommitmentNonce(table_id, table.hand_number, seat);
-        env.storage()
-            .persistent()
-            .set(&nonce_key, &nonce_hash);
+        env.storage().persistent().set(&nonce_key, &nonce_hash);
         ttl::bump_persistent(&env, &commit_key, ttl::HAND);
 
         env.events().publish(
@@ -8849,7 +8952,10 @@ impl PokerTableContract {
     }
 
     /// Fetch configuration change history (newest first, up to 50 records).
-    pub fn get_config_history(env: Env, table_id: u32) -> Vec<config_versioning::ConfigChangeEvent> {
+    pub fn get_config_history(
+        env: Env,
+        table_id: u32,
+    ) -> Vec<config_versioning::ConfigChangeEvent> {
         config_versioning::get_config_history(&env, table_id)
     }
 

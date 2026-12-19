@@ -2024,19 +2024,19 @@ pub struct PlayerState {
 #[contracttype]
 #[derive(Clone, Debug, PartialEq)]
 pub enum GamePhase {
-    Waiting,      // Waiting for players
+    Waiting,           // Waiting for players
     WaitingForPlayers, // Alias for Waiting (legacy)
-    Dealing,      // Committee is dealing
-    Preflop,      // Betting round: preflop
-    DealingFlop,  // Committee revealing flop
-    Flop,         // Betting round: flop
-    DealingTurn,  // Committee revealing turn
-    Turn,         // Betting round: turn
-    DealingRiver, // Committee revealing river
-    River,        // Betting round: river
-    Showdown,     // Revealing hands and determining winner
-    Settlement,   // Pot distributed, ready for next hand
-    Dispute,      // Something went wrong; funds frozen
+    Dealing,           // Committee is dealing
+    Preflop,           // Betting round: preflop
+    DealingFlop,       // Committee revealing flop
+    Flop,              // Betting round: flop
+    DealingTurn,       // Committee revealing turn
+    Turn,              // Betting round: turn
+    DealingRiver,      // Committee revealing river
+    River,             // Betting round: river
+    Showdown,          // Revealing hands and determining winner
+    Settlement,        // Pot distributed, ready for next hand
+    Dispute,           // Something went wrong; funds frozen
     // Run-It-Twice phases
     AwaitingRunItTwice, // Waiting for all-in players to decide on RIT
     ShowdownRun1,       // First run's showdown
@@ -2507,8 +2507,8 @@ pub struct TableState {
 #[derive(Clone)]
 pub enum DataKey {
     Table(u32),
-    Paused(u32), // per-table pause flag (legacy: full table pause)
-    BettingPaused(u32), // per-table betting pause (blocks new betting actions)
+    Paused(u32),           // per-table pause flag (legacy: full table pause)
+    BettingPaused(u32),    // per-table betting pause (blocks new betting actions)
     SettlementPaused(u32), // per-table settlement pause (blocks hand settlement)
     /// One archived hand: (table_id, circular buffer slot).
     HandRecord(u32, u32),

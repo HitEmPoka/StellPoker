@@ -346,6 +346,106 @@ impl CommitteeRegistryContract {
             .unwrap_or(false)
     }
 
+    /// Propose a new admin (step 1 of two-step transfer).
+    /// Only the current admin can propose. The new admin must accept via `accept_admin`.
+    /// Emits `admin_proposed` event.
+    pub fn propose_admin(env: Env, current_admin: Address, new_admin: Address) {
+        current_admin.require_auth();
+        let stored_admin: Address = env
+            .storage()
+            .instance()
+            .get(&RegistryKey::Admin)
+            .expect("not initialized");
+        assert!(
+            constant_time::address_eq(&env, &current_admin, &stored_admin),
+            "not admin"
+        );
+
+        env.storage()
+            .instance()
+            .set(&RegistryKey::PendingAdmin, &new_admin);
+
+        env.events().publish(
+            (Symbol::new(&env, "admin_proposed"),),
+            (current_admin, new_admin.clone()),
+        );
+    }
+
+    /// Accept admin role (step 2 of two-step transfer).
+    /// Only the pending admin can accept. Completes the transfer.
+    /// Emits `admin_transferred` event.
+    pub fn accept_admin(env: Env, new_admin: Address) {
+        new_admin.require_auth();
+
+        let pending_admin: Address = env
+            .storage()
+            .instance()
+            .get(&RegistryKey::PendingAdmin)
+            .expect("no pending admin transfer");
+
+        assert!(
+            constant_time::address_eq(&env, &new_admin, &pending_admin),
+            "not pending admin"
+        );
+
+        let old_admin: Address = env
+            .storage()
+            .instance()
+            .get(&RegistryKey::Admin)
+            .expect("not initialized");
+
+        env.storage()
+            .instance()
+            .set(&RegistryKey::Admin, &new_admin);
+        env.storage().instance().remove(&RegistryKey::PendingAdmin);
+
+        env.events().publish(
+            (Symbol::new(&env, "admin_transferred"),),
+            (old_admin, new_admin),
+        );
+    }
+
+    /// Cancel a pending admin transfer (can be called by current admin).
+    /// Emits `admin_proposal_cancelled` event.
+    pub fn cancel_admin_transfer(env: Env, current_admin: Address) {
+        current_admin.require_auth();
+        let stored_admin: Address = env
+            .storage()
+            .instance()
+            .get(&RegistryKey::Admin)
+            .expect("not initialized");
+        assert!(
+            constant_time::address_eq(&env, &current_admin, &stored_admin),
+            "not admin"
+        );
+
+        let pending_admin: Address = env
+            .storage()
+            .instance()
+            .get(&RegistryKey::PendingAdmin)
+            .expect("no pending admin transfer");
+
+        env.storage().instance().remove(&RegistryKey::PendingAdmin);
+
+        env.events().publish(
+            (Symbol::new(&env, "admin_proposal_cancelled"),),
+            (current_admin, pending_admin),
+        );
+    }
+
+    /// Get the current admin address.
+    pub fn get_admin(env: Env) -> Address {
+        env.storage()
+            .instance()
+            .get(&RegistryKey::Admin)
+            .expect("not initialized")
+    }
+
+    /// Get the pending admin address, if any.
+    pub fn get_pending_admin(env: Env) -> Option<Address> {
+        env.storage().instance().get(&RegistryKey::PendingAdmin)
+    }
+
     /// Register as a committee member with a stake and region metadata.
     pub fn register_member(
         env: Env,
@@ -634,7 +734,10 @@ impl CommitteeRegistryContract {
             let mi = member_states.get(i).unwrap();
             for j in (i + 1)..member_states.len() {
                 let mj = member_states.get(j).unwrap();
-                assert!(mi.region != mj.region, "duplicate region among epoch members");
+                assert!(
+                    mi.region != mj.region,
+                    "duplicate region among epoch members"
+                );
                 if mi.operator.len() > 0 && mj.operator.len() > 0 {
                     assert!(
                         mi.operator != mj.operator,
@@ -1180,15 +1283,15 @@ impl CommitteeRegistryContract {
         token.transfer(&delegator, &env.current_contract_address(), &amount);
 
         let del_key = RegistryKey::Delegation(delegator.clone(), node.clone());
-        let mut rec: DelegationRecord = env
-            .storage()
-            .persistent()
-            .get(&del_key)
-            .unwrap_or(DelegationRecord {
-                amount: 0,
-                debt_snapshot: m.rewards_per_stake,
-                pending_rewards: 0,
-            });
+        let mut rec: DelegationRecord =
+            env.storage()
+                .persistent()
+                .get(&del_key)
+                .unwrap_or(DelegationRecord {
+                    amount: 0,
+                    debt_snapshot: m.rewards_per_stake,
+                    pending_rewards: 0,
+                });
 
         // Checkpoint any accrued rewards before changing the amount.
         rec.pending_rewards += Self::calc_pending(&rec, m.rewards_per_stake);
@@ -1221,10 +1324,8 @@ impl CommitteeRegistryContract {
             env.storage().persistent().set(&list_key, &delegators);
         }
 
-        env.events().publish(
-            (Symbol::new(&env, "delegated"),),
-            (delegator, node, amount),
-        );
+        env.events()
+            .publish((Symbol::new(&env, "delegated"),), (delegator, node, amount));
     }
 
     /// Start undelegating `amount` from a node. Begins a cooldown.
@@ -1235,9 +1336,7 @@ impl CommitteeRegistryContract {
 
         let pend_key = RegistryKey::PendingUndelegation(delegator.clone(), node.clone());
         assert!(
-            !env.storage()
-                .persistent()
-                .has(&pend_key),
+            !env.storage().persistent().has(&pend_key),
             "existing undelegation pending; withdraw first"
         );
 
@@ -1322,11 +1421,7 @@ impl CommitteeRegistryContract {
     }
 
     /// Query a delegation record.
-    pub fn get_delegation(
-        env: Env,
-        delegator: Address,
-        node: Address,
-    ) -> Option<DelegationRecord> {
+    pub fn get_delegation(env: Env, delegator: Address, node: Address) -> Option<DelegationRecord> {
         env.storage()
             .persistent()
             .get(&RegistryKey::Delegation(delegator, node))
@@ -2637,7 +2732,9 @@ mod test_stake_topup_unbonding {
 #[cfg(test)]
 mod test_geo_diversity {
     use super::*;
-    use soroban_sdk::{testutils::Address as _, token::StellarAssetClient, Address, Env, String, Vec};
+    use soroban_sdk::{
+        testutils::Address as _, token::StellarAssetClient, Address, Env, String, Vec,
+    };
 
     /// A freshly initialized registry with three registered, funded members.
     fn setup_three_members(
@@ -2716,7 +2813,10 @@ mod test_geo_diversity {
             setup_three_members(["us-east-1", "eu-west-1", "ap-southeast-1"]);
         client.set_operator(&members.get(0).unwrap(), &String::from_str(&env, "aws"));
         client.set_operator(&members.get(1).unwrap(), &String::from_str(&env, "gcp"));
-        client.set_operator(&members.get(2).unwrap(), &String::from_str(&env, "bare-metal"));
+        client.set_operator(
+            &members.get(2).unwrap(),
+            &String::from_str(&env, "bare-metal"),
+        );
         let epoch_id = client.create_epoch(&admin, &members, &2);
         assert_eq!(epoch_id, 1);
     }
