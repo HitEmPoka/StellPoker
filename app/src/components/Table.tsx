@@ -94,6 +94,8 @@ import { TurnCountdownBanner } from "./TurnCountdownBanner";
 import { useTurnTimer } from "@/lib/use-turn-timer";
 import { getSeatPrivacyMode, setSeatPrivacyMode, type SeatPrivacyMode } from "@/lib/seat-privacy";
 import { DEFAULT_SHORTCUTS, loadShortcuts, saveShortcuts, type ShortcutMap } from "@/lib/shortcut-store";
+import { TableInviteCard } from "./TableInviteCard";
+import { forgetPendingTransaction, loadPendingTransactions, type PendingTransaction } from "@/lib/pending-transactions";
 
 type ActiveRequest = "deal" | "flop" | "turn" | "river" | "showdown" | null;
 type PlayMode = "single" | "headsup" | "multi";
@@ -101,6 +103,7 @@ type PlayMode = "single" | "headsup" | "multi";
 interface TableProps {
   tableId: number;
   initialPlayMode?: PlayMode;
+  autoJoin?: boolean;
 }
 
 function isStellarAddress(address: string): boolean {
@@ -152,7 +155,7 @@ function mapOnChainPhase(phase: string): GamePhase | null {
 /** Renders Table.
  * @param props(object) - props(object).
  */
-export function Table({ tableId, initialPlayMode }: TableProps) {
+export function Table({ tableId, initialPlayMode, autoJoin = false }: TableProps) {
   const router = useRouter();
   const t = useT();
   const { locale } = useI18n();
@@ -178,6 +181,8 @@ export function Table({ tableId, initialPlayMode }: TableProps) {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [proofPanelOpen, setProofPanelOpen] = useState(false);
   const [loadingSkeletonTest, setLoadingSkeletonTest] = useState(false);
+  const [recoveredPending, setRecoveredPending] = useState<PendingTransaction[]>([]);
+  const autoJoinAttemptedRef = useRef(false);
   const [historyEntries, setHistoryEntries] = useState<HandHistoryEntry[]>(() =>
     loadHandHistory(tableId)
   );
@@ -526,6 +531,25 @@ export function Table({ tableId, initialPlayMode }: TableProps) {
     syncOnChainState,
     hydrateMyCards,
   });
+
+  useEffect(() => {
+    const pending = loadPendingTransactions().filter((tx) => tx.tableId === tableId);
+    if (pending.length > 0) setRecoveredPending(pending);
+  }, [tableId]);
+
+  useEffect(() => {
+    if (recoveredPending.length === 0) return;
+    if (isWalletSeated) {
+      recoveredPending.filter((tx) => tx.kind === "join-table").forEach((tx) => forgetPendingTransaction(tx.id));
+      setRecoveredPending((current) => current.filter((tx) => tx.kind !== "join-table"));
+    }
+  }, [isWalletSeated, recoveredPending]);
+
+  useEffect(() => {
+    if (!autoJoin || autoJoinAttemptedRef.current || !wallet || !lobby || game.phase !== "waiting" || isWalletSeated) return;
+    autoJoinAttemptedRef.current = true;
+    void handleJoinTable();
+  }, [autoJoin, game.phase, handleJoinTable, isWalletSeated, lobby, wallet]);
 
   useEffect(() => {
     void syncOnChainState();
@@ -1510,14 +1534,23 @@ export function Table({ tableId, initialPlayMode }: TableProps) {
               </div>
 
               {game.phase === "waiting" && wallet && !isWalletSeated && playMode !== "single" && (
-                <button
-                  onClick={() => void handleJoinTable()}
-                  disabled={loading || joiningTable}
-                  className="pixel-btn pixel-btn-blue text-[9px]"
-                  style={{ padding: "6px 14px", opacity: loading || joiningTable ? 0.7 : 1 }}
-                >
-                  {joiningTable ? "JOINING..." : "JOIN TABLE"}
-                </button>
+                <>
+                  <button
+                    onClick={() => void handleJoinTable()}
+                    disabled={loading || joiningTable}
+                    className="pixel-btn pixel-btn-blue text-[9px]"
+                    style={{ padding: "6px 14px", opacity: loading || joiningTable ? 0.7 : 1 }}
+                  >
+                    {joiningTable ? "JOINING..." : "JOIN TABLE"}
+                  </button>
+                  <TableInviteCard tableId={tableId} />
+                </>
+              )}
+
+              {recoveredPending.length > 0 && (
+                <div className="pixel-border-thin px-3 py-2 text-[8px] text-amber-300" role="status">
+                  PENDING TRANSACTION DETECTED — synchronizing table state after reload.
+                </div>
               )}
 
               <div className="w-full max-w-xl mt-1">
