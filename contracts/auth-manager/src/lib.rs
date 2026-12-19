@@ -255,7 +255,6 @@ impl AuthManagerContract {
             &env,
             Symbol::new(&env, "operator"),
             Permission::CreateTable.bit()
-                | Permission::PauseTable.bit()
                 | Permission::ConfigureTable.bit()
                 | Permission::BanPlayer.bit()
                 | Permission::ForceFold.bit()
@@ -274,6 +273,17 @@ impl AuthManagerContract {
             Permission::ClaimJackpot.bit(),
         );
 
+        Self::internal_define_role(
+            &env,
+            Symbol::new(&env, "pauser"),
+            Permission::PauseTable.bit(),
+        );
+
+        Self::internal_define_role(
+            &env,
+            Symbol::new(&env, "treasury"),
+            Permission::WithdrawRake.bit() | Permission::ManageTreasury.bit(),
+        );
         // Grant admin role to initial admin
         let mut roles = Vec::new(&env);
         roles.push_back(Symbol::new(&env, "admin"));

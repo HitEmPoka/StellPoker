@@ -803,6 +803,10 @@ impl PokerTableContract {
             level_started_at: env.ledger().timestamp(),
             break_ends_at: 0,
             settlement_entered_ledger: 0,
+            storage_version: 0,
+            config_hash: BytesN::from_array(&env, &[0u8; 32]),
+            last_settled_hand: 0,
+            settlement_nonce: 0,
         };
 
         save_table(&env, &table);
@@ -1789,6 +1793,15 @@ impl PokerTableContract {
         committee.require_auth();
         require_not_paused(&env, table_id)?;
 
+        // Reject out-of-order settlement submissions.
+        // A delayed submission from an earlier hand must be rejected if its hand_number
+        // is at or below the last settled hand.
+        if table.hand_number <= table.last_settled_hand {
+            return Err(PokerTableError::StaleSettlement);
+        }
+        // Increment the settlement nonce to prevent replay of the same hand.
+        table.settlement_nonce = table.settlement_nonce.saturating_add(1);
+        table.last_settled_hand = table.hand_number;
         let mut table = load_table_for_update(&env, table_id)?;
 
         let is_rit_run1 = matches!(table.phase, GamePhase::ShowdownRun1);
@@ -2522,6 +2535,25 @@ impl PokerTableContract {
             .unwrap_or(false)
     }
 
+    /// Migrate table storage from `from_version` to the next version.
+    /// Can only be called once when `storage_version == from_version`.
+    /// After execution, `storage_version` is atomically bumped to `from_version + 1`.
+    /// Requires admin authorization.
+    pub fn migrate_from(env: Env, table_id: u32, from_version: u32) -> Result<(), PokerTableError> {
+        let mut table = load_table(&env, table_id)?;
+        table.admin.require_auth();
+        if table.storage_version != from_version {
+            return Err(PokerTableError::InvalidContractVersion);
+        }
+        table.storage_version = from_version.saturating_add(1);
+        save_table(&env, &table);
+        env.events().publish(
+            (Symbol::new(&env, "storage_migrated"), table_id),
+            (from_version, table.storage_version),
+        );
+        Ok(())
+    }
+
     /// Pause betting actions for a table (admin only). Allows settlement to continue.
     pub fn pause_betting(env: Env, table_id: u32) -> Result<(), PokerTableError> {
         let table = load_table(&env, table_id)?;
@@ -2593,6 +2625,26 @@ impl PokerTableContract {
     }
 
     /// Get the admin address for a table.
+    /// Compute a deterministic hash of the table configuration for drift detection.
+    /// This hash is included in deal commitments and checked by the coordinator.
+    pub fn compute_config_hash(env: Env, config: &TableConfig) -> BytesN<32> {
+        use soroban_sdk::crypto::Sha256;
+        let token_hash = env.crypto().keccak256(&config.token.to_xdr(env)).into();
+        let mut combined: [u8; 32] = *token_hash.to_array();
+        let fields: Vec<&[u8]> = vec![
+            config.min_buy_in.to_be_bytes().as_slice(),
+            config.max_buy_in.to_be_bytes().as_slice(),
+            config.rake_bps.to_be_bytes().as_slice(),
+            config.max_rebuys.to_be_bytes().as_slice(),
+        ];
+        for field in &fields {
+            let mut h = Sha256::new();
+            h.update(field);
+            let digest: [u8; 32] = h.finalize().into();
+            combined.copy_from_slice(&digest, 0);
+        }
+        BytesN::from_array(env, &combined)
+    }
     pub fn get_admin(env: Env, table_id: u32) -> Result<Address, PokerTableError> {
         let table = load_table(&env, table_id)?;
         Ok(table.admin)
