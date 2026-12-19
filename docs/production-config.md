@@ -20,6 +20,12 @@ The coordinator uses a `sqlx` PostgreSQL connection pool (configured in `service
 
 > To change the hardcoded pool limits, edit `PgPoolOptions::new().max_connections(...)` in `services/coordinator/src/db.rs` and redeploy.
 
+The coordinator `/metrics` endpoint exports `coordinator_db_pool_size`,
+`coordinator_db_pool_in_use`, and `coordinator_db_pool_capacity`. The
+`CoordinatorDbPoolSaturation` alert fires after in-use connections reach 80%
+of capacity for two minutes. Check slow queries and connection limits before
+raising the pool size; each coordinator instance has its own pool.
+
 ---
 
 ## Cache TTLs

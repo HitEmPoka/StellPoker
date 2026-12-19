@@ -285,6 +285,9 @@ pub struct PrometheusMetrics {
     /// MPC session duration by phase handler (Issue #604): deal, reveal, showdown.
     pub mpc_phase_duration_seconds: HistogramVec,
     pub memory_watermark_bytes: Gauge,
+    pub db_pool_size: Gauge,
+    pub db_pool_in_use: Gauge,
+    pub db_pool_capacity: Gauge,
 }
 
 impl PrometheusMetrics {
@@ -384,6 +387,9 @@ impl PrometheusMetrics {
             "Configured process memory watermark for new MPC sessions.",
         ))
         .unwrap();
+        let db_pool_size = Gauge::with_opts(Opts::new("coordinator_db_pool_size", "Open PostgreSQL connections.")).unwrap();
+        let db_pool_in_use = Gauge::with_opts(Opts::new("coordinator_db_pool_in_use", "PostgreSQL connections currently acquired.")).unwrap();
+        let db_pool_capacity = Gauge::with_opts(Opts::new("coordinator_db_pool_capacity", "Maximum configured PostgreSQL connections.")).unwrap();
         let mpc_phase_duration_seconds = HistogramVec::new(
             HistogramOpts::new(
                 "coordinator_mpc_phase_duration_seconds",
@@ -436,6 +442,9 @@ impl PrometheusMetrics {
         registry
             .register(Box::new(memory_watermark_bytes.clone()))
             .unwrap();
+        registry.register(Box::new(db_pool_size.clone())).unwrap();
+        registry.register(Box::new(db_pool_in_use.clone())).unwrap();
+        registry.register(Box::new(db_pool_capacity.clone())).unwrap();
         registry
             .register(Box::new(mpc_phase_duration_seconds.clone()))
             .unwrap();
@@ -457,6 +466,9 @@ impl PrometheusMetrics {
             mpc_prove_duration_seconds,
             mpc_phase_duration_seconds,
             memory_watermark_bytes,
+            db_pool_size,
+            db_pool_in_use,
+            db_pool_capacity,
         }
     }
 }
@@ -1842,6 +1854,13 @@ async fn metrics_middleware(
 }
 
 async fn metrics_endpoint(State(state): State<AppState>) -> Response {
+    if let Some(pool) = &state.db_pool {
+        let size = pool.size();
+        let idle = pool.num_idle();
+        state.metrics.prometheus.db_pool_size.set(size as f64);
+        state.metrics.prometheus.db_pool_in_use.set(size.saturating_sub(idle as u32) as f64);
+        state.metrics.prometheus.db_pool_capacity.set(pool.options().get_max_connections() as f64);
+    }
     let metric_families = state.metrics.prometheus.registry.gather();
     let encoder = TextEncoder::new();
     let mut buffer = Vec::new();
