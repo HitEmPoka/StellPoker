@@ -404,7 +404,12 @@ pub(crate) async fn select_mpc_nodes(
             .await
             .select_session_nodes()
             .ok_or(StatusCode::SERVICE_UNAVAILABLE)?;
-        return Ok(order_for_table(endpoints, table_id, state.mpc_config.table_affinity_enabled));
+        let mut available = Vec::new();
+        for endpoint in endpoints {
+            if crate::node_reliability::is_available(&endpoint).await { available.push(endpoint); }
+        }
+        if available.len() < 3 { return Err(StatusCode::SERVICE_UNAVAILABLE); }
+        return Ok(order_for_table(available, table_id, state.mpc_config.table_affinity_enabled));
     }
 
     let all_nodes = if state.soroban_config.committee_registry_contract.is_empty() {
@@ -456,6 +461,14 @@ pub(crate) async fn select_mpc_nodes(
                 .unwrap_or(false)
         })
         .collect();
+
+    let mut reliable_members = Vec::new();
+    for member in healthy_members {
+        if crate::node_reliability::is_available(&member.endpoint).await {
+            reliable_members.push(member);
+        }
+    }
+    let mut healthy_members = reliable_members;
 
     if healthy_members.len() < 3 {
         tracing::warn!(
