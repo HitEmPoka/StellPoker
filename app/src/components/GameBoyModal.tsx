@@ -258,6 +258,7 @@ export function GameBoyButton({ onClick }: { onClick: () => void }) {
     <button
       onClick={onClick}
       title="Settings"
+      aria-label="Settings"
       style={{
         background: "none",
         border: "none",
@@ -380,6 +381,9 @@ export function GameBoyModal({ open, onClose, onLogout }: GameBoyModalProps) {
   return (
     <div
       className="fixed inset-0 z-[100] flex items-center justify-center"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="gameboy-settings-title"
       style={{ background: "rgba(0,0,0,0.6)", backdropFilter: "blur(2px)" }}
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
@@ -743,7 +747,7 @@ export function GameBoyModal({ open, onClose, onLogout }: GameBoyModalProps) {
           fontFamily: "'Press Start 2P', monospace",
           color: "#5a5668",
           letterSpacing: "3px",
-        }}>
+        }} id="gameboy-settings-title">
           GAMEBOY
         </div>
 
