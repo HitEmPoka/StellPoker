@@ -48,6 +48,7 @@ impl Fixture<'_> {
             treasury: None,
             dead_chip_timeout_ledgers: 0,
             reclaim_period_ledgers: 0,
+        max_exposure: 0,
         };
         Fixture {
             token: StellarAssetClient::new(&env, &sac.address()),
@@ -157,6 +158,9 @@ fn a_table_the_wallet_is_not_seated_at_gets_an_unseated_entry() {
             stack: 0,
             committed: 0,
             total_buy_in: 0,
+            sitting_out: false,
+            sit_out_next_bb: false,
+            eligible_ledger: 0,
             phase: GamePhase::Waiting,
             hand_number: 0,
         }

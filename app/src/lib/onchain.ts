@@ -9,6 +9,12 @@ import {
   xdr,
 } from "@stellar/stellar-sdk";
 import type { WalletSession } from "./wallet";
+import { assertWalletNetwork } from "./wallet-network";
+import {
+  assertTrustedInvocations,
+  decodeInvocations,
+  trustedContractIds,
+} from "./xdr-inspector";
 import { getChainConfig } from "./api";
 import { assertOnline } from "./online";
 import {
@@ -29,8 +35,16 @@ type LobstrSignResult = {
 async function signWithWallet(
   wallet: WalletSession,
   txXdr: string,
-  opts: { networkPassphrase: string; address: string }
+  opts: { networkPassphrase: string; address: string; confirmedUnknownContract?: boolean }
 ): Promise<string> {
+  // Check the wallet's network and the transaction's contracts before anything is signed.
+  await assertWalletNetwork(wallet.walletType, opts.networkPassphrase);
+  assertTrustedInvocations(
+    decodeInvocations(txXdr, opts.networkPassphrase),
+    trustedContractIds(),
+    opts.confirmedUnknownContract === true
+  );
+
   if (wallet.walletType === "lobstr") {
     const api = typeof window !== "undefined" ? (window as unknown as { lobstr?: { signTransaction?: (xdr: string, opts: Record<string, unknown>) => Promise<LobstrSignResult> } }).lobstr : undefined;
     if (!api?.signTransaction) {
@@ -57,7 +71,15 @@ async function signWithWallet(
   return result.signedTxXdr;
 }
 
-type BettingAction = "fold" | "check" | "call" | "bet" | "raise" | "allin" | "all_in";
+export type BettingAction =
+  | "fold"
+  | "check"
+  | "call"
+  | "bet"
+  | "raise_to"
+  | "raise_by"
+  | "allin"
+  | "all_in";
 
 let cachedChainConfig:
   | {
@@ -104,11 +126,18 @@ function toActionScVal(action: BettingAction, amount?: number): xdr.ScVal {
       variant = "Bet";
       payload = Math.floor(amount);
       break;
-    case "raise":
+    case "raise_to":
       if (!Number.isFinite(amount) || amount === undefined || amount <= 0) {
-        throw new Error("Raise amount must be a positive number");
+        throw new Error("RaiseTo amount must be a positive number");
       }
-      variant = "Raise";
+      variant = "RaiseTo";
+      payload = Math.floor(amount);
+      break;
+    case "raise_by":
+      if (!Number.isFinite(amount) || amount === undefined || amount <= 0) {
+        throw new Error("RaiseBy amount must be a positive number");
+      }
+      variant = "RaiseBy";
       payload = Math.floor(amount);
       break;
     default:

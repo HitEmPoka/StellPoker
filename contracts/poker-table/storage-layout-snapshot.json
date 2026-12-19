@@ -69,6 +69,24 @@
       "description": "Most recent on-chain chip-dumping evidence report (issue #506). Reserved."
     },
     {
+      "name": "ColorUpSchedule",
+      "arity": 1,
+      "domain": "instance",
+      "description": "Per-table tournament color-up schedule (#870)."
+    },
+    {
+      "name": "JoinCooldown",
+      "arity": 1,
+      "domain": "instance",
+      "description": "Per-table join cooldown in ledgers (#921). A seat younger than this is not dealt in."
+    },
+    {
+      "name": "JoinLedger",
+      "arity": 2,
+      "domain": "persistent",
+      "description": "Ledger sequence when a player took their seat (#921): (table_id, player)."
+    },
+    {
       "name": "ConfigChangeLog",
       "arity": 2,
       "domain": "persistent",
@@ -159,6 +177,12 @@
       "description": "Jackpot verifier contract per table."
     },
     {
+      "name": "LastAggressor",
+      "arity": 1,
+      "domain": "instance",
+      "description": "New key (describe me)."
+    },
+    {
       "name": "LastUpgrade",
       "arity": 1,
       "domain": "persistent",
@@ -241,6 +265,12 @@
       "arity": 1,
       "domain": "instance",
       "description": "Unclaimed seven-deuce bounty per table, escrowed outside the pot (#856)."
+    },
+    {
+      "name": "SitOutNextBb",
+      "arity": 1,
+      "domain": "instance",
+      "description": "New key (describe me)."
     },
     {
       "name": "StraddleConfig",

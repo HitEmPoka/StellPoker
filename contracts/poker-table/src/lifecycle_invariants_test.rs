@@ -136,6 +136,7 @@ fn config(s: &Setup, player_count: u32, rake_bps: u32) -> TableConfig {
         treasury: None,
         dead_chip_timeout_ledgers: 0,
         reclaim_period_ledgers: 0,
+        max_exposure: 0,
     }
 }
 
@@ -289,7 +290,7 @@ fn choose_action(table: &TableState, mv: &FuzzMove) -> Action {
                 .expect("valid blind level")
                 .big_blind;
             if to_call > 0 && p.stack > to_call + big_blind {
-                Action::Raise(big_blind)
+                Action::RaiseBy(big_blind)
             } else if to_call > 0 {
                 Action::Call
             } else if p.stack >= big_blind {
