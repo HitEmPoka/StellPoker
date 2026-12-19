@@ -48,5 +48,5 @@ export default function TablePage({
     return <SpectatorTable tableId={tableId} />;
   }
 
-  return <Table tableId={tableId} initialPlayMode={initialPlayMode} />;
+  return <Table tableId={tableId} initialPlayMode={initialPlayMode} autoJoin={searchParams.get("join") === "1"} />;
 }

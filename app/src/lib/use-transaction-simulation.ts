@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { SimulationResult } from "@/lib/transaction-simulation";
 import type { WalletSession } from "@/lib/wallet";
+import { forgetPendingTransaction, rememberPendingTransaction } from "@/lib/pending-transactions";
 
 /** Transaction Flow shape. */
 export interface TransactionFlow {
@@ -113,7 +114,9 @@ export function useJoinTableSimulation(
     if (!wallet) throw new Error("Wallet not connected");
     
     const { joinTableOnChain } = await import("@/lib/onchain");
+    const pending = rememberPendingTransaction({ kind: "join-table", tableId });
     await joinTableOnChain(wallet, tableId, buyIn);
+    forgetPendingTransaction(pending.id);
     onSuccess?.();
   };
 
@@ -168,7 +171,9 @@ export function usePlayerActionSimulation(
     if (!wallet) throw new Error("Wallet not connected");
     
     const { playerActionOnChain } = await import("@/lib/onchain");
+    const pending = rememberPendingTransaction({ kind: "player-action", tableId, action });
     await playerActionOnChain(wallet, tableId, action as any, amount);
+    forgetPendingTransaction(pending.id);
     onSuccess?.();
   };
 
