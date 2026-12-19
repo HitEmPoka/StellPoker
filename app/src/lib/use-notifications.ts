@@ -115,6 +115,12 @@ export function useTurnNotification({
     }
 
     playTurnSound();
+    if (typeof document !== "undefined") {
+      const previousTitle = document.title;
+      document.title = "YOUR TURN · StellPoker";
+      const restore = window.setTimeout(() => { document.title = previousTitle; }, 5000);
+      return () => window.clearTimeout(restore);
+    }
   }, [isMyTurn, tableName, timeRemainingSecs, playTurnSound]);
 }
 
