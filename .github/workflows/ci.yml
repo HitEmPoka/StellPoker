@@ -531,3 +531,66 @@ jobs:
         run: cd app && npm run build
         env:
           NEXT_PUBLIC_COORDINATOR_URL: http://localhost:8080
+
+  frontend-accessibility:
+    name: Frontend accessibility gate (axe)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Install dependencies
+        run: cd app && npm ci
+
+      - name: Install Chromium
+        run: cd app && npx playwright install --with-deps chromium
+
+      - name: Run axe gate for lobby, table, and settings
+        run: cd app && npx playwright test --config=e2e/playwright.config.ts --project=chromium tests/accessibility.spec.ts
+        env:
+          CI: true
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-accessibility
+          path: app/playwright-report/
+
+  frontend-performance-smoke:
+    name: Frontend performance smoke (<5 min)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Install dependencies
+        run: cd app && npm ci
+
+      - name: Install Chromium
+        run: cd app && npx playwright install --with-deps chromium
+
+      - name: Run representative frontend smoke
+        run: cd app && npx playwright test --config=e2e/playwright.config.ts --project=chromium tests/performance-smoke.spec.ts
+        env:
+          CI: true
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-performance-smoke
+          path: app/playwright-report/

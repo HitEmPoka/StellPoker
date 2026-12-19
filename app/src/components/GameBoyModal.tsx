@@ -258,6 +258,7 @@ export function GameBoyButton({ onClick }: { onClick: () => void }) {
     <button
       onClick={onClick}
       title="Settings"
+      aria-label="Settings"
       style={{
         background: "none",
         border: "none",
@@ -380,6 +381,9 @@ export function GameBoyModal({ open, onClose, onLogout }: GameBoyModalProps) {
   return (
     <div
       className="fixed inset-0 z-[100] flex items-center justify-center"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="gameboy-settings-title"
       style={{ background: "rgba(0,0,0,0.6)", backdropFilter: "blur(2px)" }}
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
@@ -534,6 +538,7 @@ export function GameBoyModal({ open, onClose, onLogout }: GameBoyModalProps) {
                         min={0}
                         max={100}
                         value={volume}
+                        aria-label="Master volume"
                         onChange={(e) => setVolume(Number(e.target.value))}
                         style={{
                           position: "absolute",
@@ -614,6 +619,7 @@ export function GameBoyModal({ open, onClose, onLogout }: GameBoyModalProps) {
                         min={0}
                         max={100}
                         value={sfxVolume}
+                        aria-label="Sound effects volume"
                         disabled={sfxMuted}
                         onChange={(e) => setSfxVolumeState(Number(e.target.value))}
                         onMouseUp={() => { if (!sfxMuted) void playSound("chip"); }}
@@ -723,6 +729,7 @@ export function GameBoyModal({ open, onClose, onLogout }: GameBoyModalProps) {
                 ref={canvasRef}
                 width={FB.W}
                 height={FB.H}
+                aria-label="Flappy Bird game"
                 onClick={handleFlap}
                 style={{
                   width: "100%",
@@ -743,7 +750,7 @@ export function GameBoyModal({ open, onClose, onLogout }: GameBoyModalProps) {
           fontFamily: "'Press Start 2P', monospace",
           color: "#5a5668",
           letterSpacing: "3px",
-        }}>
+        }} id="gameboy-settings-title">
           GAMEBOY
         </div>
 
@@ -809,6 +816,7 @@ export function GameBoyModal({ open, onClose, onLogout }: GameBoyModalProps) {
                 boxShadow: "0 3px 0 #6b1e18, inset 0 2px 0 rgba(255,255,255,0.2)",
               }}
               title="B — Close"
+              aria-label="Close settings"
             />
             <span style={{
               position: "absolute",
@@ -836,6 +844,7 @@ export function GameBoyModal({ open, onClose, onLogout }: GameBoyModalProps) {
                 boxShadow: "0 3px 0 #6b1e18, inset 0 2px 0 rgba(255,255,255,0.2)",
               }}
               title="A — Flap / Select"
+              aria-label="Flap or select"
             />
             <span style={{
               position: "absolute",

@@ -91,6 +91,8 @@ mod session_migration;
 mod session_preemption;
 mod session_recovery;
 mod session_replay;
+mod sequence_allocator;
+mod settlement_events;
 mod slo;
 mod soroban;
 mod spectators;
@@ -590,6 +592,10 @@ struct AppState {
     /// At-most-once Soroban proof submission ledger (Issue #592).
     /// Prevents duplicate on-chain submissions on coordinator retries.
     submission_ledger: submission_ledger::SubmissionLedgerStore,
+    /// Durable event confirmation for settlement transactions (Issue #956).
+    settlement_events: settlement_events::SettlementEventStore,
+    /// Shared sequence reservation source for transaction submitters (Issue #954).
+    sequence_allocator: Arc<std::sync::Mutex<sequence_allocator::SequenceAllocator>>,
     /// Anti-chip-dumping detector fed with settled hand outcomes (Issue #504).
     /// Kept as `Arc<Mutex<_>>` because it is mutated from showdown handlers and
     /// read by the admin report endpoint.
@@ -971,6 +977,26 @@ async fn main() {
     let archive_store = archiver::new_store();
     archiver::load_existing_archives(&archive_store, &archive_config).await;
 
+    let settlement_events = settlement_events::SettlementEventStore::open(
+        std::env::var("SETTLEMENT_EVENT_STATE_PATH")
+            .map(std::path::PathBuf::from)
+            .unwrap_or_else(|_| std::path::PathBuf::from("./data/settlement-events.json")),
+    ).await;
+    if soroban_config.is_configured() {
+        let horizon_url = std::env::var("HORIZON_URL")
+            .unwrap_or_else(|_| "https://horizon-testnet.stellar.org".to_string());
+        settlement_events::spawn(
+            settlement_events.clone(), horizon_url, soroban_config.poker_table_contract.clone(),
+            Arc::clone(&tables),
+        );
+    }
+    let sequence_allocator = Arc::new(std::sync::Mutex::new(
+        sequence_allocator::SequenceAllocator::open(
+            &std::env::var("SEQUENCE_LEDGER_DB_PATH").unwrap_or_else(|_| "./data/sequence-ledger.db".to_string()),
+            instance_id.clone(),
+        ).expect("sequence allocator database must be usable"),
+    ));
+
     // Verification-key / circuit rollout policy: pins a circuit version per
     // circuit kind and optionally canaries a percentage of tables onto the next
     // version, with per-version proof metrics and an auto-promote/rollback
@@ -1054,6 +1080,8 @@ async fn main() {
             &std::env::var("SUBMISSION_LEDGER_DB_PATH")
                 .unwrap_or_else(|_| "./data/submission_ledger.db".to_string()),
         ),
+        settlement_events,
+        sequence_allocator,
         anti_dumping: Arc::new(std::sync::Mutex::new(
             anti_dumping::DumpingDetector::with_default_config(),
         )),
