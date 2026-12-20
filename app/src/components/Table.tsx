@@ -13,6 +13,7 @@ import {
   sanitizeChatText,
 } from "@/lib/chat-sanitize";
 import { Board } from "./Board";
+import { TableLiveAnnouncer } from "./TableLiveAnnouncer";
 import { Card } from "./Card";
 import { PlayerSeat } from "./PlayerSeat";
 import { ActionPanel } from "./ActionPanel";
@@ -1551,6 +1552,13 @@ export function Table({ tableId, initialPlayMode, autoJoin = false }: TableProps
               <div className={reviewing ? "timeline-reviewing" : undefined}>
                 <Board cards={displayBoardCards} pot={displayPot} />
               </div>
+              <TableLiveAnnouncer
+                activeTurnSeat={
+                  displayedTurnAddress ? shortAddress(displayedTurnAddress) : null
+                }
+                isYourTurn={isMyTurn}
+                pot={displayPot}
+              />
 
               {game.phase === "waiting" && wallet && !isWalletSeated && playMode !== "single" && (
                 <>
