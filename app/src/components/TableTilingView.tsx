@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { OpenTable } from "@/lib/open-tables";
+import { Dialog } from "./Dialog";
 
 /** Grid Layout shape. */
 export type GridLayout = "auto" | "1x2" | "2x2" | "3x2";
@@ -28,9 +29,6 @@ export function TableTilingView({
 }: TableTilingViewProps) {
   const [layout, setLayout] = useState<GridLayout>("auto");
 
-  if (!isOpen) return null;
-
-  // Grid styling based on layout
   const getGridClass = () => {
     switch (layout) {
       case "1x2":
@@ -48,9 +46,10 @@ export function TableTilingView({
   };
 
   return (
-    <div
-      role="dialog"
-      aria-label="Multi-Table Tiling Mode"
+    <Dialog
+      open={isOpen}
+      onClose={onClose}
+      ariaLabel="Multi-Table Tiling Mode"
       className="fixed inset-0 z-50 flex flex-col bg-[#0c0a18]/95 p-4 backdrop-blur-md overflow-hidden"
     >
       {/* Header Toolbar */}
@@ -177,6 +176,6 @@ export function TableTilingView({
           );
         })}
       </div>
-    </div>
+    </Dialog>
   );
 }

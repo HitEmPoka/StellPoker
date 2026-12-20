@@ -1,5 +1,7 @@
 "use client";
 
+import { formatChips, formatDateTime } from "@/lib/i18n/format";
+
 import {
   useState,
   useEffect,
@@ -7,6 +9,7 @@ import {
   useRef,
 } from "react";
 import { Card } from "./Card";
+import { Dialog } from "./Dialog";
 import { PotChipPile } from "./PixelChip";
 import { stellarExpertUrl } from "@/lib/explorer";
 import { buildReplayFrames } from "@/lib/hand-history";
@@ -234,7 +237,7 @@ function FrameDisplay({ frame, previousBoardCount, frameIndex, totalFrames }: Fr
             textShadow: "1px 1px 0 rgba(0,0,0,0.5)",
           }}
         >
-          POT: {frame.pot.toLocaleString()}
+          POT: {formatChips(frame.pot)}
         </span>
       </div>
 
@@ -316,7 +319,7 @@ function FrameDisplay({ frame, previousBoardCount, frameIndex, totalFrames }: Fr
               color: "#f5e6c8",
             }}
           >
-            FINAL POT: {frame.pot.toLocaleString()}
+            FINAL POT: {formatChips(frame.pot)}
           </div>
         </div>
       )}
@@ -627,17 +630,15 @@ export function HandReplayer({ entry, onClose }: HandReplayerProps) {
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={`Hand #${entry.handNumber} replayer`}
+    <Dialog
+      open={true}
+      onClose={onClose}
+      ariaLabel={`Hand #${entry.handNumber} replayer`}
+      closeOnBackdropClick
       className="fixed inset-0 z-[150] flex items-center justify-center p-4"
       style={{
         background: "rgba(0,0,0,0.75)",
         backdropFilter: "blur(3px)",
-      }}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
       }}
     >
       <div
@@ -686,7 +687,7 @@ export function HandReplayer({ entry, onClose }: HandReplayerProps) {
                 color: "#7f8c8d",
               }}
             >
-              {new Date(entry.timestamp).toLocaleString()} · TABLE #{entry.tableId}
+              {formatDateTime(entry.timestamp)} · TABLE #{entry.tableId}
             </span>
           </div>
 
@@ -822,6 +823,6 @@ export function HandReplayer({ entry, onClose }: HandReplayerProps) {
           </>
         )}
       </div>
-    </div>
+    </Dialog>
   );
 }

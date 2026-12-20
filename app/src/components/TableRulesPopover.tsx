@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Dialog } from "./Dialog";
 // `@/lib/onchain` carries the Stellar SDK; load it when the rules are read
 // instead of in the table's initial chunk (Issue #937).
 const loadOnchain = () => import("@/lib/onchain");
@@ -80,16 +81,6 @@ export function TableRulesPopover({ tableId, address }: TableRulesPopoverProps) 
     };
   }, [open, address, tableId, load]);
 
-  // Escape closes the popover, as the other header panels do.
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
-
   return (
     <span className="relative inline-block mr-2">
       <button
@@ -110,25 +101,25 @@ export function TableRulesPopover({ tableId, address }: TableRulesPopoverProps) 
         RULES
       </button>
 
-      {open && (
-        <div
-          id="table-rules-popover"
-          role="dialog"
-          aria-label="Table rules"
-          className="pixel-border"
-          style={{
-            position: "absolute",
-            top: "calc(100% + 8px)",
-            right: 0,
-            zIndex: 40,
-            width: 260,
-            maxHeight: "70vh",
-            overflowY: "auto",
-            background: "rgba(12, 10, 24, 0.97)",
-            padding: "10px 12px",
-            textAlign: "left",
-          }}
-        >
+      <Dialog
+        open={open}
+        onClose={() => setOpen(false)}
+        id="table-rules-popover"
+        ariaLabel="Table rules"
+        className="pixel-border"
+        style={{
+          position: "absolute",
+          top: "calc(100% + 8px)",
+          right: 0,
+          zIndex: 40,
+          width: 260,
+          maxHeight: "70vh",
+          overflowY: "auto",
+          background: "rgba(12, 10, 24, 0.97)",
+          padding: "10px 12px",
+          textAlign: "left",
+        }}
+      >
           <div className="flex justify-between items-center mb-2">
             <span style={{ fontSize: "9px", color: "#f5e6c8", fontWeight: "bold" }}>
               TABLE RULES
@@ -187,8 +178,7 @@ export function TableRulesPopover({ tableId, address }: TableRulesPopoverProps) 
               ))}
             </>
           )}
-        </div>
-      )}
+      </Dialog>
     </span>
   );
 }

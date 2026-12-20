@@ -2,6 +2,7 @@
 
 import { useEffect, useCallback } from "react";
 import type { TutorialStep } from "@/lib/use-tutorial";
+import { Dialog } from "./Dialog";
 
 /* ── Step definitions ───────────────────────────────────────────────────── */
 
@@ -395,17 +396,15 @@ export function TutorialOverlay({
   return (
     <>
       {/* Backdrop */}
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Tutorial walkthrough"
+      <Dialog
+        open={true}
+        onClose={onClose}
+        ariaLabel="Tutorial walkthrough"
+        closeOnBackdropClick
         className="fixed inset-0 z-[200] flex items-center justify-center p-4"
         style={{
           background: "rgba(0,0,0,0.72)",
           backdropFilter: "blur(3px)",
-        }}
-        onClick={(e) => {
-          if (e.target === e.currentTarget) onClose();
         }}
       >
         {/* Panel */}
@@ -534,7 +533,7 @@ export function TutorialOverlay({
             </div>
           )}
         </div>
-      </div>
+      </Dialog>
     </>
   );
 }
