@@ -43,9 +43,11 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         # Real detection run against actual --input-results (or renders current state
-        # when no results file is provided). Never pass --simulate-sample here.
+        # when no results file is provided). Consolidates any duplicate open quarantine
+        # issues so at most one canonical issue remains per quarantined test.
+        # Never pass --simulate-sample here.
         run: |
-          python3 scripts/flaky_test_tracker.py --auto-quarantine --create-issues
+          python3 scripts/flaky_test_tracker.py --consolidate-duplicates --auto-quarantine --create-issues
 
       - name: Publish dashboard summary to GitHub Actions Step Summary
         run: |

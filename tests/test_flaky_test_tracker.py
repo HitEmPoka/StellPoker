@@ -211,6 +211,67 @@ class TestFlakyTestTracker(unittest.TestCase):
             finally:
                 self.module.QUARANTINE_FILE = original
 
+    def test_consolidate_duplicates_keeps_canonical_and_links_closed(self):
+        title = self.module.issue_title_for("tests.test_mpc.test_peer_heartbeat_timeout")
+        issues = [
+            {"number": 763, "title": title, "url": "https://github.com/HitEmPoka/StellPoker/issues/763"},
+            {"number": 764, "title": title, "url": "https://github.com/HitEmPoka/StellPoker/issues/764"},
+            {"number": 839, "title": title, "url": "https://github.com/HitEmPoka/StellPoker/issues/839"},
+        ]
+        with tempfile.TemporaryDirectory() as tmpdir:
+            temp_q_path = pathlib.Path(tmpdir) / "quarantined_tests.json"
+            temp_q_path.write_text(
+                json.dumps({
+                    "quarantined_tests": [{
+                        "id": "tests.test_mpc.test_peer_heartbeat_timeout",
+                        "issue_url": "https://github.com/HitEmPoka/StellPoker/issues/763",
+                        "related_issues": [],
+                    }]
+                }),
+                encoding="utf-8",
+            )
+            original = self.module.QUARANTINE_FILE
+            try:
+                self.module.QUARANTINE_FILE = temp_q_path
+                with mock.patch.object(self.module, "list_quarantine_open_issues", return_value=issues), \
+                        mock.patch.object(self.module, "close_duplicate_issue", return_value=True) as close_mock:
+                    result = self.module.consolidate_duplicate_issues(repo="HitEmPoka/StellPoker", token="t")
+                self.assertEqual(
+                    result["canonical_issues"]["tests.test_mpc.test_peer_heartbeat_timeout"],
+                    "https://github.com/HitEmPoka/StellPoker/issues/763",
+                )
+                self.assertEqual(len(result["closed_duplicates"]), 2)
+                self.assertEqual(close_mock.call_count, 2)
+                closed_numbers = [call.args[1] for call in close_mock.call_args_list]
+                self.assertEqual(closed_numbers, [764, 839])
+                for call in close_mock.call_args_list:
+                    self.assertEqual(call.args[2], "https://github.com/HitEmPoka/StellPoker/issues/763")
+                    self.assertEqual(call.args[3], 763)
+            finally:
+                self.module.QUARANTINE_FILE = original
+
+    def test_create_issues_refuses_duplicate_when_lookup_fails(self):
+        entry = {
+            "id": "tests.test_mpc.test_peer_heartbeat_timeout",
+            "file": "tests/test_mpc.py",
+            "test_name": "test_peer_heartbeat_timeout",
+            "quarantined_at": "2026-11-18T00:00:00+00:00",
+            "reason": "Rerun-only failure",
+            "flake_rate": 0.5,
+            "errors": [],
+        }
+        with tempfile.TemporaryDirectory() as tmpdir:
+            original = self.module.QUARANTINE_FILE
+            try:
+                self.module.QUARANTINE_FILE = pathlib.Path(tmpdir) / "quarantined_tests.json"
+                with mock.patch.object(self.module, "find_existing_issue", side_effect=LookupError("offline")), \
+                        mock.patch.object(self.module.subprocess, "run") as run_mock:
+                    self.module.create_github_issues_for_quarantined([entry])
+                run_mock.assert_not_called()
+                self.assertNotIn("issue_url", entry)
+            finally:
+                self.module.QUARANTINE_FILE = original
+
 
 if __name__ == "__main__":
     unittest.main()
