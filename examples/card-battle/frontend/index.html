@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Card Battle — stellar-zk-cards Example</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="container">
+      <h1>Card Battle</h1>
+      <p class="subtitle">Minimal Soroban dApp powered by <code>stellar-zk-cards</code> (0..51 encoding).</p>
+
+      <label class="field">
+        <span>Contract ID (Testnet)</span>
+        <input id="contractId" type="text" placeholder="C..." />
+      </label>
+
+      <div class="arena">
+        <div class="slot">
+          <h2>Player 1</h2>
+          <div id="p1Card" class="card-box">-</div>
+        </div>
+        <div class="vs">VS</div>
+        <div class="slot">
+          <h2>Player 2</h2>
+          <div id="p2Card" class="card-box">-</div>
+        </div>
+      </div>
+
+      <button id="battleBtn" type="button">Draw &amp; Battle</button>
+      <p id="result" class="result" role="status"></p>
+    </main>
+    <script src="app.js"></script>
+  </body>
+</html>

@@ -24,6 +24,8 @@ soroban-sdk = "22"
 
 Upgrading from `0.x` to `1.0`? See the [Migration Guide](MIGRATION.md).
 
+For a complete runnable starter dApp (Soroban contract, frontend, and deploy script), see [examples/card-battle](../examples/card-battle/README.md).
+
 ## Usage
 
 ```rust,ignore
