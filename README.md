@@ -11,7 +11,7 @@ Onchain Texas Hold'em poker on Stellar with cryptographically private cards usin
 
 No single party ever sees the full deck. A 3-node MPC committee (TACEO coNoir) shuffles and deals cards using REP3 secret sharing. UltraHonk ZK proofs verify every deal, reveal, and showdown onchain via Soroban's native BN254 host functions.
 
-**[Live Demo](https://stellar-poker-six.vercel.app)** · [Demo Video](#) · [Slide Deck](https://www.canva.com/design/DAHB5JrdEAk/XThK1QgbEATHwZ0rX-W2aA/view?utm_content=DAHB5JrdEAk&utm_campaign=designshare&utm_medium=link2&utm_source=uniquelinks&utlId=hb4aca74548)
+**[Live Demo](https://stellar-poker-six.vercel.app)** · [Roadmap](ROADMAP.md) · [Slide Deck](https://www.canva.com/design/DAHB5JrdEAk/XThK1QgbEATHwZ0rX-W2aA/view?utm_content=DAHB5JrdEAk&utm_campaign=designshare&utm_medium=link2&utm_source=uniquelinks&utlId=hb4aca74548)
 
 ![Gameplay](assets/game.png)
 
@@ -425,6 +425,7 @@ export function CreateTableButton() {
 
 ### Documentation & Guides
 
+- [Public Roadmap & Milestones](ROADMAP.md) — Q1–Q2 2027 priorities, exit criteria, and out-of-scope boundaries
 - [Community Theme API](docs/community-themes.md) — felt/deck CSS variables and validation
 - [Pixel Art Theme Guide](docs/pixel-art-theme-guide.md)
 - [Developer Tutorial: Building Card Games with `stellar-zk-cards`](docs/tutorial-card-game.md)
