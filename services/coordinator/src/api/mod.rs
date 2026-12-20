@@ -2049,9 +2049,13 @@ impl GameStateEvent {
 }
 
 /// Push the current state for `table_id` to any WebSocket clients subscribed
-/// via `/api/table/:table_id/state/ws`. No-op if nobody has connected for
-/// this table yet. Best-effort: a failed on-chain read still pushes the
-/// in-memory snapshot.
+/// via `/api/table/:table_id/state/ws`. Best-effort: a failed on-chain read
+/// still pushes the in-memory snapshot.
+///
+/// The frame is recorded in the table's sequenced replay log even when nobody
+/// is connected (Issue #939), so a client that dropped and reconnects with its
+/// last `seq` replays what it missed. The on-chain read is skipped when there
+/// are no live subscribers; replayed frames only need to signal the change.
 pub async fn broadcast_table_state(state: &AppState, table_id: u32) {
     let has_subscribers = {
         let channels = state.game_state_channels.lock().await;
@@ -2060,7 +2064,8 @@ pub async fn broadcast_table_state(state: &AppState, table_id: u32) {
             .map(|tx| tx.receiver_count() > 0)
             .unwrap_or(false)
     };
-    if !has_subscribers {
+    let has_log = state.game_state_logs.lock().await.contains_key(&table_id);
+    if !has_subscribers && !has_log {
         return;
     }
 
@@ -2073,29 +2078,43 @@ pub async fn broadcast_table_state(state: &AppState, table_id: u32) {
     };
     event.spectator_count = state.spectators.count(table_id);
 
-    if state.soroban_config.is_configured() {
+    if has_subscribers && state.soroban_config.is_configured() {
         event.onchain_state = soroban::get_table_state(&state.soroban_config, table_id)
             .await
             .ok();
     }
 
-    let Ok(payload) = serde_json::to_string(&event) else {
+    let Ok(payload) = serde_json::to_value(&event) else {
         return;
     };
+    publish_game_state_frame(state, table_id, payload).await;
+}
 
+/// Sequences `payload` into the table's replay log and broadcasts it to live
+/// `/state/ws` and `/spectate/ws` subscribers (Issue #939).
+///
+/// Lock order is always `game_state_logs` then `game_state_channels`, the same
+/// order the socket handler uses when it subscribes, so a subscriber never
+/// misses or double-receives a frame around its resume point.
+pub(crate) async fn publish_game_state_frame(state: &AppState, table_id: u32, payload: serde_json::Value) {
+    let mut logs = state.game_state_logs.lock().await;
+    let log = logs
+        .entry(table_id)
+        .or_insert_with(|| crate::state_stream::TableEventLog::new(uuid::Uuid::new_v4().simple().to_string()));
+    let framed = log.publish(payload);
     let channels = state.game_state_channels.lock().await;
     if let Some(tx) = channels.get(&table_id) {
-        let _ = tx.send(payload);
+        let _ = tx.send(framed);
     }
 }
 
-/// Current state snapshot as JSON, used to greet a newly-connected
-/// WebSocket client so it doesn't have to wait for the next mutation.
-pub async fn current_game_state_json(state: &AppState, table_id: u32) -> Option<String> {
+/// Current state snapshot, used to greet a newly-connected WebSocket client
+/// (framed as a `snapshot` by the stream) so it doesn't wait for the next mutation.
+pub async fn current_game_state_value(state: &AppState, table_id: u32) -> Option<serde_json::Value> {
     let tables = state.tables.read().await;
     let mut event = tables.get(&table_id).map(GameStateEvent::from_session)?;
     event.spectator_count = state.spectators.count(table_id);
-    serde_json::to_string(&event).ok()
+    serde_json::to_value(&event).ok()
 }
 
 /// GET /api/table/{table_id}/spectators

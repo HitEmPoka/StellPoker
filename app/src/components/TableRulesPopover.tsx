@@ -1,7 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getTableConfigVersion, getTableRules } from "@/lib/onchain";
+// `@/lib/onchain` carries the Stellar SDK; load it when the rules are read
+// instead of in the table's initial chunk (Issue #937).
+const loadOnchain = () => import("@/lib/onchain");
 import {
   formatRake,
   formatSeconds,
@@ -43,6 +45,7 @@ export function TableRulesPopover({ tableId, address }: TableRulesPopoverProps) 
     if (!address) return;
     setLoading(true);
     try {
+      const { getTableRules } = await loadOnchain();
       const next = await getTableRules(address, tableId);
       loadedVersionRef.current = next.configVersion;
       setRules(next);
@@ -64,6 +67,7 @@ export function TableRulesPopover({ tableId, address }: TableRulesPopoverProps) 
     let cancelled = false;
     const timer = window.setInterval(async () => {
       try {
+        const { getTableConfigVersion } = await loadOnchain();
         const version = await getTableConfigVersion(address, tableId);
         if (!cancelled && version !== loadedVersionRef.current) void load();
       } catch {

@@ -4,7 +4,14 @@ import { use } from "react";
 import { useSearchParams } from "next/navigation";
 import { Table } from "@/components/Table";
 import { PixelWorld } from "@/components/PixelWorld";
-import { SpectatorTable } from "@/components/SpectatorTable";
+import dynamic from "next/dynamic";
+
+// Only `?spectate=1` renders the spectator view, so players never download it
+// with the table (Issue #937).
+const SpectatorTable = dynamic(
+  () => import("@/components/SpectatorTable").then((m) => m.SpectatorTable),
+  { loading: () => <PixelWorld><div className="min-h-screen" aria-busy="true" /></PixelWorld> }
+);
 
 /** Default.
  * @param props(object) - props(object).

@@ -59,3 +59,9 @@ worm/
 # Python cache
 __pycache__/
 *.pyc
+
+# Bundle-size budget outputs (Issue #936)
+app/bundle-size-report.json
+app/bundle-size-report.md
+app/bundle-size-history.json
+app/.bundle-baseline/

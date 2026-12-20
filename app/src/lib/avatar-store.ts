@@ -13,7 +13,11 @@
  * together automatically.
  */
 
-import { Address, Contract, rpc, scValToNative } from "@stellar/stellar-sdk";
+import type { Contract, rpc } from "@stellar/stellar-sdk";
+
+// The Stellar SDK is loaded on the first on-chain avatar read instead of with
+// every page that shows a seat (Issue #937); cached avatars render without it.
+const loadSdk = () => import("@stellar/stellar-sdk");
 import { getChainConfig } from "./api";
 
 export type AvatarKind = "none" | "svg" | "nft";
@@ -127,6 +131,7 @@ let cachedRpc:
 async function getRpc() {
   if (cachedRpc) return cachedRpc;
   const cfg = await getChainConfig();
+  const { Contract, rpc } = await loadSdk();
   const server = new rpc.Server(cfg.rpc_url, {
     allowHttp: cfg.rpc_url.startsWith("http://"),
   });
@@ -201,6 +206,7 @@ export async function refreshAvatar(
   try {
     const rpc = await getRpc();
     if (!rpc.contract.address()) return null;
+    const { Address, scValToNative } = await loadSdk();
     const addrArg = new Address(address).toScVal();
     const res = await rpc.server.callContract(
       rpc.contract.call("get_avatar", addrArg).toXDR("base64"),
@@ -232,6 +238,7 @@ export async function refreshAvatars(
   try {
     const rpc = await getRpc();
     if (!rpc.contract.address()) return out;
+    const { Address, scValToNative } = await loadSdk();
     const addrsArg = (unique as unknown[]).map((a) => new Address(a as string).toScVal());
     const vecXdr = rpc.Server.xdr.ScVal.scvVec(addrsArg);
     const tx = rpc.contract
