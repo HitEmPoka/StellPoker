@@ -96,6 +96,7 @@ import { getSeatPrivacyMode, setSeatPrivacyMode, type SeatPrivacyMode } from "@/
 import { DEFAULT_SHORTCUTS, loadShortcuts, saveShortcuts, type ShortcutMap } from "@/lib/shortcut-store";
 import { TableInviteCard } from "./TableInviteCard";
 import { forgetPendingTransaction, loadPendingTransactions, type PendingTransaction } from "@/lib/pending-transactions";
+import { useReducedMotion } from "@/lib/reduced-motion";
 
 type ActiveRequest = "deal" | "flop" | "turn" | "river" | "showdown" | null;
 type PlayMode = "single" | "headsup" | "multi";
@@ -159,6 +160,7 @@ export function Table({ tableId, initialPlayMode, autoJoin = false }: TableProps
   const router = useRouter();
   const t = useT();
   const { locale } = useI18n();
+  const { reduced: reducedMotion } = useReducedMotion();
   const [game, setGame] = useState<GameState>(() => createInitialState(tableId));
   const [wallet, setWallet] = useState<WalletSession | null>(null);
   const [playMode, setPlayMode] = useState<PlayMode>(initialPlayMode ?? "headsup");
@@ -1387,7 +1389,7 @@ export function Table({ tableId, initialPlayMode, autoJoin = false }: TableProps
               ? "rgba(40, 20, 8, 0.9)"
               : "rgba(12, 10, 24, 0.88)",
             borderColor: loading ? "#f1c40f" : "#c47d2e",
-            animation: loading
+            animation: loading && !reducedMotion
               ? "dealerPulse 1.5s ease-in-out infinite"
               : undefined,
           }}

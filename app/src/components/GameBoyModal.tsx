@@ -8,6 +8,7 @@ import { ProofExplorer } from "./ProofExplorer";
 import { LanguageSelector } from "./LanguageSelector";
 import { useT } from "@/lib/i18n/context";
 import { getSfxMuted, setSfxMuted, getSfxVolume, setSfxVolume, playSound, getSoundGroupMuted, setSoundGroupMuted, type SoundGroup } from "@/lib/sound-engine";
+import { useReducedMotion } from "@/lib/reduced-motion";
 
 type Tab = "settings" | "flappy" | "proofs";
 
@@ -280,6 +281,7 @@ export function GameBoyButton({ onClick }: { onClick: () => void }) {
 export function GameBoyModal({ open, onClose, onLogout }: GameBoyModalProps) {
   const router = useRouter();
   const t = useT();
+  const { reduced: reducedMotion, toggle: toggleReducedMotion } = useReducedMotion();
   const [tab, setTab] = useState<Tab>("settings");
   const [volume, setVolume] = useState(() => Math.round(getMasterVolume() * 100));
   const [sfxMuted, setSfxMutedState] = useState(() => getSfxMuted());
@@ -692,6 +694,27 @@ export function GameBoyModal({ open, onClose, onLogout }: GameBoyModalProps) {
 
                 {/* Language (Issue #60) */}
                 <LanguageSelector variant="settings" />
+
+                {/* Reduced Motion (#931) */}
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: "6px", fontFamily: "'Press Start 2P', monospace", color: "#3a4438" }}>
+                  <span>REDUCED MOTION</span>
+                  <button
+                    type="button"
+                    onClick={toggleReducedMotion}
+                    aria-pressed={reducedMotion}
+                    style={{
+                      fontFamily: "'Press Start 2P', monospace",
+                      fontSize: "6px",
+                      padding: "2px 6px",
+                      background: reducedMotion ? "#2a3a2a" : "#6b7a60",
+                      border: "1px solid #3a4438",
+                      color: "#b8c4a0",
+                      cursor: "pointer",
+                    }}
+                  >
+                    {reducedMotion ? "ON" : "OFF"}
+                  </button>
+                </div>
 
                 {/* Divider */}
                 <div style={{ borderTop: "1px dashed #6b7a60" }} />

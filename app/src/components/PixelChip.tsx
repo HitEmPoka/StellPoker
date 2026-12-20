@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useReducedMotion } from "@/lib/reduced-motion";
 
 /**
  * PixelChip — CSS-only pixel art poker chip sprites.
@@ -187,11 +188,17 @@ export function PotChipPile({ amount, size = 3 }: PotChipPileProps) {
 
 /** Custom hook for animating numeric chip counts using requestAnimationFrame on bet/raise (#54). */
 export function useAnimatedCounter(targetValue: number, duration = 400): number {
+  const { reduced: reducedMotion } = useReducedMotion();
   const [displayValue, setDisplayValue] = useState(targetValue);
   const prevValueRef = useRef(targetValue);
 
   useEffect(() => {
     const startValue = prevValueRef.current;
+    if (reducedMotion || duration <= 0) {
+      prevValueRef.current = targetValue;
+      setDisplayValue(targetValue);
+      return;
+    }
     if (startValue === targetValue) return;
 
     let startTime: number | null = null;
@@ -214,7 +221,7 @@ export function useAnimatedCounter(targetValue: number, duration = 400): number 
 
     animId = requestAnimationFrame(step);
     return () => cancelAnimationFrame(animId);
-  }, [targetValue, duration]);
+  }, [targetValue, duration, reducedMotion]);
 
   return displayValue;
 }

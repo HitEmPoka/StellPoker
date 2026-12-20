@@ -311,21 +311,63 @@ body {
   }
 }
 
-/* Accessibility: show cards instantly when reduced motion is preferred. */
+/* Accessibility: show cards and state changes instantly when reduced motion is preferred or overridden. */
 @media (prefers-reduced-motion: reduce) {
-  .animate-card-deal,
-  .card-flip,
-  .card-flip-inner,
-  .seat-arrive {
-    animation: none;
+  html:not([data-reduced-motion="false"]) .animate-card-deal,
+  html:not([data-reduced-motion="false"]) .card-flip,
+  html:not([data-reduced-motion="false"]) .card-flip-inner,
+  html:not([data-reduced-motion="false"]) .seat-arrive,
+  html:not([data-reduced-motion="false"]) .animate-chip-bounce,
+  html:not([data-reduced-motion="false"]) .animate-float-up,
+  html:not([data-reduced-motion="false"]) .animate-pulse,
+  html:not([data-reduced-motion="false"]) .animate-bounce,
+  html:not([data-reduced-motion="false"]) .animate-fade-in {
+    animation: none !important;
+    transition: none !important;
   }
-  .card-flip {
-    opacity: 1;
-    transform: none;
+  html:not([data-reduced-motion="false"]) .card-flip {
+    opacity: 1 !important;
+    transform: none !important;
   }
-  .card-flip-inner {
-    transform: rotateY(0deg);
+  html:not([data-reduced-motion="false"]) .card-flip-inner {
+    transform: rotateY(0deg) !important;
   }
+}
+
+html[data-reduced-motion="true"] .animate-card-deal,
+html[data-reduced-motion="true"] .card-flip,
+html[data-reduced-motion="true"] .card-flip-inner,
+html[data-reduced-motion="true"] .seat-arrive,
+html[data-reduced-motion="true"] .animate-chip-bounce,
+html[data-reduced-motion="true"] .animate-float-up,
+html[data-reduced-motion="true"] .animate-pulse,
+html[data-reduced-motion="true"] .animate-bounce,
+html[data-reduced-motion="true"] .animate-fade-in {
+  animation: none !important;
+  transition: none !important;
+}
+
+html[data-reduced-motion="true"] .card-flip {
+  opacity: 1 !important;
+  transform: none !important;
+}
+
+html[data-reduced-motion="true"] .card-flip-inner {
+  transform: rotateY(0deg) !important;
+}
+
+.card-deal-order {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  padding: 1px 3px;
+  background: rgba(12, 10, 24, 0.85);
+  color: #f1c40f;
+  border: 1px solid #8b6914;
+  font-size: 6px;
+  line-height: 1;
+  pointer-events: none;
+  z-index: 5;
 }
 
 /* Loading spinner */

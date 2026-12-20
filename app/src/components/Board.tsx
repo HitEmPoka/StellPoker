@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { Card } from "./Card";
 import { PotChipPile } from "./PixelChip";
+import { useReducedMotion } from "@/lib/reduced-motion";
 
 interface BoardProps {
   cards: number[];
@@ -12,10 +13,18 @@ interface BoardProps {
 /** Stagger between consecutive cards flipping in, in seconds. */
 const FLIP_STAGGER = 0.1;
 
+function boardStreetLabel(count: number): string | null {
+  if (count >= 5) return "RIVER (#5)";
+  if (count === 4) return "TURN (#4)";
+  if (count === 3) return "FLOP (#1-#3)";
+  return null;
+}
+
 /** Renders Board.
  * @param props(object) - props(object).
  */
 export function Board({ cards, pot }: BoardProps) {
+  const { reduced: reducedMotion } = useReducedMotion();
   // Track how many cards were already on the board so that only the
   // newly-revealed cards (flop, then turn, then river) animate, and they
   // stagger starting from zero rather than from their absolute index.
@@ -24,6 +33,8 @@ export function Board({ cards, pot }: BoardProps) {
   useEffect(() => {
     revealedCountRef.current = cards.length;
   }, [cards.length]);
+
+  const streetCue = reducedMotion ? boardStreetLabel(cards.length) : null;
 
   return (
     <div className="flex flex-col items-center gap-3">
@@ -46,8 +57,10 @@ export function Board({ cards, pot }: BoardProps) {
             key={i}
             value={card}
             size="md"
-            flip
+            flip={!reducedMotion}
             flipDelay={Math.max(0, i - firstNewIndex) * FLIP_STAGGER}
+            dealOrder={i + 1}
+            newlyDealt={i >= firstNewIndex}
           />
         ))}
         {/* Empty slots */}
@@ -63,6 +76,20 @@ export function Board({ cards, pot }: BoardProps) {
           />
         ))}
       </div>
+
+      {streetCue && (
+        <div
+          className="text-[8px] px-2 py-0.5"
+          data-testid="board-deal-order-cue"
+          style={{
+            color: '#f1c40f',
+            background: 'rgba(12, 10, 24, 0.8)',
+            border: '1px solid #8b6914',
+          }}
+        >
+          DEAL ORDER: {streetCue}
+        </div>
+      )}
     </div>
   );
 }
