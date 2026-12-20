@@ -1,0 +1,16 @@
+{
+  "ignore": [
+    {
+      "pattern": "^https?://(localhost|127\\.0\\.0\\.1)(:\\d+)?(/|$)",
+      "reason": "Local development URLs are only reachable when docker-compose or dev servers are running."
+    },
+    {
+      "pattern": "^https://example\\.(com|invalid|org)(/|$)",
+      "reason": "Reserved documentation placeholder domains."
+    },
+    {
+      "pattern": "^https://stellar\\.expert/explorer/",
+      "reason": "Block explorer pages may rate-limit or block automated CI user agents."
+    }
+  ]
+}

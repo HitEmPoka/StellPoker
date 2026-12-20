@@ -1,0 +1,8 @@
+[package]
+name = "xtask"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Cross-platform cargo xtask runner for StellPoker build, test, circuit, and deploy checks."
+
+[dependencies]

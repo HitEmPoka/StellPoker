@@ -21,6 +21,7 @@ members = [
     "services/coordinator",
     "services/node",
     "circuits/test-vectors",
+    "xtask",
 ]
 
 [workspace.dependencies]
