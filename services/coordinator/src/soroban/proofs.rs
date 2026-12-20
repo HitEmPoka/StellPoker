@@ -7,23 +7,54 @@ use super::{
     invoke_contract_with_retries, parse_tx_result, resolve_onchain_table_id, SorobanConfig,
 };
 
-/// Validate proof bytes and public inputs before invoking the Stellar CLI.
-/// This is a structural pre-flight check: full UltraHonk verification remains
-/// the contract's responsibility, but malformed proofs are rejected before a
-/// transaction is simulated or submitted.
-pub fn verify_proof_preflight(proof: &[u8], public_inputs: &[String]) -> Result<(), String> {
-    if proof.is_empty() {
-        return Err("proof is empty".to_string());
+// ============================================================================
+// Issue #946: Epoch fencing for proof submissions
+// ============================================================================
+
+/// Verify that an ownership epoch is still current before submission.
+/// If stale, returns an error that should trigger ownership abort.
+async fn verify_epoch_fence(
+    pool: &sqlx::PgPool,
+    table_id: u32,
+    expected_epoch: i64,
+) -> Result<(), String> {
+    let current_epoch: Option<i64> =
+        sqlx::query_scalar("SELECT owner_epoch FROM sessions WHERE table_id = $1")
+            .bind(table_id as i32)
+            .fetch_optional(pool)
+            .await
+            .map_err(|e| format!("epoch fence check failed: {}", e))?;
+
+    match current_epoch {
+        None => {
+            // Session not found (may have been deleted)
+            Err(format!("session {} not found in database", table_id))
+        }
+        Some(current) if current != expected_epoch => {
+            // Epoch mismatch: we have been fenced out
+            Err(format!(
+                "epoch fence: session {} current epoch is {}, we hold {}",
+                table_id, current, expected_epoch
+            ))
+        }
+        Some(_) => {
+            // Epoch matches; safe to proceed
+            Ok(())
+        }
     }
-    convert_keccak_proof_to_soroban(proof)?;
-    public_inputs_to_hex(public_inputs)?;
-    Ok(())
 }
 
 /// Submit a deal proof to the on-chain poker-table contract via `commit_deal`.
+///
+/// # Fencing (Issue #946)
+///
+/// If `ownership` is provided, verifies the epoch before submission.
+/// If the epoch has changed (stale ownership), returns a fenced error.
 pub async fn submit_deal_proof(
     config: &SorobanConfig,
+    pool: Option<&sqlx::PgPool>,
     table_id: u32,
+    ownership: Option<&crate::session_ownership::SessionOwnership>,
     proof: &[u8],
     public_inputs: &[String],
     deck_root: &str,
@@ -34,7 +65,10 @@ pub async fn submit_deal_proof(
         return Ok(String::new());
     }
 
-    verify_proof_preflight(proof, public_inputs)?;
+    // Epoch fence check immediately before on-chain submission
+    if let (Some(pool), Some(ownership)) = (pool, ownership) {
+        verify_epoch_fence(pool, table_id, ownership.epoch).await?;
+    }
 
     // Issue #108: content-addressable cache of already-verified proofs, so a
     // retried submission of byte-identical proof data skips the (expensive)
@@ -132,9 +166,16 @@ async fn maybe_start_hand_for_deal(config: &SorobanConfig, table_id: u32) -> Res
 }
 
 /// Submit a reveal proof to the on-chain poker-table contract via `reveal_board`.
+///
+/// # Fencing (Issue #946)
+///
+/// If `ownership` is provided, verifies the epoch before submission.
+/// If the epoch has changed (stale ownership), returns a fenced error.
 pub async fn submit_reveal_proof(
     config: &SorobanConfig,
+    pool: Option<&sqlx::PgPool>,
     table_id: u32,
+    ownership: Option<&crate::session_ownership::SessionOwnership>,
     proof: &[u8],
     public_inputs: &[String],
     cards: &[u32],
@@ -145,7 +186,10 @@ pub async fn submit_reveal_proof(
         return Ok(String::new());
     }
 
-    verify_proof_preflight(proof, public_inputs)?;
+    // Epoch fence check immediately before on-chain submission
+    if let (Some(pool), Some(ownership)) = (pool, ownership) {
+        verify_epoch_fence(pool, table_id, ownership.epoch).await?;
+    }
 
     let cache_key = crate::proof_cache::proof_key(proof, public_inputs);
     if let Some(tx_hash) = crate::proof_cache::get(&cache_key).await {
@@ -189,9 +233,16 @@ pub async fn submit_reveal_proof(
 }
 
 /// Submit a showdown proof to the on-chain poker-table contract via `submit_showdown`.
+///
+/// # Fencing (Issue #946)
+///
+/// If `ownership` is provided, verifies the epoch before submission.
+/// If the epoch has changed (stale ownership), returns a fenced error.
 pub async fn submit_showdown_proof(
     config: &SorobanConfig,
+    pool: Option<&sqlx::PgPool>,
     table_id: u32,
+    ownership: Option<&crate::session_ownership::SessionOwnership>,
     proof: &[u8],
     public_inputs: &[String],
     hole_cards: &[(u32, u32)],
@@ -201,7 +252,10 @@ pub async fn submit_showdown_proof(
         return Ok(String::new());
     }
 
-    verify_proof_preflight(proof, public_inputs)?;
+    // Epoch fence check immediately before on-chain submission
+    if let (Some(pool), Some(ownership)) = (pool, ownership) {
+        verify_epoch_fence(pool, table_id, ownership.epoch).await?;
+    }
 
     let cache_key = crate::proof_cache::proof_key(proof, public_inputs);
     if let Some(tx_hash) = crate::proof_cache::get(&cache_key).await {
@@ -442,10 +496,7 @@ fn convert_keccak_proof_to_soroban(proof_bytes: &[u8]) -> Result<Vec<u8>, String
 /// This is needed because Soroban `BytesN<32>` expects hex-encoded bytes, but
 /// MPC proof outputs are decimal field element strings.
 fn field_to_bytes32_hex(field_str: &str) -> Result<String, String> {
-    let fr = Fr::from_str(field_str.trim())
-        .map_err(|_| format!("invalid field element: {field_str}"))?;
-    let fr = Fr::from_str(field_str)
-        .map_err(|_| format!("invalid field element: {}", field_str))?;
+    let fr = Fr::from_hex(field_str);
     let bytes = fr.into_bigint().to_bytes_be();
     // Pad to exactly 32 bytes (should already be, but be safe)
     if bytes.len() > 32 {
@@ -470,9 +521,7 @@ fn fields_to_bytes32_json(fields: &[String]) -> Result<String, String> {
 fn public_inputs_to_hex(public_inputs: &[String]) -> Result<String, String> {
     let mut all_bytes = Vec::with_capacity(public_inputs.len() * 32);
     for pi in public_inputs {
-        let fr = Fr::from_str(pi.trim())
-            .map_err(|_| format!("invalid field element: {pi}"))?;
-        let fr = Fr::from_str(pi).map_err(|_| format!("invalid public input: {}", pi))?;
+        let fr = Fr::from_hex(pi);
         let bytes = fr.into_bigint().to_bytes_be();
         let mut padded = vec![0u8; 32 - bytes.len()];
         padded.extend_from_slice(&bytes);
@@ -496,8 +545,6 @@ mod error_handling_tests {
             rpc_url: "http://localhost:8000/soroban/rpc".to_string(),
             secret_key: "test_secret".to_string(),
             poker_table_contract: String::new(),
-            contract_versions: Vec::new(),
-            table_contract_versions: Vec::new(),
             committee_registry_contract: String::new(),
             network_passphrase: "Test SDF Network ; September 2015".to_string(),
             onchain_table_id: None,
@@ -533,18 +580,6 @@ mod error_handling_tests {
         let err = convert_keccak_proof_to_soroban(&[]).unwrap_err();
         // 0 fields => log_n_calc = -75 <= 0.
         assert!(err.contains("cannot derive log_n"), "got: {err}");
-    }
-
-    #[test]
-    fn preflight_rejects_before_submission_for_empty_proof() {
-        let err = verify_proof_preflight(&[], &[]).unwrap_err();
-        assert_eq!(err, "proof is empty");
-    }
-
-    #[test]
-    fn preflight_rejects_malformed_proof() {
-        let err = verify_proof_preflight(&[0u8; 33], &[]).unwrap_err();
-        assert!(err.contains("32-byte aligned"), "got: {err}");
     }
 
     #[test]

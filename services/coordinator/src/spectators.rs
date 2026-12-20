@@ -230,8 +230,7 @@ mod tests {
 
     #[test]
     fn count_message_shape() {
-        let v: serde_json::Value =
-            serde_json::from_str(&spectator_count_message(7, 3)).unwrap();
+        let v: serde_json::Value = serde_json::from_str(&spectator_count_message(7, 3)).unwrap();
         assert_eq!(v["type"], "spectators");
         assert_eq!(v["table_id"], 7);
         assert_eq!(v["spectator_count"], 3);

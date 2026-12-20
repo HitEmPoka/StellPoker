@@ -2512,12 +2512,7 @@ pub async fn record_isolation_denial(
             Err(_) => return,
         };
         crate::session_isolation::record_denial(
-            &mut audit,
-            table_id,
-            caller,
-            operation,
-            denial,
-            None,
+            &mut audit, table_id, caller, operation, denial, None,
         );
         audit.drain()
     };

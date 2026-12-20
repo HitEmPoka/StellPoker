@@ -300,9 +300,15 @@ pub async fn benchmark_threshold_latency(iterations: usize) -> LatencyBenchmarkR
     let addr1 = stellar_strkey::ed25519::PublicKey(node1_sk.verifying_key().to_bytes()).to_string();
     let addr2 = stellar_strkey::ed25519::PublicKey(node2_sk.verifying_key().to_bytes()).to_string();
 
-    mpc_identity::register_node_identity(&registry, "0", &addr0).await.unwrap();
-    mpc_identity::register_node_identity(&registry, "1", &addr1).await.unwrap();
-    mpc_identity::register_node_identity(&registry, "2", &addr2).await.unwrap();
+    mpc_identity::register_node_identity(&registry, "0", &addr0)
+        .await
+        .unwrap();
+    mpc_identity::register_node_identity(&registry, "1", &addr1)
+        .await
+        .unwrap();
+    mpc_identity::register_node_identity(&registry, "2", &addr2)
+        .await
+        .unwrap();
 
     let share0 = create_test_signature_share("0", &node0_sk, &digest, 1);
     let share1 = create_test_signature_share("1", &node1_sk, &digest, 2);
@@ -367,17 +373,20 @@ mod tests {
         let sk1 = SigningKey::generate(&mut csprng);
         let sk2 = SigningKey::generate(&mut csprng);
 
-        let addr0 =
-            stellar_strkey::ed25519::PublicKey(sk0.verifying_key().to_bytes()).to_string();
-        let addr1 =
-            stellar_strkey::ed25519::PublicKey(sk1.verifying_key().to_bytes()).to_string();
-        let addr2 =
-            stellar_strkey::ed25519::PublicKey(sk2.verifying_key().to_bytes()).to_string();
+        let addr0 = stellar_strkey::ed25519::PublicKey(sk0.verifying_key().to_bytes()).to_string();
+        let addr1 = stellar_strkey::ed25519::PublicKey(sk1.verifying_key().to_bytes()).to_string();
+        let addr2 = stellar_strkey::ed25519::PublicKey(sk2.verifying_key().to_bytes()).to_string();
 
         let registry = mpc_identity::new_registry();
-        mpc_identity::register_node_identity(&registry, "0", &addr0).await.unwrap();
-        mpc_identity::register_node_identity(&registry, "1", &addr1).await.unwrap();
-        mpc_identity::register_node_identity(&registry, "2", &addr2).await.unwrap();
+        mpc_identity::register_node_identity(&registry, "0", &addr0)
+            .await
+            .unwrap();
+        mpc_identity::register_node_identity(&registry, "1", &addr1)
+            .await
+            .unwrap();
+        mpc_identity::register_node_identity(&registry, "2", &addr2)
+            .await
+            .unwrap();
 
         (registry, (sk0, addr0), (sk1, addr1), (sk2, addr2))
     }
@@ -444,15 +453,10 @@ mod tests {
         };
 
         let soroban_cfg = SorobanConfig::from_env();
-        let res = submit_settlement_with_threshold(
-            &config,
-            &soroban_cfg,
-            &registry,
-            &payload,
-            &[share0],
-        )
-        .await
-        .expect("fallback submission should succeed when permitted");
+        let res =
+            submit_settlement_with_threshold(&config, &soroban_cfg, &registry, &payload, &[share0])
+                .await
+                .expect("fallback submission should succeed when permitted");
 
         assert_eq!(res.signatures_collected, 1);
         assert!(res.used_fallback);
@@ -475,15 +479,10 @@ mod tests {
         };
 
         let soroban_cfg = SorobanConfig::from_env();
-        let err = submit_settlement_with_threshold(
-            &config,
-            &soroban_cfg,
-            &registry,
-            &payload,
-            &[share0],
-        )
-        .await
-        .expect_err("submission must fail when threshold not met and fallback disabled");
+        let err =
+            submit_settlement_with_threshold(&config, &soroban_cfg, &registry, &payload, &[share0])
+                .await
+                .expect_err("submission must fail when threshold not met and fallback disabled");
 
         assert!(err.contains("threshold signing failed"));
         assert!(err.contains("collected 1 of 2"));
