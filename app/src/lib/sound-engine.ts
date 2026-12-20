@@ -343,6 +343,31 @@ const SYNTHS: Record<SoundName, (ctx: AudioContext, out: GainNode) => void> = {
 };
 
 /**
+ * Unlock Web Audio from inside a user gesture (Issue #938).
+ *
+ * Browsers create an `AudioContext` suspended until a gesture. The first deal
+ * sound is played from an effect, so without this it was silently dropped.
+ * Call from a pointer/key handler; resumes the context and plays one silent
+ * sample, which iOS Safari needs before it will output later sounds.
+ * Resolves `true` when audio is running. No-op when effects are muted.
+ */
+export async function primeAudio(): Promise<boolean> {
+  if (getSfxMuted()) return false;
+  const ctx = await ensureRunning();
+  if (!ctx) return false;
+  try {
+    const buffer = ctx.createBuffer(1, 1, ctx.sampleRate);
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    source.connect(ctx.destination);
+    source.start(0);
+  } catch {
+    // Priming is best-effort.
+  }
+  return ctx.state === "running";
+}
+
+/**
  * Fire a sound effect. Safe to call from any React event handler or useEffect.
  * Silently no-ops in SSR, when muted, or if Web Audio is unavailable.
  */

@@ -5,7 +5,6 @@ import type { WalletSession } from "./wallet";
 import type { GamePhase } from "./game-state";
 import { getAutoRebuyPreference } from "./auto-rebuy-store";
 import { decideAutoRebuy } from "./auto-rebuy";
-import { getTableConfig, getPlayerRebuyCount, getTokenBalance, rebuyOnChain } from "./onchain";
 
 /** Auto Rebuy Status shape. */
 export type AutoRebuyStatus = "idle" | "checking" | "rebuying" | "error";
@@ -49,6 +48,10 @@ export function useAutoRebuy({ tableId, wallet, phase, currentStack }: UseAutoRe
           return;
         }
 
+        // `./onchain` carries the Stellar SDK: load it only when a rebuy check
+        // actually runs, not with the table's initial chunk (Issue #937).
+        const { getTableConfig, getPlayerRebuyCount, getTokenBalance, rebuyOnChain } =
+          await import("./onchain");
         const [tableConfig, rebuyCount] = await Promise.all([
           getTableConfig(wallet.address, tableId),
           getPlayerRebuyCount(wallet.address, tableId, wallet.address),

@@ -19,6 +19,18 @@ import { ActionPanel } from "./ActionPanel";
 import { PixelWorld } from "./PixelWorld";
 import { PixelCat } from "./PixelCat";
 import { PixelChip } from "./PixelChip";
+import {
+  LazyAutoRebuySettings,
+  LazyEmoteRadialMenu,
+  LazyGameBoyModal,
+  LazyHandHistoryPanel,
+  LazyHandReplayer,
+  LazyHandTimeline,
+  LazyProofExplorerPanel,
+  LazyTableMiniMap,
+  LazyTransactionSimulation,
+  LazyTutorialOverlay,
+} from "./table-lazy-panels";
 import type { GameState, GamePhase } from "@/lib/game-state";
 import { createInitialState } from "@/lib/game-state";
 import * as api from "@/lib/api";
@@ -28,21 +40,15 @@ import {
   type WalletSession,
 } from "@/lib/wallet";
 import { useWalletMonitor } from "@/lib/use-wallet-monitor";
-import { GameBoyButton, GameBoyModal } from "./GameBoyModal";
-import { HandHistoryPanel } from "./HandHistoryPanel";
-import { ProofExplorerPanel } from "./ProofExplorerPanel";
+import { GameBoyButton } from "./GameBoyButton";
 import { TableRulesPopover } from "./TableRulesPopover";
-import { HandReplayer } from "./HandReplayer";
-import { HandTimeline } from "./HandTimeline";
 import { MobileActionBar } from "./MobileActionBar";
-import { TransactionSimulation } from "./TransactionSimulation";
 import { MpcNodeIndicator } from "./MpcNodeIndicator";
 import { SpectatorCount } from "./SpectatorCount";
 import { spectateHref } from "@/lib/spectator";
 import { TableTabs } from "./TableTabs";
 import { ThemeSelector } from "./ThemeSelector";
 import { Skeleton } from "./Skeleton";
-import { TableMiniMap } from "./TableMiniMap";
 import { LanguageSelector } from "./LanguageSelector";
 import {
   saveTableCache,
@@ -52,7 +58,6 @@ import {
 import { useI18n, useT } from "@/lib/i18n/context";
 import { usePokerActions } from "@/lib/use-poker-actions";
 import { getDealerLine } from "@/lib/dealer-lines";
-import { subscribePokerTableEvents } from "@/lib/events";
 import { getAlias, setAlias } from "@/lib/alias-store";
 import { stellarExpertUrl } from "@/lib/explorer";
 import {
@@ -84,11 +89,10 @@ import {
   type TimelineStreet,
 } from "@/lib/hand-timeline";
 import { useTutorial } from "@/lib/use-tutorial";
-import { TutorialOverlay, TutorialHelpButton } from "./TutorialOverlay";
-import { EmoteRadialMenu } from "./EmoteRadialMenu";
+import { TutorialHelpButton } from "./TutorialHelpButton";
 import { playSound } from "@/lib/sound-engine";
 import { useAutoRebuy } from "@/lib/use-auto-rebuy";
-import { AutoRebuySettings } from "./AutoRebuySettings";
+import { useTableAssetPreload } from "@/lib/use-table-asset-preload";
 import { TurnTimerSettings } from "./TurnTimerSettings";
 import { TurnCountdownBanner } from "./TurnCountdownBanner";
 import { useTurnTimer } from "@/lib/use-turn-timer";
@@ -161,6 +165,8 @@ export function Table({ tableId, initialPlayMode, autoJoin = false }: TableProps
   const t = useT();
   const { locale } = useI18n();
   const { reduced: reducedMotion } = useReducedMotion();
+  // Warm seat sprites + pixel font and unlock audio before the first deal (#938).
+  useTableAssetPreload();
   const [game, setGame] = useState<GameState>(() => createInitialState(tableId));
   const [wallet, setWallet] = useState<WalletSession | null>(null);
   const [playMode, setPlayMode] = useState<PlayMode>(initialPlayMode ?? "headsup");
@@ -558,11 +564,21 @@ export function Table({ tableId, initialPlayMode, autoJoin = false }: TableProps
 
     // Event-driven refresh: subscribe to the poker table contract's events and
     // re-sync immediately whenever a state transition is emitted.
+    // `@/lib/events` pulls in the Stellar SDK RPC client, so it is loaded on
+    // demand rather than shipped in the table's initial chunk (Issue #937).
     let unsubscribeChainEvents: (() => void) | undefined;
-    void subscribePokerTableEvents(() => {
-      void syncOnChainState();
-    })
+    let effectDisposed = false;
+    void import("@/lib/events")
+      .then(({ subscribePokerTableEvents }) =>
+        subscribePokerTableEvents(() => {
+          void syncOnChainState();
+        })
+      )
       .then((sub) => {
+        if (effectDisposed) {
+          sub.stop();
+          return;
+        }
         unsubscribeChainEvents = sub.stop;
       })
       .catch(() => {
@@ -592,6 +608,7 @@ export function Table({ tableId, initialPlayMode, autoJoin = false }: TableProps
       void syncOnChainState();
     }, 8000);
     return () => {
+      effectDisposed = true;
       clearInterval(interval);
       unsubscribeChainEvents?.();
       gameStateSocket?.stop();
@@ -1631,7 +1648,7 @@ export function Table({ tableId, initialPlayMode, autoJoin = false }: TableProps
 
         {/* Live hand timeline — step back through this hand without leaving
             the table, for catching up after a disconnect (#176). */}
-        <HandTimeline
+        <LazyHandTimeline
           events={timeline}
           index={timelineIndex}
           onSeek={(index) => setScrubIndex(index)}
@@ -1704,21 +1721,28 @@ export function Table({ tableId, initialPlayMode, autoJoin = false }: TableProps
         }}
       />
 
-      <GameBoyModal
-        open={gameboyOpen}
-        onClose={() => setGameboyOpen(false)}
-        onLogout={() => setWallet(null)}
-      />
+      {/* Secondary panels mount only while open, which is when their
+          lazily-loaded chunks are fetched (Issue #937). */}
+      {gameboyOpen && (
+        <LazyGameBoyModal
+          open={gameboyOpen}
+          onClose={() => setGameboyOpen(false)}
+          onLogout={() => setWallet(null)}
+        />
+      )}
 
-      <HandHistoryPanel
-        open={historyOpen}
-        onClose={() => setHistoryOpen(false)}
-        entries={historyEntries}
-        onReplay={(entry) => setReplayEntry(entry)}
-      />
+      {historyOpen && (
+        <LazyHandHistoryPanel
+          open={historyOpen}
+          onClose={() => setHistoryOpen(false)}
+          entries={historyEntries}
+          onReplay={(entry) => setReplayEntry(entry)}
+        />
+      )}
 
       {/* Issue #160: proof explorer side panel (bottom sheet on mobile) */}
-      <ProofExplorerPanel
+      {proofPanelOpen && (
+      <LazyProofExplorerPanel
         open={proofPanelOpen}
         onClose={() => setProofPanelOpen(false)}
         data={{
@@ -1733,9 +1757,10 @@ export function Table({ tableId, initialPlayMode, autoJoin = false }: TableProps
           dealPublicInputs: game.dealPublicInputs,
         }}
       />
+      )}
 
-      {userAddress && (
-        <AutoRebuySettings
+      {userAddress && autoRebuyOpen && (
+        <LazyAutoRebuySettings
           open={autoRebuyOpen}
           onClose={() => setAutoRebuyOpen(false)}
           tableId={tableId}
@@ -1744,7 +1769,7 @@ export function Table({ tableId, initialPlayMode, autoJoin = false }: TableProps
       )}
 
       {/* Issue #53 — collapsible multi-table overview */}
-      <TableMiniMap currentTableId={tableId} defaultCollapsed />
+      <LazyTableMiniMap currentTableId={tableId} defaultCollapsed />
 
       {shortcutsOpen && (
         <div
@@ -1849,11 +1874,13 @@ export function Table({ tableId, initialPlayMode, autoJoin = false }: TableProps
       </button>
 
       {/* Emote Radial Menu */}
-      <EmoteRadialMenu
-        isOpen={emoteRadialOpen}
-        onClose={() => setEmoteRadialOpen(false)}
-        onSelectEmote={(emoteText) => sendEmote(emoteText)}
-      />
+      {emoteRadialOpen && (
+        <LazyEmoteRadialMenu
+          isOpen={emoteRadialOpen}
+          onClose={() => setEmoteRadialOpen(false)}
+          onSelectEmote={(emoteText) => sendEmote(emoteText)}
+        />
+      )}
 
       {/* Chat Overlay Toggle Button */}
       <button
@@ -2000,7 +2027,7 @@ export function Table({ tableId, initialPlayMode, autoJoin = false }: TableProps
 
       {/* Transaction Simulations */}
       {joinSimulation.showSimulation && joinSimulation.simulation && (
-        <TransactionSimulation
+        <LazyTransactionSimulation
           simulation={joinSimulation.simulation}
           loading={joinSimulation.loading}
           buyInAmount={joinSimulation.params?.buyIn}
@@ -2014,7 +2041,7 @@ export function Table({ tableId, initialPlayMode, autoJoin = false }: TableProps
       )}
 
       {actionSimulation.showSimulation && actionSimulation.simulation && pendingAction && (
-        <TransactionSimulation
+        <LazyTransactionSimulation
           simulation={actionSimulation.simulation}
           loading={actionSimulation.loading}
           onConfirm={() => {
@@ -2031,13 +2058,16 @@ export function Table({ tableId, initialPlayMode, autoJoin = false }: TableProps
       )}
 
       {/* Issue #62: Hand replayer */}
-      <HandReplayer
-        entry={replayEntry}
-        onClose={() => setReplayEntry(null)}
-      />
+      {replayEntry && (
+        <LazyHandReplayer
+          entry={replayEntry}
+          onClose={() => setReplayEntry(null)}
+        />
+      )}
 
       {/* Issue #61: Tutorial overlay */}
-      <TutorialOverlay
+      {tutorial.isOpen && (
+      <LazyTutorialOverlay
         isOpen={tutorial.isOpen}
         currentStep={tutorial.currentStep}
         currentIndex={tutorial.currentIndex}
@@ -2049,6 +2079,7 @@ export function Table({ tableId, initialPlayMode, autoJoin = false }: TableProps
         onPrev={tutorial.prev}
         onGoTo={tutorial.goTo}
       />
+      )}
     </PixelWorld>
   );
 }

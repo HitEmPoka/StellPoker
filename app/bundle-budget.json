@@ -1,0 +1,26 @@
+{
+  "$comment": "First-load JS budgets per route, gzipped, in kB (Issue #936). See docs/bundle-budget.md before raising a number.",
+  "maxGrowthPercent": 5,
+  "default": {
+    "maxFirstLoadKb": 165,
+    "rationale": "Content routes (lobby, stats, practice, replay, friends, tournaments) measure 122-155 kB. 165 kB leaves room for small features; anything bigger should be lazy-loaded."
+  },
+  "routes": {
+    "/table/[id]": {
+      "maxFirstLoadKb": 215,
+      "rationale": "The game table is the latency-critical route. Panels, modals and the Stellar SDK are lazy-loaded (Issue #937), which brought it from 460 kB to 197 kB. The budget keeps about 18 kB of headroom."
+    },
+    "/dashboard": {
+      "maxFirstLoadKb": 400,
+      "rationale": "Loads the Stellar SDK eagerly for wallet balances (390 kB today). Temporary ceiling: lower it once the SDK is lazy-loaded here, as on the table."
+    },
+    "/portfolio": {
+      "maxFirstLoadKb": 400,
+      "rationale": "Same eager Stellar SDK as /dashboard (380 kB today). Temporary ceiling."
+    },
+    "/admin": {
+      "maxFirstLoadKb": 400,
+      "rationale": "Operator-only route with the eager Stellar SDK (378 kB today). Temporary ceiling."
+    }
+  }
+}

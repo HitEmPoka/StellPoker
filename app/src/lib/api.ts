@@ -1,5 +1,6 @@
 import { REQUEST_ID_HEADER, createRequestId, withSupportRef } from "./request-id";
 import { assertOnline } from "./online";
+import { StreamCursor, shouldApply, withResumeParams, type SequencedFrame } from "./event-sequence";
 
 const API_BASE = process.env.NEXT_PUBLIC_COORDINATOR_URL || "http://localhost:8080";
 const INSECURE_AUTH_ENV = process.env.NEXT_PUBLIC_ALLOW_INSECURE_DEV_AUTH;
@@ -82,6 +83,12 @@ export interface GameStateEvent {
   onchain_state: string | null;
   /** Live anonymous spectators on this table (Issue #171). */
   spectator_count?: number;
+  /** Per-table stream sequence number (Issue #939). */
+  seq?: number;
+  /** Stream epoch; changes when the coordinator restarts (Issue #939). */
+  epoch?: string;
+  /** `"snapshot"` for a full-state resync frame (Issue #939). */
+  type?: "snapshot";
 }
 
 /** Pushed on a table's game-state channel whenever its spectator count changes (Issue #171). */
@@ -89,6 +96,8 @@ export interface SpectatorCountEvent {
   type: "spectators";
   table_id: number;
   spectator_count: number;
+  seq?: number;
+  epoch?: string;
 }
 
 /** Game State Socket Message shape. */
@@ -115,17 +124,34 @@ export interface GameStateSocketHandle {
   stop: () => void;
 }
 
+/** Optional hooks for {@link subscribeGameState}. */
+export interface SubscribeGameStateOptions {
+  spectate?: boolean;
+  /** Reconnect delay in ms (default 3000). */
+  reconnectDelayMs?: number;
+  /**
+   * Called when the stream detected missing frames or a coordinator restart
+   * and is resubscribing for a full snapshot (Issue #939).
+   */
+  onResync?: () => void;
+}
+
 /**
  * Subscribes to real-time game state pushes for a table. Reconnects with a
  * fixed backoff on drop. Returns `null` if the browser has no WebSocket
  * support at all — callers should fall back to polling `getParsedTableState`
  * in that case (and generally keep a slower poll running regardless, as a
  * safety net for missed/dropped messages).
+ *
+ * The stream is sequenced (Issue #939): a reconnect resumes after the last
+ * applied frame so the coordinator replays only what was missed, duplicate
+ * frames are dropped, and a gap triggers a resubscribe for a fresh snapshot.
+ * `onUpdate` therefore sees every event exactly once, in order.
  */
 export function subscribeGameState(
   tableId: number,
   onUpdate: (event: GameStateSocketMessage) => void,
-  options: { spectate?: boolean } = {}
+  options: SubscribeGameStateOptions = {}
 ): GameStateSocketHandle | null {
   if (typeof WebSocket === "undefined") {
     return null;
@@ -134,6 +160,8 @@ export function subscribeGameState(
   let active = true;
   let ws: WebSocket | null = null;
   let reconnectTimeout: ReturnType<typeof setTimeout> | undefined;
+  const cursor = new StreamCursor();
+  const reconnectDelayMs = options.reconnectDelayMs ?? 3000;
 
   const connect = () => {
     if (!active) return;
@@ -141,25 +169,42 @@ export function subscribeGameState(
     // snapshots but counts the connection towards the table's spectator
     // indicator (Issue #171). No wallet or auth is needed for either.
     const path = options.spectate ? "spectate/ws" : "state/ws";
-    const wsUrl = `${coordinatorWsBase()}/api/table/${tableId}/${path}`;
-    ws = new WebSocket(wsUrl);
+    const wsUrl = withResumeParams(
+      `${coordinatorWsBase()}/api/table/${tableId}/${path}`,
+      cursor.resumeParams()
+    );
+    const socket = new WebSocket(wsUrl);
+    ws = socket;
 
-    ws.onmessage = (event) => {
+    socket.onmessage = (event) => {
+      let msg: GameStateSocketMessage;
       try {
-        onUpdate(JSON.parse(event.data) as GameStateSocketMessage);
+        msg = JSON.parse(event.data) as GameStateSocketMessage;
       } catch {
-        // Ignore malformed frames.
+        return; // Ignore malformed frames.
+      }
+      const decision = cursor.accept(msg as SequencedFrame);
+      if (decision === "gap") {
+        // Missed frames (or the coordinator restarted): resubscribe without a
+        // cursor so the server greets us with a full snapshot.
+        cursor.reset();
+        options.onResync?.();
+        socket.onclose = null;
+        socket.close();
+        if (active) connect();
+        return;
+      }
+      if (shouldApply(decision)) onUpdate(msg);
+    };
+
+    socket.onclose = () => {
+      if (active && ws === socket) {
+        reconnectTimeout = setTimeout(connect, reconnectDelayMs);
       }
     };
 
-    ws.onclose = () => {
-      if (active) {
-        reconnectTimeout = setTimeout(connect, 3000);
-      }
-    };
-
-    ws.onerror = () => {
-      ws?.close();
+    socket.onerror = () => {
+      socket.close();
     };
   };
 

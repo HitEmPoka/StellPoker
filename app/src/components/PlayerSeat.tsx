@@ -6,7 +6,15 @@ import { PixelCat, opponentSprite } from "./PixelCat";
 import { PixelChip, AnimatedChipCounter } from "./PixelChip";
 import { Identicon } from "./Identicon";
 import { Avatar } from "./Avatar";
-import { AvatarSelector } from "./AvatarSelector";
+import dynamic from "next/dynamic";
+import { PanelSkeleton } from "./table-lazy-panels";
+
+// The avatar picker submits on-chain transactions (Stellar SDK); it only
+// mounts when a player opens it, so keep it out of the seat's chunk (Issue #937).
+const AvatarSelector = dynamic(
+  () => import("./AvatarSelector").then((m) => m.AvatarSelector),
+  { loading: () => <PanelSkeleton label="avatar picker" /> }
+);
 import { StackSparkline } from "./StackSparkline";
 import { PixelCountdownRing } from "./PixelCountdownRing";
 import type { Player } from "@/lib/game-state";

@@ -96,6 +96,7 @@ mod settlement_events;
 mod slo;
 mod soroban;
 mod spectators;
+mod state_stream;
 mod submission_ledger;
 mod stats;
 mod telemetry;
@@ -551,6 +552,9 @@ struct AppState {
     /// Per-table broadcast channels for `/api/table/:table_id/state/ws`
     /// (Issue #105 — real-time game state push).
     game_state_channels: Arc<Mutex<HashMap<u32, tokio::sync::broadcast::Sender<String>>>>,
+    /// Per-table sequenced replay logs for the game-state stream (Issue #939).
+    /// Lock before `game_state_channels` whenever both are held.
+    game_state_logs: Arc<Mutex<HashMap<u32, state_stream::TableEventLog>>>,
     /// Live anonymous spectator counts per table (Issue #171).
     spectators: spectators::SpectatorRegistry,
     mpc_sessions: session_gc::SessionStore,
@@ -1058,6 +1062,7 @@ async fn main() {
         metrics: metrics.clone(),
         chat_channels: Arc::new(Mutex::new(HashMap::new())),
         game_state_channels: Arc::new(Mutex::new(HashMap::new())),
+        game_state_logs: Arc::new(Mutex::new(HashMap::new())),
         spectators: spectators::SpectatorRegistry::new(),
         mpc_sessions,
         stats: stats_store,
@@ -1983,8 +1988,9 @@ async fn game_state_ws_handler(
 ) -> Response {
     let token_table = ws_token_table(params.get("session"));
     let token_player = ws_token_player(params.get("session"));
+    let resume = state_stream::parse_resume_params(&params);
     ws.on_upgrade(move |socket| {
-        handle_game_state_socket(socket, table_id, state, token_table, token_player)
+        handle_game_state_socket(socket, table_id, state, token_table, token_player, resume)
     })
 }
 
@@ -2015,6 +2021,7 @@ async fn handle_game_state_socket(
     state: AppState,
     token_table: Option<u32>,
     token_player: Option<String>,
+    resume: (Option<u64>, Option<String>),
 ) {
     // Issue #509: only a seated player carrying a token bound to this table may
     // subscribe to its state topic. Cross-session subscription attempts are
@@ -2054,26 +2061,44 @@ async fn handle_game_state_socket(
 
     let (mut ws_sender, mut ws_receiver) = socket.split();
 
-    let tx = {
-        let mut channels = state.game_state_channels.lock().await;
-        channels
-            .entry(table_id)
-            .or_insert_with(|| {
-                let (tx, _) = tokio::sync::broadcast::channel(100);
-                tx
-            })
-            .clone()
+    // Issue #939: subscribe and decide what to replay under the table's log
+    // lock, so every frame published after this point has a higher `seq` than
+    // anything replayed (or the snapshot), and none is delivered twice.
+    let snapshot_payload = api::current_game_state_value(&state, table_id).await;
+    let (mut rx, greeting) = {
+        let mut logs = state.game_state_logs.lock().await;
+        let log = logs.entry(table_id).or_insert_with(|| {
+            state_stream::TableEventLog::new(uuid::Uuid::new_v4().simple().to_string())
+        });
+        let rx = {
+            let mut channels = state.game_state_channels.lock().await;
+            channels
+                .entry(table_id)
+                .or_insert_with(|| {
+                    let (tx, _) = tokio::sync::broadcast::channel(100);
+                    tx
+                })
+                .subscribe()
+        };
+        let (plan, reason) = log.resume(resume.0, resume.1.as_deref());
+        let greeting: Vec<String> = match plan {
+            state_stream::ResumePlan::Replay(frames) => frames,
+            state_stream::ResumePlan::Snapshot { .. } => {
+                if let Some(reason) = reason.filter(|r| *r != state_stream::SnapshotReason::NoCursor) {
+                    tracing::debug!("table {} stream resume fell back to snapshot: {:?}", table_id, reason);
+                }
+                snapshot_payload
+                    .map(|payload| vec![log.snapshot_frame(payload)])
+                    .unwrap_or_default()
+            }
+        };
+        (rx, greeting)
     };
-    let mut rx = tx.subscribe();
 
-    // Greet the client with the current snapshot immediately, so it doesn't
-    // have to wait for the next state-changing action.
-    if let Some(snapshot) = api::current_game_state_json(&state, table_id).await {
-        if ws_sender
-            .send(Message::Text(snapshot.into()))
-            .await
-            .is_err()
-        {
+    // Greet the client with the frames it missed, or with the current
+    // snapshot, so it doesn't have to wait for the next state-changing action.
+    for frame in greeting {
+        if ws_sender.send(Message::Text(frame.into())).await.is_err() {
             return;
         }
     }
@@ -2107,17 +2132,24 @@ async fn handle_game_state_socket(
 /// on the table's game-state channel.
 async fn spectate_ws_handler(
     ws: WebSocketUpgrade,
+    axum::extract::Query(params): axum::extract::Query<HashMap<String, String>>,
     axum::extract::Path(table_id): axum::extract::Path<u32>,
     State(state): State<AppState>,
 ) -> Response {
-    ws.on_upgrade(move |socket| handle_spectator_socket(socket, table_id, state))
+    ws.on_upgrade(move |socket| handle_spectator_socket(socket, table_id, state, params))
 }
 
-async fn handle_spectator_socket(socket: WebSocket, table_id: u32, state: AppState) {
+async fn handle_spectator_socket(
+    socket: WebSocket,
+    table_id: u32,
+    state: AppState,
+    params: HashMap<String, String>,
+) {
     let guard = state.spectators.join(table_id);
     broadcast_spectator_count(&state, table_id).await;
 
-    handle_game_state_socket(socket, table_id, state.clone(), None, None).await;
+    let resume = state_stream::parse_resume_params(&params);
+    handle_game_state_socket(socket, table_id, state.clone(), None, None, resume).await;
 
     drop(guard);
     broadcast_spectator_count(&state, table_id).await;
@@ -2125,9 +2157,8 @@ async fn handle_spectator_socket(socket: WebSocket, table_id: u32, state: AppSta
 
 async fn broadcast_spectator_count(state: &AppState, table_id: u32) {
     let msg = spectators::spectator_count_message(table_id, state.spectators.count(table_id));
-    let channels = state.game_state_channels.lock().await;
-    if let Some(tx) = channels.get(&table_id) {
-        let _ = tx.send(msg);
+    if let Ok(payload) = serde_json::from_str::<serde_json::Value>(&msg) {
+        api::publish_game_state_frame(state, table_id, payload).await;
     }
 }
 

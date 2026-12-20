@@ -19,7 +19,18 @@ const nextConfig: NextConfig = {
     const cspReportUri =
       process.env.CSP_REPORT_URI?.trim() || "/api/csp-report";
 
+    // Issue #938: static art and audio in /public are served with a one-year
+    // immutable cache so preloaded sprites are reused without revalidation.
+    // These files are not content-hashed: replace an asset under a new file
+    // name (or bump a `?v=` query) rather than overwriting it in place.
+    const immutableAssetHeaders = [
+      { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
+    ];
+
     return [
+      { source: "/cat_sprites/:path*", headers: immutableAssetHeaders },
+      { source: "/icons/:path*", headers: immutableAssetHeaders },
+      { source: "/music/:path*", headers: immutableAssetHeaders },
       {
         source: "/:path*",
         headers: [
