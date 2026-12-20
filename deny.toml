@@ -21,23 +21,20 @@ ignore = []
 # ── Licenses ──────────────────────────────────────────────────────────────────
 [licenses]
 version = 2
-# Common permissive licenses used throughout the Rust / Stellar / ZK ecosystem.
+# Keep this allowlist limited to licenses reviewed for the resolved workspace graph.
 allow = [
     "MIT",
     "Apache-2.0",
     "Apache-2.0 WITH LLVM-exception",
-    "BSD-2-Clause",
     "BSD-3-Clause",
     "ISC",
     "Unicode-DFS-2016",
-    "Zlib",
-    "CC0-1.0",
     "MPL-2.0",
-    "BSL-1.0",
 ]
 # Require at least 80 % confidence when auto-detecting a license file.
 confidence-threshold = 0.8
-# Crates whose license files are not machine-readable can be allowed here.
+# Keep package exceptions empty unless a dependency needs an explicit, reviewed
+# exception. Document the upstream license, reason, and review date per entry.
 exceptions = []
 
 # ── Bans ──────────────────────────────────────────────────────────────────────
