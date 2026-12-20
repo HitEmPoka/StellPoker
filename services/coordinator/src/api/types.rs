@@ -33,6 +33,8 @@ pub struct TableMpcStatusResponse {
 #[derive(Deserialize, ToSchema)]
 pub struct SetFlagBody {
     pub enabled: bool,
+    #[serde(default)]
+    pub reason: Option<String>,
 }
 
 #[derive(Deserialize, ToSchema)]

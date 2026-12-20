@@ -9,8 +9,9 @@
 //!   - Per-player    — key: `<flag>.player.<address>`
 //!
 //! Runtime overrides are supported via the admin API endpoints:
-//!   `GET  /api/flags`         — list all current flag values
-//!   `POST /api/flags/:key`    — set a flag value (body: `{"enabled": bool}`)
+//!   `GET  /api/flags`               — list all current flag values
+//!   `POST /api/flags/:key`          — set a flag value (admin auth required)
+//!   `GET  /api/admin/flags/history` — query paginated flag change audit history
 //!
 //! # Supported flags
 //!
@@ -22,9 +23,28 @@
 //! | `FEATURE_FLAG_CHAT_ENABLED`       | `chat_enabled`     | Enable in-table chat            |
 //! | `FEATURE_FLAG_SOLO_MODE`          | `solo_mode`        | Allow solo/bot table creation   |
 
-use std::collections::HashMap;
+use serde::{Deserialize, Serialize};
+use std::collections::{HashMap, VecDeque};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 use tokio::sync::RwLock;
+use utoipa::ToSchema;
+
+const MAX_AUDIT_RECORDS: usize = 10_000;
+
+/// Audit record emitted for every runtime feature-flag mutation.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+pub struct FlagAuditRecord {
+    pub id: u64,
+    pub timestamp: String,
+    pub flag_key: String,
+    pub previous_value: Option<bool>,
+    pub new_value: bool,
+    pub actor: String,
+    pub request_id: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+}
 
 /// Canonical key names for every supported feature flag.
 pub mod keys {
@@ -64,6 +84,8 @@ pub enum FlagScope {
 #[derive(Clone)]
 pub struct FeatureFlagStore {
     inner: Arc<RwLock<HashMap<String, bool>>>,
+    audit_trail: Arc<RwLock<VecDeque<FlagAuditRecord>>>,
+    next_audit_id: Arc<AtomicU64>,
 }
 
 impl FeatureFlagStore {
@@ -75,6 +97,8 @@ impl FeatureFlagStore {
         }
         Self {
             inner: Arc::new(RwLock::new(map)),
+            audit_trail: Arc::new(RwLock::new(VecDeque::new())),
+            next_audit_id: Arc::new(AtomicU64::new(1)),
         }
     }
 
@@ -173,11 +197,82 @@ impl FeatureFlagStore {
         map.get(flag).copied().unwrap_or(false)
     }
 
-    /// Override (or insert) a flag value at runtime.
-    pub async fn set_flag(&self, key: &str, enabled: bool) {
-        let mut map = self.inner.write().await;
-        map.insert(key.to_string(), enabled);
-        tracing::info!("Feature flag '{}' set to {} via runtime API", key, enabled);
+    /// Override (or insert) a flag value at runtime and record an audit entry.
+    pub async fn set_flag(&self, key: &str, enabled: bool) -> FlagAuditRecord {
+        let request_id = uuid::Uuid::new_v4().to_string();
+        self.set_flag_with_audit(key, enabled, "system", &request_id, None)
+            .await
+    }
+
+    /// Override (or insert) a flag value with full actor and request attribution.
+    pub async fn set_flag_with_audit(
+        &self,
+        key: &str,
+        enabled: bool,
+        actor: &str,
+        request_id: &str,
+        reason: Option<&str>,
+    ) -> FlagAuditRecord {
+        let previous_value = {
+            let mut map = self.inner.write().await;
+            let prev = map.get(key).copied();
+            map.insert(key.to_string(), enabled);
+            prev
+        };
+
+        let record = FlagAuditRecord {
+            id: self.next_audit_id.fetch_add(1, Ordering::Relaxed),
+            timestamp: chrono::Utc::now().to_rfc3339(),
+            flag_key: key.to_string(),
+            previous_value,
+            new_value: enabled,
+            actor: actor.to_string(),
+            request_id: request_id.to_string(),
+            reason: reason.map(str::to_string),
+        };
+
+        {
+            let mut trail = self.audit_trail.write().await;
+            if trail.len() >= MAX_AUDIT_RECORDS {
+                trail.pop_front();
+            }
+            trail.push_back(record.clone());
+        }
+
+        tracing::info!(
+            flag_key = %record.flag_key,
+            previous_value = ?record.previous_value,
+            new_value = record.new_value,
+            actor = %record.actor,
+            request_id = %record.request_id,
+            reason = ?record.reason,
+            "Feature flag changed"
+        );
+
+        record
+    }
+
+    /// Query flag change audit records newest-first with optional key filter and pagination.
+    pub async fn audit_history(
+        &self,
+        flag_key: Option<&str>,
+        offset: usize,
+        limit: usize,
+    ) -> (Vec<FlagAuditRecord>, usize) {
+        let trail = self.audit_trail.read().await;
+        let matching: Vec<&FlagAuditRecord> = trail
+            .iter()
+            .rev()
+            .filter(|r| flag_key.map_or(true, |k| r.flag_key == k))
+            .collect();
+        let total = matching.len();
+        let page = matching
+            .into_iter()
+            .skip(offset)
+            .take(limit)
+            .cloned()
+            .collect();
+        (page, total)
     }
 
     /// Return a snapshot of all current flag values (global + any scoped overrides).
@@ -367,6 +462,56 @@ mod tests {
         store.set_flag(keys::SOLO_MODE, true).await;
         // The clone should see the same value because they share the Arc.
         assert!(clone.is_enabled(keys::SOLO_MODE, &FlagScope::Global).await);
+    }
+
+    #[tokio::test]
+    async fn test_set_flag_with_audit_records_history_and_paginates() {
+        let store = FeatureFlagStore::new();
+
+        let first = store
+            .set_flag_with_audit(
+                keys::SOLO_MODE,
+                true,
+                "GADMIN1",
+                "req-1",
+                Some("enable solo tables"),
+            )
+            .await;
+        assert_eq!(first.flag_key, keys::SOLO_MODE);
+        assert_eq!(first.previous_value, Some(false));
+        assert!(first.new_value);
+        assert_eq!(first.actor, "GADMIN1");
+        assert_eq!(first.request_id, "req-1");
+        assert_eq!(first.reason.as_deref(), Some("enable solo tables"));
+
+        let second = store
+            .set_flag_with_audit("chat_enabled.table.9", true, "GADMIN2", "req-2", None)
+            .await;
+        assert_eq!(second.previous_value, None);
+        assert!(second.new_value);
+
+        let third = store
+            .set_flag_with_audit(keys::SOLO_MODE, false, "GADMIN1", "req-3", None)
+            .await;
+        assert_eq!(third.previous_value, Some(true));
+        assert!(!third.new_value);
+
+        let (page1, total) = store.audit_history(None, 0, 2).await;
+        assert_eq!(total, 3);
+        assert_eq!(page1.len(), 2);
+        assert_eq!(page1[0].request_id, "req-3");
+        assert_eq!(page1[1].request_id, "req-2");
+
+        let (page2, total2) = store.audit_history(None, 2, 2).await;
+        assert_eq!(total2, 3);
+        assert_eq!(page2.len(), 1);
+        assert_eq!(page2[0].request_id, "req-1");
+
+        let (filtered, filtered_total) = store.audit_history(Some(keys::SOLO_MODE), 0, 10).await;
+        assert_eq!(filtered_total, 2);
+        assert_eq!(filtered.len(), 2);
+        assert_eq!(filtered[0].request_id, "req-3");
+        assert_eq!(filtered[1].request_id, "req-1");
     }
 
     /// Integration tests that require environment variable manipulation or
