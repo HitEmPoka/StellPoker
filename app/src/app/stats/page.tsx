@@ -1,5 +1,7 @@
 "use client";
 
+import { formatChips, formatXlm as formatXlmNumber } from "@/lib/i18n/format";
+
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import {
@@ -16,7 +18,7 @@ const STROOPS_PER_XLM = 10_000_000;
 function formatXlm(stroops: number): string {
   if (!stroops) return "0 XLM";
   const xlm = stroops / STROOPS_PER_XLM;
-  return `${xlm.toLocaleString(undefined, { maximumFractionDigits: 2 })} XLM`;
+  return `${formatXlmNumber(xlm)} XLM`;
 }
 
 function shortAddress(addr: string): string {
@@ -88,9 +90,9 @@ export default function StatsPage() {
                 {t("stats.global")}
               </h2>
               <div className="grid grid-cols-3 gap-4">
-                <StatCard label={t("stats.handsPlayed")} value={stats.global.hands_played.toLocaleString()} />
+                <StatCard label={t("stats.handsPlayed")} value={formatChips(stats.global.hands_played)} />
                 <StatCard label={t("stats.biggestPot")} value={formatXlm(stats.global.biggest_pot)} />
-                <StatCard label={t("stats.playersJoined")} value={stats.global.total_players_joined.toLocaleString()} />
+                <StatCard label={t("stats.playersJoined")} value={formatChips(stats.global.total_players_joined)} />
               </div>
             </section>
 

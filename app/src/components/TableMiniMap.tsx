@@ -1,5 +1,7 @@
 "use client";
 
+import { formatChips as formatLocaleChips } from "@/lib/i18n/format";
+
 /**
  * Collapsible multi-table overview mini-map (Issue #53).
  * Shows all tables with seat counts and chip stacks; click navigates.
@@ -23,7 +25,7 @@ interface TableMiniMapProps {
 function formatChips(n: number): string {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
   if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
-  return n.toLocaleString();
+  return formatLocaleChips(n);
 }
 
 /** Renders Table Mini Map.

@@ -1,5 +1,7 @@
 "use client";
 
+import { formatChips } from "@/lib/i18n/format";
+
 import { useState } from "react";
 import type { GamePhase } from "@/lib/game-state";
 import { PixelChip } from "./PixelChip";
@@ -121,7 +123,7 @@ export function ActionPanel({
         <div className="flex items-center gap-1">
           <PixelChip color="gold" size={2} />
           <span className="text-[9px]" style={{ color: "#27ae60" }}>
-            STACK: {myStack.toLocaleString()}
+            STACK: {formatChips(myStack)}
           </span>
         </div>
       </div>

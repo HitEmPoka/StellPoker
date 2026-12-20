@@ -1,5 +1,7 @@
 "use client";
 
+import { formatChips } from "@/lib/i18n/format";
+
 import { useEffect, useRef, useState } from "react";
 
 /**
@@ -142,7 +144,7 @@ export function MobileActionBar({
         >
           <div className="mobile-raise-sheet-head">
             <span>
-              {raiseVerb} TO {raiseTarget.toLocaleString()}
+              {raiseVerb} TO {formatChips(raiseTarget)}
             </span>
             <button
               onClick={() => setRaiseOpen(false)}
@@ -168,7 +170,7 @@ export function MobileActionBar({
               >
                 {preset.label}
                 <span className="mobile-raise-preset-value">
-                  {preset.value.toLocaleString()}
+                  {formatChips(preset.value)}
                 </span>
               </button>
             ))}
@@ -189,7 +191,7 @@ export function MobileActionBar({
             onClick={submitRaise}
             className="pixel-btn pixel-btn-gold mobile-raise-confirm"
           >
-            CONFIRM {raiseVerb} {raiseTarget.toLocaleString()}
+            CONFIRM {raiseVerb} {formatChips(raiseTarget)}
           </button>
         </div>
       )}
@@ -210,7 +212,7 @@ export function MobileActionBar({
           className="pixel-btn mobile-action-btn"
           style={{ background: disabled ? "#4a4a4a" : "#1a5276", color: "white" }}
         >
-          {callAmount === 0 ? "CHECK" : `CALL ${callAmount.toLocaleString()}`}
+          {callAmount === 0 ? "CHECK" : `CALL ${formatChips(callAmount)}`}
         </button>
 
         <button

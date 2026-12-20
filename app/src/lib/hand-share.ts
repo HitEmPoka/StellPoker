@@ -1,3 +1,4 @@
+import { formatChips } from "@/lib/i18n/format";
 import { stellarExpertUrl } from "./explorer";
 
 /** Minimal shape needed to build a hand share, so callers don't need a full HandHistoryEntry. */
@@ -16,7 +17,7 @@ const CANVAS_HEIGHT = 315;
 export function buildHandShareText(entry: HandShareEntry): string {
   const rank = entry.handRankName || "a strong hand";
   const lines = [
-    `Just won a ${entry.finalPot.toLocaleString()}-chip pot with ${rank} on StellPoker! 🃏`,
+    `Just won a ${formatChips(entry.finalPot)}-chip pot with ${rank} on StellPoker! 🃏`,
     `Table #${entry.tableId} · Hand #${entry.handNumber}`,
   ];
   if (entry.txHash) {
@@ -57,7 +58,7 @@ export function renderHandSummaryCanvas(entry: HandShareEntry): HTMLCanvasElemen
 
   ctx.fillStyle = "#27ae60";
   ctx.font = "bold 40px sans-serif";
-  ctx.fillText(`Pot: ${entry.finalPot.toLocaleString()}`, 32, 195);
+  ctx.fillText(`Pot: ${formatChips(entry.finalPot)}`, 32, 195);
 
   ctx.fillStyle = "#95a5a6";
   ctx.font = "16px sans-serif";

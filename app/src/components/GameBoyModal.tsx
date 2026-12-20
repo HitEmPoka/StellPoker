@@ -6,6 +6,7 @@ import { getMasterVolume, setMasterVolume } from "./PixelWorld";
 import { clearSavedWallet } from "@/lib/freighter";
 import { ProofExplorer } from "./ProofExplorer";
 import { LanguageSelector } from "./LanguageSelector";
+import { Dialog } from "./Dialog";
 import { useT } from "@/lib/i18n/context";
 import { GameBoyButton } from "./GameBoyButton";
 import { getSfxMuted, setSfxMuted, getSfxVolume, setSfxVolume, playSound, getSoundGroupMuted, setSoundGroupMuted, type SoundGroup } from "@/lib/sound-engine";
@@ -320,16 +321,14 @@ export function GameBoyModal({ open, onClose, onLogout }: GameBoyModalProps) {
     return () => window.removeEventListener("keydown", handleKey);
   }, [open, tab, handleFlap, onClose]);
 
-  if (!open) return null;
-
   return (
-    <div
+    <Dialog
+      open={open}
+      onClose={onClose}
       className="fixed inset-0 z-[100] flex items-center justify-center"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="gameboy-settings-title"
+      ariaLabelledBy="gameboy-settings-title"
+      closeOnBackdropClick
       style={{ background: "rgba(0,0,0,0.6)", backdropFilter: "blur(2px)" }}
-      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
       {/* GAME BOY SHELL */}
       <div
@@ -882,6 +881,6 @@ export function GameBoyModal({ open, onClose, onLogout }: GameBoyModalProps) {
           ))}
         </div>
       </div>
-    </div>
+    </Dialog>
   );
 }

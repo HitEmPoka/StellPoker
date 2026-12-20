@@ -197,5 +197,12 @@
     "reconnect": "ウォレットを再接続",
     "viewingCached": "ウォレット未接続のため、キャッシュされたテーブルデータを閲覧しています。",
     "offlineNotice": "オフラインモード: 保存されたロビー状態を表示中。"
+  },
+  "a11y": {
+    "yourTurn": "あなたのターンです",
+    "seatTurn": "{seat} のターンです",
+    "actionWithAmount": "{seat} が {amount} チップを {action}",
+    "actionWithoutAmount": "{seat} が {action}",
+    "potUpdated": "ポットは {amount} チップになりました"
   }
 }

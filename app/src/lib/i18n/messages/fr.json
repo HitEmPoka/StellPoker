@@ -197,5 +197,12 @@
     "reconnect": "RECONNECTER PORTEFEUILLE",
     "viewingCached": "Vous consultez les données de table en cache pendant que le portefeuille est déconnecté.",
     "offlineNotice": "Mode hors ligne: affichage de l'état du salon en cache."
+  },
+  "a11y": {
+    "yourTurn": "C est votre tour",
+    "seatTurn": "C est au tour de {seat}",
+    "actionWithAmount": "{seat} {action} {amount} jetons",
+    "actionWithoutAmount": "{seat} {action}",
+    "potUpdated": "Le pot est maintenant de {amount} jetons"
   }
 }

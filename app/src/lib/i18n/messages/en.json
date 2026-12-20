@@ -197,5 +197,12 @@
     "reconnect": "RECONNECT WALLET",
     "viewingCached": "You are viewing cached table data while disconnected.",
     "offlineNotice": "Offline Mode: Showing cached lobby state."
+  },
+  "a11y": {
+    "yourTurn": "It is your turn",
+    "seatTurn": "It is {seat} turn",
+    "actionWithAmount": "{seat} {action} {amount} chips",
+    "actionWithoutAmount": "{seat} {action}",
+    "potUpdated": "Pot is now {amount} chips"
   }
 }

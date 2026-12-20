@@ -197,5 +197,12 @@
     "reconnect": "重新连接钱包",
     "viewingCached": "钱包已断开，正在查看离线缓存的牌桌数据。",
     "offlineNotice": "离线模式: 显示缓存的大厅状态。"
+  },
+  "a11y": {
+    "yourTurn": "轮到你行动",
+    "seatTurn": "轮到 {seat} 行动",
+    "actionWithAmount": "{seat} {action} {amount} 筹码",
+    "actionWithoutAmount": "{seat} {action}",
+    "potUpdated": "底池现为 {amount} 筹码"
   }
 }

@@ -1,5 +1,7 @@
 "use client";
 
+import { formatChips, formatDateTime } from "@/lib/i18n/format";
+
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Card } from "./Card";
 import { stellarExpertUrl } from "@/lib/explorer";
@@ -128,7 +130,7 @@ function StepDesc({ step }: { step: ReplayStep }) {
           {" → "}
           <span style={{ color: "#27ae60", fontWeight: "bold" }}>{step.action.toUpperCase()}</span>
           {step.amount != null && step.amount > 0 && (
-            <span style={{ color: "#f1c40f" }}> {step.amount.toLocaleString()}</span>
+            <span style={{ color: "#f1c40f" }}> {formatChips(step.amount)}</span>
           )}
           <span style={{ color: "#7f8c8d" }}> ({step.street})</span>
         </div>
@@ -166,7 +168,7 @@ function StepDesc({ step }: { step: ReplayStep }) {
         <div>
           <div className="text-[9px]" style={{ color: "#e67e22" }}>
             {shortAddr(step.winner)} wins pot of{" "}
-            <span style={{ color: "#f1c40f" }}>{step.pot.toLocaleString()}</span>{" "}
+            <span style={{ color: "#f1c40f" }}>{formatChips(step.pot)}</span>{" "}
             (everyone else folded)
           </div>
           {step.txHash && (
@@ -303,7 +305,7 @@ export function ReplayViewer({ hand }: ReplayViewerProps) {
           </div>
           {hand.settledAt && (
             <div className="text-[8px]" style={{ color: "#7f8c8d" }}>
-              {new Date(hand.settledAt).toLocaleString()}
+              {formatDateTime(hand.settledAt)}
             </div>
           )}
         </div>
@@ -564,7 +566,7 @@ export function ReplayViewer({ hand }: ReplayViewerProps) {
           color: "#95a5a6",
         }}
       >
-        <span>FINAL POT: {hand.finalPot.toLocaleString()}</span>
+        <span>FINAL POT: {formatChips(hand.finalPot)}</span>
         {hand.winner && (
           <span style={{ color: "#27ae60" }}>WINNER: {shortAddr(hand.winner)}</span>
         )}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { Dialog } from "./Dialog";
 
 /** Emote Item shape. */
 export interface EmoteItem {
@@ -60,17 +61,16 @@ export function EmoteRadialMenu({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isOpen, onClose, onSelectEmote]);
 
-  if (!isOpen) return null;
-
   const radius = 90; // Distance in px from center
   const total = RADIAL_EMOTES.length;
 
   return (
-    <div
-      role="dialog"
-      aria-label="Emote Radial Menu"
+    <Dialog
+      open={isOpen}
+      onClose={onClose}
+      ariaLabel="Emote Radial Menu"
+      closeOnBackdropClick
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-[2px] animate-fade-in"
-      onClick={onClose}
     >
       <div
         ref={menuRef}
@@ -153,6 +153,6 @@ export function EmoteRadialMenu({
           );
         })}
       </div>
-    </div>
+    </Dialog>
   );
 }
