@@ -1,6 +1,6 @@
 "use client";
 
-import { formatChips, formatXlm } from "@/lib/i18n/format";
+import { formatChips, formatXlm as formatXlmNumber } from "@/lib/i18n/format";
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
@@ -18,7 +18,7 @@ const STROOPS_PER_XLM = 10_000_000;
 function formatXlm(stroops: number): string {
   if (!stroops) return "0 XLM";
   const xlm = stroops / STROOPS_PER_XLM;
-  return `${formatXlm(xlm)} XLM`;
+  return `${formatXlmNumber(xlm)} XLM`;
 }
 
 function shortAddress(addr: string): string {
