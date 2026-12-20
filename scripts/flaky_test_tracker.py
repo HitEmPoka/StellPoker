@@ -278,44 +278,250 @@ def issue_title_for(test_id: str) -> str:
     return f"[Flaky Test Quarantine] {test_id}"
 
 
-def find_existing_issue(repo: str, title: str, token: str | None) -> str | None:
-    """Return the URL of an open issue with exactly ``title``, or None if the
-    lookup succeeded and no such issue exists.
+def find_open_issues_by_title(repo: str, title: str, token: str | None) -> list[dict]:
+    """Return all open issues with exact ``title`` sorted oldest-first.
 
-    Raise ``LookupError`` when neither the gh CLI nor the GitHub API could be
-    consulted, so callers can refuse to file a blind duplicate instead.
-
-    The quarantine registry lives in a fresh checkout on every CI run, so
-    without this check the same flaky test would get a new issue each run.
+    Each returned item is a dict with ``number``, ``title``, and ``url``.
+    Raises ``LookupError`` when neither ``gh`` nor the GitHub REST API could
+    be consulted, so callers can refuse to file a blind duplicate.
     """
     try:
-        cmd = ["gh", "issue", "list", "--repo", repo, "--state", "open",
-               "--search", f'"{title}" in:title', "--json", "title,url", "--limit", "50"]
+        cmd = [
+            "gh", "issue", "list", "--repo", repo, "--state", "open",
+            "--search", f'"{title}" in:title', "--json", "number,title,url", "--limit", "200",
+        ]
         res = subprocess.run(cmd, capture_output=True, text=True)
         if res.returncode == 0:
-            for issue in json.loads(res.stdout or "[]"):
-                if issue.get("title") == title:
-                    return issue.get("url")
-            return None
+            matches = [
+                {
+                    "number": issue.get("number", 0),
+                    "title": issue.get("title", ""),
+                    "url": issue.get("url", ""),
+                }
+                for issue in json.loads(res.stdout or "[]")
+                if issue.get("title") == title
+            ]
+            matches.sort(key=lambda item: item.get("number") or 0)
+            return matches
     except Exception:
         pass
 
     if token:
         query = urllib.parse.quote(f'repo:{repo} is:issue is:open in:title "{title}"')
         req = urllib.request.Request(
-            f"https://api.github.com/search/issues?q={query}&per_page=50",
+            f"https://api.github.com/search/issues?q={query}&per_page=100",
             headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"},
         )
         try:
             with urllib.request.urlopen(req) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
-            for issue in data.get("items", []):
-                if issue.get("title") == title:
-                    return issue.get("html_url")
-            return None
+            matches = [
+                {
+                    "number": issue.get("number", 0),
+                    "title": issue.get("title", ""),
+                    "url": issue.get("html_url", ""),
+                }
+                for issue in data.get("items", [])
+                if issue.get("title") == title
+            ]
+            matches.sort(key=lambda item: item.get("number") or 0)
+            return matches
         except Exception as e:
             print(f"[WARN] Failed to search existing issues: {e}", file=sys.stderr)
     raise LookupError(f"could not verify existing issues for {title!r}")
+
+
+def find_existing_issue(repo: str, title: str, token: str | None) -> str | None:
+    """Return the canonical open issue URL with exact ``title``, or None."""
+    matches = find_open_issues_by_title(repo, title, token)
+    return matches[0]["url"] if matches else None
+
+
+def list_quarantine_open_issues(repo: str, token: str | None) -> list[dict]:
+    """List all open `[Flaky Test Quarantine]` issues in ``repo``."""
+    prefix = "[Flaky Test Quarantine] "
+    try:
+        cmd = [
+            "gh", "issue", "list", "--repo", repo, "--state", "open",
+            "--label", "flaky-test", "--json", "number,title,url", "--limit", "500",
+        ]
+        res = subprocess.run(cmd, capture_output=True, text=True)
+        if res.returncode == 0:
+            return [
+                {
+                    "number": issue.get("number", 0),
+                    "title": issue.get("title", ""),
+                    "url": issue.get("url", ""),
+                }
+                for issue in json.loads(res.stdout or "[]")
+                if str(issue.get("title", "")).startswith(prefix)
+            ]
+    except Exception:
+        pass
+
+    if token:
+        collected: list[dict] = []
+        page = 1
+        while page <= 10:
+            req = urllib.request.Request(
+                f"https://api.github.com/repos/{repo}/issues?state=open&labels=flaky-test&per_page=100&page={page}",
+                headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"},
+            )
+            try:
+                with urllib.request.urlopen(req) as resp:
+                    items = json.loads(resp.read().decode("utf-8"))
+            except Exception as e:
+                print(f"[WARN] Failed to list open quarantine issues: {e}", file=sys.stderr)
+                raise LookupError(f"could not list open quarantine issues for {repo}") from e
+            if not items:
+                break
+            for issue in items:
+                if "pull_request" in issue:
+                    continue
+                title = str(issue.get("title", ""))
+                if title.startswith(prefix):
+                    collected.append({
+                        "number": issue.get("number", 0),
+                        "title": title,
+                        "url": issue.get("html_url", ""),
+                    })
+            if len(items) < 100:
+                break
+            page += 1
+        return collected
+
+    raise LookupError(f"could not list open quarantine issues for {repo}")
+
+
+def close_duplicate_issue(repo: str, duplicate_number: int, canonical_url: str, canonical_number: int, token: str | None) -> bool:
+    """Close a duplicate quarantine issue with a link to the canonical issue."""
+    comment = (
+        f"Closing as a duplicate of canonical quarantine issue {canonical_url} "
+        f"(#{canonical_number}). Live test status is tracked in "
+        "`benchmark_data/flaky_dashboard.md`."
+    )
+    try:
+        cmd = [
+            "gh", "issue", "close", str(duplicate_number),
+            "--repo", repo, "--reason", "not planned", "--comment", comment,
+        ]
+        res = subprocess.run(cmd, capture_output=True, text=True)
+        if res.returncode == 0:
+            return True
+    except Exception:
+        pass
+
+    if token:
+        headers = {
+            "Authorization": f"Bearer {token}",
+            "Accept": "application/vnd.github+json",
+            "Content-Type": "application/json",
+        }
+        try:
+            comment_req = urllib.request.Request(
+                f"https://api.github.com/repos/{repo}/issues/{duplicate_number}/comments",
+                data=json.dumps({"body": comment}).encode("utf-8"),
+                headers=headers,
+                method="POST",
+            )
+            with urllib.request.urlopen(comment_req):
+                pass
+            close_req = urllib.request.Request(
+                f"https://api.github.com/repos/{repo}/issues/{duplicate_number}",
+                data=json.dumps({"state": "closed", "state_reason": "not_planned"}).encode("utf-8"),
+                headers=headers,
+                method="PATCH",
+            )
+            with urllib.request.urlopen(close_req):
+                return True
+        except Exception as e:
+            print(f"[WARN] Failed to close duplicate issue #{duplicate_number}: {e}", file=sys.stderr)
+    return False
+
+
+def consolidate_duplicate_issues(repo: str | None = None, token: str | None = None, dry_run: bool = False) -> dict:
+    """Keep one canonical open issue per quarantined test and close duplicates."""
+    repo = repo or os.environ.get("GITHUB_REPOSITORY", "HitEmPoka/StellPoker")
+    token = token if token is not None else (os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN"))
+
+    try:
+        open_issues = list_quarantine_open_issues(repo, token)
+    except LookupError as e:
+        print(f"[WARN] Skipping duplicate consolidation: {e}", file=sys.stderr)
+        return {"canonical_issues": {}, "closed_duplicates": []}
+
+    quarantine = load_json(QUARANTINE_FILE, {"quarantined_tests": []})
+    recorded_urls = {
+        entry["id"]: entry.get("issue_url", "")
+        for entry in quarantine.get("quarantined_tests", [])
+        if entry.get("issue_url")
+    }
+
+    by_title: dict[str, list[dict]] = {}
+    for issue in open_issues:
+        by_title.setdefault(issue["title"], []).append(issue)
+
+    prefix = "[Flaky Test Quarantine] "
+    canonical_issues: dict[str, str] = {}
+    closed_duplicates: list[dict] = []
+
+    for title, group in by_title.items():
+        if not title.startswith(prefix):
+            continue
+        test_id = title[len(prefix):].strip()
+        group.sort(key=lambda item: item.get("number") or 0)
+
+        preferred_url = recorded_urls.get(test_id, "")
+        canonical = next((item for item in group if item.get("url") == preferred_url), group[0])
+        canonical_issues[test_id] = canonical["url"]
+
+        for dup in group:
+            if dup["number"] == canonical["number"]:
+                continue
+            if dry_run:
+                closed_duplicates.append({
+                    "test_id": test_id,
+                    "duplicate_number": dup["number"],
+                    "duplicate_url": dup["url"],
+                    "canonical_number": canonical["number"],
+                    "canonical_url": canonical["url"],
+                    "closed": False,
+                })
+                continue
+            if close_duplicate_issue(repo, dup["number"], canonical["url"], canonical["number"], token):
+                closed_duplicates.append({
+                    "test_id": test_id,
+                    "duplicate_number": dup["number"],
+                    "duplicate_url": dup["url"],
+                    "canonical_number": canonical["number"],
+                    "canonical_url": canonical["url"],
+                    "closed": True,
+                })
+                print(
+                    f"[DEDUPE] Closed duplicate #{dup['number']} for {test_id}; "
+                    f"canonical issue is #{canonical['number']} ({canonical['url']})"
+                )
+
+    if not dry_run and closed_duplicates and quarantine.get("quarantined_tests"):
+        changed = False
+        for entry in quarantine["quarantined_tests"]:
+            test_id = entry.get("id")
+            if test_id in canonical_issues:
+                if entry.get("issue_url") != canonical_issues[test_id]:
+                    entry["issue_url"] = canonical_issues[test_id]
+                    changed = True
+                related = list(entry.get("related_issues", []))
+                for closed in closed_duplicates:
+                    if closed["test_id"] == test_id and closed["duplicate_url"] not in related:
+                        related.append(closed["duplicate_url"])
+                        changed = True
+                if related:
+                    entry["related_issues"] = related
+        if changed:
+            quarantine["updated_at"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
+            save_json(QUARANTINE_FILE, quarantine)
+
+    return {"canonical_issues": canonical_issues, "closed_duplicates": closed_duplicates}
 
 
 def create_github_issues_for_quarantined(newly_quarantined: list[dict]):
@@ -418,9 +624,15 @@ def main() -> int:
     parser.add_argument("--input-results", help="Path to JSON file containing test run results")
     parser.add_argument("--auto-quarantine", action="store_true", help="Auto-quarantine detected flaky tests")
     parser.add_argument("--create-issues", action="store_true", help="Open GitHub issues for newly quarantined tests")
+    parser.add_argument("--consolidate-duplicates", action="store_true", help="Close duplicate open quarantine issues and link to the canonical issue")
+    parser.add_argument("--dry-run", action="store_true", help="Report duplicate consolidation without closing GitHub issues")
     parser.add_argument("--render-only", action="store_true", help="Render Markdown dashboard from current JSON")
     parser.add_argument("--simulate-sample", action="store_true", help="Run simulated test suite with flaky test for verification")
     args = parser.parse_args()
+
+    if args.consolidate_duplicates and not args.simulate_sample:
+        result = consolidate_duplicate_issues(dry_run=args.dry_run)
+        print(f"[DEDUPE] Consolidated {len(result['closed_duplicates'])} duplicate issue(s).")
 
     if args.render_only:
         dashboard = load_json(DASHBOARD_FILE, {})

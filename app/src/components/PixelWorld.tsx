@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import { isReducedDataMode } from "@/lib/reduced-data-mode";
+import { useReducedMotion } from "@/lib/reduced-motion";
 
 /**
  * PixelWorld — immersive background with day/night toggle and ambient music.
@@ -70,6 +71,7 @@ function ensureSharedAudioState(): SharedAudioState {
 export function PixelWorld({ children }: { children: React.ReactNode }) {
   const [isNight, setIsNight] = useState(() => sharedAudioState?.isNight ?? false);
   const reducedData = isReducedDataMode();
+  const { reduced: reducedMotion } = useReducedMotion();
   const dayAudioRef = useRef<HTMLAudioElement | null>(null);
   const nightAudioRef = useRef<HTMLAudioElement | null>(null);
   const fadeRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -144,7 +146,7 @@ export function PixelWorld({ children }: { children: React.ReactNode }) {
     }
   }, [isNight, reducedData]);
 
-  const duration = '2s';
+  const duration = reducedMotion ? '0s' : '2s';
 
   return (
     <div className="relative min-h-screen overflow-hidden" onClick={handleFirstInteraction}>
@@ -209,7 +211,7 @@ export function PixelWorld({ children }: { children: React.ReactNode }) {
       <div className="absolute inset-0 z-[0]" style={{
         opacity: isNight ? 1 : 0,
         transition: `opacity ${duration} ease-in-out`,
-        transitionDelay: isNight ? '0.8s' : '0s',
+        transitionDelay: isNight && !reducedMotion ? '0.8s' : '0s',
         pointerEvents: 'none',
       }}>
         {[
@@ -229,7 +231,7 @@ export function PixelWorld({ children }: { children: React.ReactNode }) {
             width: `${star.s}px`,
             height: `${star.s}px`,
             background: '#fff',
-            animation: `twinkle ${2 + (i % 3)}s ease-in-out ${star.d}s infinite`,
+            animation: reducedMotion ? undefined : `twinkle ${2 + (i % 3)}s ease-in-out ${star.d}s infinite`,
           }} />
         ))}
       </div>
@@ -240,11 +242,11 @@ export function PixelWorld({ children }: { children: React.ReactNode }) {
         filter: isNight ? 'brightness(0.5)' : 'none',
         transition: `opacity ${duration} ease-in-out, filter ${duration} ease-in-out`,
       }}>
-        <PixelCloud top={60} delay={0} speed={45} size={1.2} />
-        <PixelCloud top={30} delay={12} speed={55} size={0.9} />
-        <PixelCloud top={100} delay={25} speed={38} size={1.0} />
-        <PixelCloud top={140} delay={8} speed={50} size={0.7} />
-        <PixelCloud top={80} delay={35} speed={60} size={1.1} />
+        <PixelCloud top={60} delay={0} speed={45} size={1.2} reducedMotion={reducedMotion} />
+        <PixelCloud top={30} delay={12} speed={55} size={0.9} reducedMotion={reducedMotion} />
+        <PixelCloud top={100} delay={25} speed={38} size={1.0} reducedMotion={reducedMotion} />
+        <PixelCloud top={140} delay={8} speed={50} size={0.7} reducedMotion={reducedMotion} />
+        <PixelCloud top={80} delay={35} speed={60} size={1.1} reducedMotion={reducedMotion} />
       </div>
 
       {/* Far hills */}
@@ -372,7 +374,7 @@ function grassTiles(colors: string[], blockSize: number, gridSize: number, seed:
   return rects;
 }
 
-function PixelCloud({ top, delay, speed, size }: { top: number; delay: number; speed: number; size: number }) {
+function PixelCloud({ top, delay, speed, size, reducedMotion = false }: { top: number; delay: number; speed: number; size: number; reducedMotion?: boolean }) {
   const p = 8;
   const c: Record<string, string> = { w: '#fff', l: '#dde8f0', s: '#b8ccdc' };
   const shape = [
@@ -401,8 +403,8 @@ function PixelCloud({ top, delay, speed, size }: { top: number; delay: number; s
   return (
     <div className="absolute z-[0]" style={{
       top: `${top}px`,
-      left: '-300px',
-      animation: `cloudFloat2 ${speed}s linear ${delay}s infinite`,
+      left: reducedMotion ? `${Math.min(75, Math.max(8, (delay * 2) % 70))}%` : '-300px',
+      animation: reducedMotion ? undefined : `cloudFloat2 ${speed}s linear ${delay}s infinite`,
     }}>
       <div style={{ transform: `scale(${size})` }}>
         <div style={{

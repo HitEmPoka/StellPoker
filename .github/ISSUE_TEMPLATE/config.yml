@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
+  - name: Public Roadmap & Milestones
+    url: https://github.com/HitEmPoka/StellPoker/blob/main/ROADMAP.md
+    about: Check current Q1–Q2 2027 milestones, backlog policy, and what is out of scope before opening an issue.
   - name: Discussion / Question
     url: https://github.com/HitEmPoka/StellPoker/discussions
     about: For general questions and ideas, please start a discussion instead of opening an issue.

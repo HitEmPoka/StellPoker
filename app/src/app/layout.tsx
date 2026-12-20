@@ -4,6 +4,7 @@ import { I18nProvider } from "@/lib/i18n/context";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { NotificationsCenter } from "@/components/NotificationsCenter";
 import { ReducedDataToggle } from "@/components/ReducedDataToggle";
+import { ReducedMotionToggle } from "@/components/ReducedMotionToggle";
 import { PwaRegistrar } from "@/components/PwaRegistrar";
 import { OfflineBanner } from "@/components/OfflineBanner";
 
@@ -43,6 +44,7 @@ export default function RootLayout({
             <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
               <NotificationsCenter />
               <ThemeToggle />
+              <ReducedMotionToggle />
               <ReducedDataToggle />
             </div>
           </div>

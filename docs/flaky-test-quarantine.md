@@ -139,7 +139,12 @@ for i in {1..50}; do cargo test -p poker-table -- test_name || break; done
 ### Simulated runs and duplicate issues
 - `scripts/flaky_test_tracker.py --simulate-sample` feeds a built-in canary sample to self-check the pipeline. It is a **dry run**: it never writes to `tests/quarantined_tests.json` and never opens GitHub issues. Do **not** pass `--auto-quarantine` or `--create-issues` alongside it; the CI workflow runs it as a separate step without those flags.
 - The simulated flaky entry uses the synthetic test ID `tests._simulate_.test_flaky_pipeline_canary` — a name that cannot match any real test or open issue. Earlier versions used the real ID `tests.test_mpc.test_peer_heartbeat_timeout`, which caused duplicate GitHub issues (#811, #813): the quarantine registry is empty on every fresh CI checkout, so the dedup guard only worked when the previous issue remained open and the GitHub API call succeeded. A synthetic ID eliminates that dependency entirely.
-- For real results (`--input-results`), the tracker first looks for an open issue with the same `[Flaky Test Quarantine] <test id>` title and reuses it instead of filing a duplicate.
+- For real results (`--input-results`), the tracker first looks for an open issue with the same `[Flaky Test Quarantine] <test id>` title and reuses it instead of filing a duplicate. If the lookup cannot reach GitHub, issue creation is skipped rather than filing a blind duplicate.
+- Running `scripts/flaky_test_tracker.py --consolidate-duplicates` (enabled in `.github/workflows/flaky-test-detection.yml`) groups all open `[Flaky Test Quarantine] <test id>` issues, keeps one canonical issue per test (preferring the registry `issue_url` or lowest issue number), closes any duplicates as `not_planned` with a comment linking to the canonical issue, and records closed duplicates under `related_issues` in `tests/quarantined_tests.json`. Historical status and metrics live in `benchmark_data/flaky_dashboard.md` rather than duplicate tracker issues.
+
+### Canonical Consolidation Record (`tests.test_mpc.test_peer_heartbeat_timeout`)
+- **Canonical issue:** [#763](https://github.com/HitEmPoka/StellPoker/issues/763) (resolved and dequarantined via PR #845 after 10 consecutive clean passes).
+- **Consolidated duplicates:** `#764`, `#765`, `#766`, `#776`, `#778`, `#779`, `#807`, `#835`, `#838`, `#839` — closed and linked back to `#763`, with full audit details preserved in `tests/quarantined_tests.json` and summarized in `benchmark_data/flaky_dashboard.md`.
 
 ---
 

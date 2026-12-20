@@ -16,6 +16,7 @@ import { getPlayerHudStats, type PlayerHudStats } from "@/lib/api";
 import { useT } from "@/lib/i18n/context";
 import type { SeatPrivacyMode } from "@/lib/seat-privacy";
 import { displaySeatName } from "@/lib/seat-privacy";
+import { useReducedMotion } from "@/lib/reduced-motion";
 
 interface PlayerSeatProps {
   player: Player;
@@ -88,6 +89,7 @@ export function PlayerSeat({
 }: PlayerSeatProps) {
   const [showAvatarPicker, setShowAvatarPicker] = useState(false);
   const t = useT();
+  const { reduced: reducedMotion } = useReducedMotion();
   const [hud, setHud] = useState<PlayerHudStats | null>(null);
   const [hudLoaded, setHudLoaded] = useState(false);
 
@@ -127,7 +129,7 @@ export function PlayerSeat({
 
   return (
     <div
-      className={`relative flex flex-col items-center gap-1${showStatsTooltip && !isBot ? " has-stats-tooltip" : ""}${justSeated ? " seat-arrive" : ""}`}
+      className={`relative flex flex-col items-center gap-1${showStatsTooltip && !isBot ? " has-stats-tooltip" : ""}${justSeated && !reducedMotion ? " seat-arrive" : ""}`}
       style={{
         opacity: player.folded ? 0.5 : 1,
         // Pulse glow on user's own seat when it's their turn (#47).
@@ -137,10 +139,10 @@ export function PlayerSeat({
             : undefined,
         borderRadius: isCurrentTurn && isUser ? 6 : undefined,
         animation:
-          isCurrentTurn && isUser && !player.folded
+          isCurrentTurn && isUser && !player.folded && !reducedMotion
             ? "seatPulse 1.2s ease-in-out infinite"
             : undefined,
-        transition: "box-shadow 0.3s",
+        transition: reducedMotion ? "none" : "box-shadow 0.3s",
       }}
     >
       {showStatsTooltip && !isBot && (
@@ -210,7 +212,7 @@ export function PlayerSeat({
             />
           )}
           <div style={{
-            animation: 'textPulse 1s ease-in-out infinite',
+            animation: reducedMotion ? undefined : 'textPulse 1s ease-in-out infinite',
             fontSize: '9px',
             color: '#f1c40f',
             textShadow: '1px 1px 0 rgba(0,0,0,0.6)',
@@ -326,8 +328,8 @@ export function PlayerSeat({
       <div className="flex gap-1">
         {player.cards ? (
           <>
-            <Card value={player.cards[0]} size={cardSize} faceDown={!isUser} flip={isUser} dealFrom={{ x: -10, y: -60 }} strength={handStrength} />
-            <Card value={player.cards[1]} size={cardSize} faceDown={!isUser} flip={isUser} flipDelay={0.08} dealFrom={{ x: 10, y: -60 }} strength={handStrength} />
+            <Card value={player.cards[0]} size={cardSize} faceDown={!isUser} flip={isUser && !reducedMotion} dealFrom={{ x: -10, y: -60 }} dealOrder={1} strength={handStrength} />
+            <Card value={player.cards[1]} size={cardSize} faceDown={!isUser} flip={isUser && !reducedMotion} flipDelay={0.08} dealFrom={{ x: 10, y: -60 }} dealOrder={2} strength={handStrength} />
           </>
         ) : (
           <>
@@ -355,7 +357,7 @@ export function PlayerSeat({
             <div
               className="flex items-center gap-1"
               style={{
-                animation: "chipBounce 0.4s ease-out",
+                animation: reducedMotion ? undefined : "chipBounce 0.4s ease-out",
               }}
             >
               <PixelChip color="gold" size={1} />
@@ -374,7 +376,7 @@ export function PlayerSeat({
       {player.allIn && (
         <div className="text-[9px]" style={{
           color: '#e67e22',
-          animation: 'textPulse 0.8s ease-in-out infinite',
+          animation: reducedMotion ? undefined : 'textPulse 0.8s ease-in-out infinite',
         }}>
           {t("seat.allIn")}
         </div>

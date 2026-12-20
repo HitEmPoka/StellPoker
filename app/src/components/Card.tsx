@@ -2,6 +2,7 @@
 
 import type { CSSProperties } from "react";
 import { isReducedDataMode } from "@/lib/reduced-data-mode";
+import { useReducedMotion } from "@/lib/reduced-motion";
 import { cardLabel, decodeCard } from "@/lib/cards";
 import type { HandStrength } from "@/lib/hand-strength";
 import { getHandStrengthColor, getHandStrengthLabel } from "@/lib/hand-strength";
@@ -13,7 +14,7 @@ interface CardProps {
   /**
    * Play a 3D back-to-front flip when the (face-up) card mounts — used for
    * dealing hole cards and revealing community cards. Ignored for face-down
-   * cards. Respects `prefers-reduced-motion` (see globals.css).
+   * cards. Respects `prefers-reduced-motion` and the in-app override.
    */
   flip?: boolean;
   /** Stagger delay in seconds applied to the flip animation. */
@@ -25,6 +26,10 @@ interface CardProps {
    * to straight down from directly above (`{ x: 0, y: -60 }`).
    */
   dealFrom?: { x: number; y: number };
+  /** 1-based dealing order shown as a static cue when reduced motion is active. */
+  dealOrder?: number;
+  /** Marks a newly revealed card with a static highlight when reduced motion is active. */
+  newlyDealt?: boolean;
   /** Hand strength indicator color ring (shown for own hole cards after flop). */
   strength?: HandStrength | null;
   /** Enable WCAG-AA 4-color + pattern-fill palette for colorblind accessibility. */
@@ -111,7 +116,23 @@ function CardBack({ w, h }: { w: number; h: number }) {
 }
 
 /* The face (rank + suit) of a revealed card. */
-function CardFace({ value, d, className, strength, colorblindSafe }: { value: number; d: CardDims; className?: string; strength?: HandStrength | null; colorblindSafe?: boolean }) {
+function CardFace({
+  value,
+  d,
+  className,
+  strength,
+  colorblindSafe,
+  dealOrder,
+  newlyDealt,
+}: {
+  value: number;
+  d: CardDims;
+  className?: string;
+  strength?: HandStrength | null;
+  colorblindSafe?: boolean;
+  dealOrder?: number;
+  newlyDealt?: boolean;
+}) {
   const card = decodeCard(value);
   const useColorblind = isColorblindPaletteEnabled(colorblindSafe);
   const color = useColorblind
@@ -136,9 +157,20 @@ function CardFace({ value, d, className, strength, colorblindSafe }: { value: nu
         position: 'relative',
         ...(strengthColor ? {
           boxShadow: `inset 0 0 0 3px ${strengthColor}, 0 0 8px ${strengthColor}40`,
+        } : newlyDealt ? {
+          boxShadow: 'inset 0 0 0 2px #f1c40f',
         } : {}),
       }}
     >
+      {dealOrder !== undefined && (
+        <span
+          className="card-deal-order"
+          data-testid="card-deal-order"
+          aria-hidden="true"
+        >
+          #{dealOrder}
+        </span>
+      )}
       {strengthLabel && (
         <div
           className="absolute -top-2.5 left-1/2 -translate-x-1/2 px-1.5 py-0.5"
@@ -192,9 +224,22 @@ function CardFace({ value, d, className, strength, colorblindSafe }: { value: nu
 /** Renders Card.
  * @param props(object) - props(object).
  */
-export function Card({ value, faceDown = false, size = "md", flip = false, flipDelay = 0, dealFrom, strength = null, colorblindSafe }: CardProps) {
+export function Card({
+  value,
+  faceDown = false,
+  size = "md",
+  flip = false,
+  flipDelay = 0,
+  dealFrom,
+  dealOrder,
+  newlyDealt = false,
+  strength = null,
+  colorblindSafe,
+}: CardProps) {
   const d = DIMS[size];
   const reducedData = isReducedDataMode();
+  const { reduced: reducedMotion } = useReducedMotion();
+  const skipMotion = reducedData || reducedMotion;
 
   if (faceDown || value === undefined) {
     return (
@@ -205,7 +250,7 @@ export function Card({ value, faceDown = false, size = "md", flip = false, flipD
   }
 
   // 3D flip: render both faces and rotate from back (180deg) to front (0deg).
-  if (flip && !reducedData) {
+  if (flip && !skipMotion) {
     return (
       <div className="card-responsive inline-block" role="img" aria-label={cardLabel(value)}>
         <div
@@ -233,7 +278,15 @@ export function Card({ value, faceDown = false, size = "md", flip = false, flipD
 
   return (
     <div className="card-responsive inline-block" role="img" aria-label={cardLabel(value)}>
-      <CardFace value={value} d={d} className={reducedData ? undefined : "animate-card-deal"} strength={strength} colorblindSafe={colorblindSafe} />
+      <CardFace
+        value={value}
+        d={d}
+        className={skipMotion ? undefined : "animate-card-deal"}
+        strength={strength}
+        colorblindSafe={colorblindSafe}
+        dealOrder={reducedMotion ? dealOrder : undefined}
+        newlyDealt={reducedMotion && newlyDealt}
+      />
     </div>
   );
 }

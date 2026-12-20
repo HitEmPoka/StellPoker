@@ -126,4 +126,10 @@ The patterns here are general-purpose and reusable:
 
 ---
 
+## Roadmap & Next Steps
+
+See [ROADMAP.md](ROADMAP.md) for the Q1–Q2 2027 milestone plan, exit criteria, backlog policy, and what is explicitly out of scope.
+
+---
+
 **[Live Demo](https://stellar-poker-six.vercel.app)** · **[Repository](https://github.com/HitEmPoka/StellPoker)** · **[Architecture Slide Deck](https://www.canva.com/design/DAHB5JrdEAk/XThK1QgbEATHwZ0rX-W2aA/view?utm_content=DAHB5JrdEAk&utm_campaign=designshare&utm_medium=link2&utm_source=uniquelinks&utlId=hb4aca74548)**

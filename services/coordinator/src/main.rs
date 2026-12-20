@@ -191,6 +191,7 @@ struct HealthResponse {
         api::transfer_chips,
         api::flags::list_flags,
         api::flags::set_flag,
+        api::flags::list_flag_history,
     ),
     components(schemas(
         LatencyHistogram,
@@ -203,6 +204,8 @@ struct HealthResponse {
         stats::PlayerStats,
         stats::StatsResponse,
         api::types::SetFlagBody,
+        feature_flags::FlagAuditRecord,
+        api::flags::FlagHistoryResponse,
         api::types::DealRequest,
         api::types::DealResponse,
         api::types::RevealResponse,
@@ -1517,6 +1520,7 @@ async fn main() {
             "/api/admin/audit-logs/verify",
             post(api::admin_verify_audit_chain),
         )
+        .route("/api/admin/flags/history", get(api::flags::list_flag_history))
         .route("/api/admin/migrations", get(api::admin_list_migrations))
         .route(
             "/api/admin/committee-key-rotation",
