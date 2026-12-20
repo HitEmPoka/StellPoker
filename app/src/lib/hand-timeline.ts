@@ -1,3 +1,4 @@
+import { formatChips } from "@/lib/i18n/format";
 /**
  * Live hand timeline (#176).
  *
@@ -166,7 +167,7 @@ export function observeEvent(
     return {
       id: eventId(handNumber, "action", `${phase}:${pot}`),
       kind: "action",
-      label: `+${amount.toLocaleString()}`,
+      label: `+${formatChips(amount)}`,
       timestamp: now,
       street: phase,
       pot,

@@ -197,5 +197,12 @@
     "reconnect": "إعادة ربط المحفظة",
     "viewingCached": "أنت تشاهد بيانات الطاولة المخزنة مؤقتاً أثناء انقطاع اتصال المحفظة.",
     "offlineNotice": "وضع عدم الاتصال: عرض حالة الطاولات المخزنة مؤقتاً."
+  },
+  "a11y": {
+    "yourTurn": "دورك الآن",
+    "seatTurn": "دور {seat}",
+    "actionWithAmount": "{seat} {action} {amount} فيشة",
+    "actionWithoutAmount": "{seat} {action}",
+    "potUpdated": "الوعاء الآن {amount} فيشة"
   }
 }

@@ -197,5 +197,12 @@
     "reconnect": "WALLET WIEDERVERBINDEN",
     "viewingCached": "Du siehst zwischengespeicherte Tischdaten, während die Wallet getrennt ist.",
     "offlineNotice": "Offline-Modus: Zeige zwischengespeicherten Lobby-Status."
+  },
+  "a11y": {
+    "yourTurn": "Du bist am Zug",
+    "seatTurn": "{seat} ist am Zug",
+    "actionWithAmount": "{seat} {action} {amount} Chips",
+    "actionWithoutAmount": "{seat} {action}",
+    "potUpdated": "Der Pot beträgt jetzt {amount} Chips"
   }
 }

@@ -1,5 +1,7 @@
 "use client";
 
+import { formatChips } from "@/lib/i18n/format";
+
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Board } from "./Board";
@@ -99,13 +101,13 @@ function SeatView({ seat, index, isTurn, isDealer, revealed, wonAmount }: SeatVi
       <div className="flex items-center gap-1">
         <PixelChip color="gold" size={2} />
         <span className="text-[8px]" style={{ color: "#27ae60" }}>
-          {seat.stack.toLocaleString()}
+          {formatChips(seat.stack)}
         </span>
       </div>
 
       {seat.betThisRound > 0 && (
         <span className="text-[7px]" style={{ color: "#f39c12" }}>
-          BET {seat.betThisRound.toLocaleString()}
+          BET {formatChips(seat.betThisRound)}
         </span>
       )}
       {seat.folded && (
@@ -115,7 +117,7 @@ function SeatView({ seat, index, isTurn, isDealer, revealed, wonAmount }: SeatVi
       )}
       {wonAmount !== undefined && (
         <span className="text-[7px]" style={{ color: "#f1c40f" }}>
-          +{wonAmount.toLocaleString()}
+          +{formatChips(wonAmount)}
         </span>
       )}
     </div>
@@ -446,13 +448,13 @@ export function PracticeTable() {
             <>
               <div className="flex items-center gap-4 flex-wrap justify-center">
                 <span className="text-[9px]" style={{ color: "#95a5a6" }}>
-                  TABLE BET: {game.currentBet.toLocaleString()}
+                  TABLE BET: {formatChips(game.currentBet)}
                 </span>
                 <span className="text-[9px]" style={{ color: "#95a5a6" }}>
-                  YOUR BET: {(me?.betThisRound ?? 0).toLocaleString()}
+                  YOUR BET: {formatChips((me?.betThisRound ?? 0))}
                 </span>
                 <span className="text-[9px]" style={{ color: "#27ae60" }}>
-                  STACK: {(me?.stack ?? 0).toLocaleString()}
+                  STACK: {formatChips((me?.stack ?? 0))}
                 </span>
               </div>
 
@@ -481,7 +483,7 @@ export function PracticeTable() {
                     opacity: myTurn ? 1 : 0.5,
                   }}
                 >
-                  {legal.canCheck ? "CHECK" : `CALL ${legal.callAmount.toLocaleString()}`}
+                  {legal.canCheck ? "CHECK" : `CALL ${formatChips(legal.callAmount)}`}
                 </button>
                 <button
                   onClick={() => act(game.currentBet === 0 ? "bet" : "raise", betAmount)}
@@ -495,7 +497,7 @@ export function PracticeTable() {
                   }}
                 >
                   {game.currentBet === 0 ? "BET" : "RAISE"}{" "}
-                  {(betAmount || legal.minRaiseTo).toLocaleString()}
+                  {formatChips((betAmount || legal.minRaiseTo))}
                 </button>
                 <button
                   onClick={() => act("allin")}

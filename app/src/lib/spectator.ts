@@ -1,3 +1,4 @@
+import { formatChips } from "@/lib/i18n/format";
 /**
  * Spectator mode (Issue #171): anonymous, wallet-less viewing of a live table.
  *
@@ -188,7 +189,7 @@ export function describeSpectatorAction(action: SpectatorAction): string {
     case "all_in":
       return `${who} IS ALL-IN`;
     case "bet":
-      return `${who} BETS ${action.amount?.toLocaleString() ?? 0}`;
+      return `${who} BETS ${formatChips(action.amount ?? 0)}`;
     case "check":
       return `${who} CHECKS`;
   }

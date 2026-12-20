@@ -1,5 +1,7 @@
 "use client";
 
+import { formatChips } from "@/lib/i18n/format";
+
 import { useState } from "react";
 import { ProofStatusStepper, type ProofStep } from "./ProofStatusStepper";
 
@@ -182,7 +184,7 @@ function PhaseRow({ phase, status = "pending", txHash, proofSize, publicInputs =
       </div>
       {proofSize !== undefined && (
         <div style={{ fontSize: "7px", color: "#7f8c8d", marginTop: 2 }}>
-          PROOF SIZE: {proofSize.toLocaleString()} bytes
+          PROOF SIZE: {formatChips(proofSize)} bytes
         </div>
       )}
       {txHash && (
@@ -236,7 +238,7 @@ function PhaseRow({ phase, status = "pending", txHash, proofSize, publicInputs =
               : feeLoading
                 ? "loading…"
                 : fee
-                  ? `${fee.feeStroops.toLocaleString()} stroops (${formatStroopsAsXlm(fee.feeStroops)} fee)`
+                  ? `${formatChips(fee.feeStroops)} stroops (${formatStroopsAsXlm(fee.feeStroops)} fee)`
                   : "unavailable"}
           </DetailRow>
           <DetailRow label="Verification key">not exposed by the app yet</DetailRow>

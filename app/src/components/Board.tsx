@@ -1,5 +1,7 @@
 "use client";
 
+import { formatChips } from "@/lib/i18n/format";
+
 import { useEffect, useRef } from "react";
 import { Card } from "./Card";
 import { PotChipPile } from "./PixelChip";
@@ -46,7 +48,7 @@ export function Board({ cards, pot }: BoardProps) {
           textShadow: '1px 1px 0 rgba(0,0,0,0.6)',
           marginLeft: '4px',
         }}>
-          POT: {pot.toLocaleString()} CHIPS
+          POT: {formatChips(pot)} CHIPS
         </span>
       </div>
 

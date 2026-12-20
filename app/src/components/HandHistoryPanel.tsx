@@ -1,5 +1,7 @@
 "use client";
 
+import { formatChips } from "@/lib/i18n/format";
+
 import { useState } from "react";
 import Link from "next/link";
 import { Card } from "./Card";
@@ -212,7 +214,7 @@ export function HandHistoryPanel({ open, onClose, entries, onReplay }: HandHisto
                       style={{ color: "#c8e6ff" }}
                     >
                       <span>{STREET_LABEL[s.street]}</span>
-                      <span>POT: {s.pot.toLocaleString()}</span>
+                      <span>POT: {formatChips(s.pot)}</span>
                     </div>
                   ))}
                 </div>
@@ -241,7 +243,7 @@ export function HandHistoryPanel({ open, onClose, entries, onReplay }: HandHisto
               )}
 
               <div className="text-[8px] mt-2" style={{ color: "#95a5a6" }}>
-                FINAL POT: {entry.finalPot.toLocaleString()}
+                FINAL POT: {formatChips(entry.finalPot)}
                 {entry.winnerAddress && <> &middot; WINNER: {shortAddress(entry.winnerAddress)}</>}
               </div>
 

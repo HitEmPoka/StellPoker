@@ -1,3 +1,4 @@
+import { formatChips } from "@/lib/i18n/format";
 import type { Meta, StoryObj } from "@storybook/react-webpack5";
 import { PixelChip, PixelChipStack, PotChipPile } from "./PixelChip";
 
@@ -63,7 +64,7 @@ export const ChipStack: StoryObj<typeof PixelChipStack> = {
         <div key={amount} style={{ textAlign: "center" }}>
           <PixelChipStack amount={amount} size={2} />
           <div style={{ fontSize: 9, marginTop: 4, color: "#95a5a6" }}>
-            {amount.toLocaleString()}
+            {formatChips(amount)}
           </div>
         </div>
       ))}
@@ -79,7 +80,7 @@ export const PotPile: StoryObj<typeof PotChipPile> = {
         <div key={amount} style={{ textAlign: "center" }}>
           <PotChipPile amount={amount} size={3} />
           <div style={{ fontSize: 9, marginTop: 4, color: "#95a5a6" }}>
-            {amount.toLocaleString()}
+            {formatChips(amount)}
           </div>
         </div>
       ))}

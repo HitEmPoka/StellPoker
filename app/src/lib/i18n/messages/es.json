@@ -197,5 +197,12 @@
     "reconnect": "RECONECTAR BILLETERA",
     "viewingCached": "Estás viendo datos de mesa almacenados en caché mientras estás desconectado.",
     "offlineNotice": "Modo sin conexión: mostrando el estado de la sala en caché."
+  },
+  "a11y": {
+    "yourTurn": "Es tu turno",
+    "seatTurn": "Es el turno de {seat}",
+    "actionWithAmount": "{seat} {action} {amount} fichas",
+    "actionWithoutAmount": "{seat} {action}",
+    "potUpdated": "El bote ahora es de {amount} fichas"
   }
 }

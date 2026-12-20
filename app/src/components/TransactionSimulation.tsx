@@ -1,5 +1,7 @@
 "use client";
 
+import { formatChips } from "@/lib/i18n/format";
+
 import { useState } from "react";
 import type { SimulationResult, StateChange } from "@/lib/transaction-simulation";
 import { diagnoseTransactionFailure } from "@/lib/transaction-diagnostics";
@@ -185,7 +187,7 @@ export function TransactionSimulation({
               {gasPricePerInstruction !== null && (
                 <div>
                   Gas price: {gasPricePerInstruction.toString()} stroops/instruction
-                  ({simulation.gasUsed!.toLocaleString()} instructions)
+                  ({formatChips(simulation.gasUsed!)} instructions)
                 </div>
               )}
               <div className="font-semibold pt-1 border-t">
@@ -202,7 +204,7 @@ export function TransactionSimulation({
               <div className="text-sm">
                 <div>Fee: {simulation.fee} XLM</div>
                 {simulation.gasUsed && (
-                  <div>Gas Used: {simulation.gasUsed.toLocaleString()} instructions</div>
+                  <div>Gas Used: {formatChips(simulation.gasUsed)} instructions</div>
                 )}
               </div>
             </div>

@@ -1,5 +1,7 @@
 "use client";
 
+import { formatChips } from "@/lib/i18n/format";
+
 import { useMemo, useState } from "react";
 import { calculateOdds, OddsCalculatorError, type CardValue, type OddsResult } from "@/lib/odds-calculator";
 
@@ -230,7 +232,7 @@ export function OddsCalculatorModal({ open, onClose }: OddsCalculatorModalProps)
               <span>LOSS</span><span>{formatPct(result.loss)}</span>
             </div>
             <div className="text-[7px] mt-1" style={{ color: "#7f8c8d" }}>
-              Estimated from {result.iterations.toLocaleString()} simulated hands.
+              Estimated from {formatChips(result.iterations)} simulated hands.
             </div>
           </div>
         )}

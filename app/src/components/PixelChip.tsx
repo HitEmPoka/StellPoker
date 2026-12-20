@@ -1,5 +1,7 @@
 "use client";
 
+import { formatChips } from "@/lib/i18n/format";
+
 import { useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "@/lib/reduced-motion";
 
@@ -237,7 +239,7 @@ export function AnimatedChipCounter({ value, prefix = "", suffix = "", className
   const animatedValue = useAnimatedCounter(value);
   return (
     <span className={className} style={style}>
-      {prefix}{animatedValue.toLocaleString()}{suffix}
+      {prefix}{formatChips(animatedValue)}{suffix}
     </span>
   );
 }

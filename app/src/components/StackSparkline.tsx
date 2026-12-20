@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { formatChips } from "@/lib/i18n/format";
 import { sparklinePoints } from "@/lib/stack-trend";
 
 interface StackSparklineProps {
@@ -59,7 +60,7 @@ export function StackSparkline({ values, width = 40, height = 12 }: StackSparkli
 
   if (values.length < 2) return null;
 
-  const label = `Stack over last ${values.length} hands: ${values[0].toLocaleString()} → ${values[values.length - 1].toLocaleString()}`;
+  const label = `Stack over last ${values.length} hands: ${formatChips(values[0])} → ${formatChips(values[values.length - 1])}`;
 
   return (
     <canvas
