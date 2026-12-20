@@ -3,6 +3,9 @@
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { PixelWorld } from "@/components/PixelWorld";
+import { Dialog } from "@/components/Dialog";
+import { formatCountdown, formatDateTime } from "@/lib/i18n/format";
+import { COMMON_TIMEZONES, resolveTimeZone, storeTimeZone } from "@/lib/i18n/timezone";
 import {
   listTournaments,
   createTournament,
@@ -58,10 +61,14 @@ function StatusBadge({ status }: { status: TournamentSummary["status"] }) {
 function TournamentCard({
   t,
   onSelect,
+  timeZone,
 }: {
   t: TournamentSummary;
   onSelect: (id: string) => void;
+  timeZone: string;
 }) {
+  const startUtc = (t as TournamentSummary & { starts_at?: string }).starts_at;
+  const regCloseUtc = (t as TournamentSummary & { registration_closes_at?: string }).registration_closes_at;
   return (
     <button
       className="w-full text-left pixel-border px-4 py-3 flex flex-col gap-1"
@@ -75,6 +82,14 @@ function TournamentCard({
         </span>
         <StatusBadge status={t.status} />
       </div>
+      {startUtc && (
+        <div className="flex flex-wrap gap-3 text-[8px]" style={{ color: "#c8e6ff" }}>
+          <span>START: {formatDateTime(startUtc, undefined, timeZone)} ({timeZone})</span>
+          {regCloseUtc && (
+            <span>REG CLOSES IN: {formatCountdown(new Date(regCloseUtc).getTime())}</span>
+          )}
+        </div>
+      )}
       <div className="flex gap-4 text-[8px]" style={{ color: "#95a5a6" }}>
         <span>BUY-IN: {stroopsToXlm(t.buy_in)} XLM</span>
         <span>PRIZE: {stroopsToXlm(t.prize_pool)} XLM</span>
@@ -148,11 +163,12 @@ function CreateForm({
   };
 
   return (
-    <div
+    <Dialog
+      open={true}
+      onClose={onCancel}
       className="pixel-border p-4 flex flex-col gap-3"
       style={{ background: "rgba(12,10,24,0.97)", borderColor: "#c47d2e" }}
-      role="dialog"
-      aria-label="Create tournament"
+      ariaLabel="Create tournament"
     >
       <div className="text-[10px]" style={{ color: "#f5e6c8" }}>
         CREATE SIT-AND-GO
@@ -255,7 +271,7 @@ function CreateForm({
           CANCEL
         </button>
       </div>
-    </div>
+    </Dialog>
   );
 }
 
@@ -657,6 +673,12 @@ export default function TournamentsPage() {
   });
   const [sortKey, setSortKey] = useState<TournamentSortKey>("startTime");
   const [sortDir, setSortDir] = useState<SortDirection>("desc");
+  const [timeZone, setTimeZone] = useState<string>(() => resolveTimeZone());
+
+  const handleTimeZoneChange = (next: string) => {
+    setTimeZone(next);
+    storeTimeZone(next);
+  };
 
   // Silent wallet reconnect
   useEffect(() => {
@@ -808,7 +830,28 @@ export default function TournamentsPage() {
 
           {/* Lobby filters & sort (#165) */}
           {!selected && !creating && (
-            <FilterToolbar
+            <>
+              <div className="flex items-center justify-end gap-2 text-[8px]" style={{ color: "#95a5a6" }}>
+                <label htmlFor="tournament-timezone">TIMEZONE:</label>
+                <select
+                  id="tournament-timezone"
+                  aria-label="Display timezone"
+                  value={timeZone}
+                  onChange={(e) => handleTimeZoneChange(e.target.value)}
+                  className="pixel-border px-2 py-1 text-[8px]"
+                  style={{ background: "rgba(12,10,24,0.97)", color: "#f5e6c8", borderColor: "#4a4a6a" }}
+                >
+                  {!COMMON_TIMEZONES.includes(timeZone as (typeof COMMON_TIMEZONES)[number]) && (
+                    <option value={timeZone}>{timeZone}</option>
+                  )}
+                  {COMMON_TIMEZONES.map((tz) => (
+                    <option key={tz} value={tz}>
+                      {tz}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <FilterToolbar
               filters={filters}
               onChange={setFilters}
               sortKey={sortKey}
@@ -817,6 +860,7 @@ export default function TournamentsPage() {
               setSortDir={setSortDir}
               onClear={() => setFilters({ buyInMin: null, buyInMax: null, minOpenEntries: null, blinds: null, startTimeAfter: null })}
             />
+            </>
           )}
 
           {/* Loading */}
@@ -850,7 +894,7 @@ export default function TournamentsPage() {
               </div>
               <div className="flex flex-col gap-2">
                 {openTournaments.map((t) => (
-                  <TournamentCard key={t.id} t={t} onSelect={handleSelect} />
+                  <TournamentCard key={t.id} t={t} onSelect={handleSelect} timeZone={timeZone} />
                 ))}
               </div>
             </div>
@@ -876,7 +920,7 @@ export default function TournamentsPage() {
               </div>
               <div className="flex flex-col gap-2">
                 {closedTournaments.map((t) => (
-                  <TournamentCard key={t.id} t={t} onSelect={handleSelect} />
+                  <TournamentCard key={t.id} t={t} onSelect={handleSelect} timeZone={timeZone} />
                 ))}
               </div>
             </div>
