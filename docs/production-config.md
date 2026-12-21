@@ -96,6 +96,24 @@ Additional recommendations:
 
 ---
 
+## Network policy / egress allowlists
+
+Kubernetes NetworkPolicies are applied per chart (enabled by default) and the staging
+namespace also applies default-deny ingress+egress. This means unlisted pod-to-pod traffic
+is blocked.
+
+Allowed flows (and ports):
+- frontend -> coordinator `8080/TCP`
+- coordinator -> mpc-node `8101/TCP`
+- coordinator -> soroban-rpc-proxy `8000/TCP`
+- mpc-node <-> mpc-node `10000/TCP` (peer MPC only)
+- soroban-rpc-proxy -> Stellar/Horizon `443/TCP,11625/TCP,11626/TCP`
+- frontend -> external HTTPS `443/TCP` (Horizon/Soroban/public APIs)
+- all pods -> DNS `53/UDP,53/TCP`
+
+When adding a new dependency, update the chart's `templates/networkpolicy.yaml` and values
+selector/ports, then verify with the staging drain/integration checks.
+
 ## Load Balancer Settings
 
 AWS ALB is configured in `infrastructure/terraform/aws_ecs.tf` and `variables.tf`.

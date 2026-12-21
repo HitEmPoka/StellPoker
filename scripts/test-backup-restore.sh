@@ -96,16 +96,37 @@ test_restore_from_backup() {
         error "Cannot connect to database"
     fi
 
-    # Prepare backup (decrypt if needed)
+    # Prepare backup (decrypt if needed) using restore script logic (supports key-version envelopes)
     local prepared_backup="$backup_file"
     if [[ "$backup_file" == *.gpg ]]; then
         log "Backup is encrypted, decrypting..."
-        local temp_file=$(mktemp)
-        if ! gpg --batch --quiet --decrypt -o "$temp_file" "$backup_file" 2>/dev/null; then
-            error "Failed to decrypt backup"
+        # Decrypt via envelope-aware logic (supports key-version rotation).
+        local temp_dir=$(mktemp -d)
+        local keyring_dir="${BACKUP_KEYRING_DIR:-${PROJECT_ROOT}/.keys/backup}"
+        export GNUPGHOME="$keyring_dir"
+        local meta_file="${backup_file%.gpg}.sql.metadata"
+        [ -f "$meta_file" ] || meta_file="${backup_file}.metadata"
+        local envelope_name=""
+        local key_version=""
+        if [ -f "$meta_file" ]; then
+            envelope_name=$(sed -n 's/.*"data_key_envelope"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$meta_file" | head -1)
+            key_version=$(sed -n 's/.*"key_version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$meta_file" | head -1)
         fi
-        prepared_backup="$temp_file"
-        success "Backup decrypted successfully"
+        local decrypted_file="$temp_dir/backup.sql"
+        local envelope_file="$(dirname "$backup_file")/${envelope_name}"
+        if [ -n "$envelope_name" ] && [ -f "$envelope_file" ]; then
+            local data_key_file="$temp_dir/data.key"
+            gpg --batch --yes --decrypt -o "$data_key_file" "$envelope_file" >/dev/null 2>&1 || error "Failed to decrypt data key envelope (key_version=${key_version:-unknown})"
+            openssl enc -d -aes-256-cbc -pbkdf2 -pass file:"$data_key_file" -in "$backup_file" -out "$decrypted_file" || error "Failed to decrypt backup payload"
+            rm -f "$data_key_file"
+            prepared_backup="$decrypted_file"
+        else
+            if ! gpg --batch --yes --decrypt -o "$decrypted_file" "$backup_file" >/dev/null 2>&1; then
+                error "Failed to decrypt backup (key_version=${key_version:-unknown})"
+            fi
+            prepared_backup="$decrypted_file"
+        fi
+        success "Backup decrypted successfully (key_version=${key_version:-legacy})"
     fi
 
     # Validate backup syntax

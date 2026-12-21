@@ -105,13 +105,35 @@ verify_backup() {
 prepare_backup() {
     local backup_file=$1
     local temp_dir=$(mktemp -d)
+    local keyring_dir="${BACKUP_KEYRING_DIR:-${PROJECT_ROOT}/.keys/backup}"
+    export GNUPGHOME="$keyring_dir"
 
     if [[ "$backup_file" == *.gpg ]]; then
-        log "Backup is encrypted with GPG"
-        log "Enter GPG passphrase to decrypt:"
+        local meta_file="${backup_file%.gpg}.sql.metadata"
+        # fallback for older naming
+        [ -f "$meta_file" ] || meta_file="${backup_file}.metadata"
+        local envelope_name=""
+        local key_version=""
+        if [ -f "$meta_file" ]; then
+            envelope_name=$(sed -n 's/.*"data_key_envelope"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$meta_file" | head -1)
+            key_version=$(sed -n 's/.*"key_version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$meta_file" | head -1)
+        fi
         local decrypted_file="$temp_dir/backup.sql"
-        if ! gpg --decrypt -o "$decrypted_file" "$backup_file"; then
-            error "Failed to decrypt backup file"
+        # New format: payload encrypted with per-backup data key, envelope stores wrapped key.
+        local envelope_file="$(dirname "$backup_file")/${envelope_name}"
+        if [ -n "$envelope_name" ] && [ -f "$envelope_file" ]; then
+            log "Backup uses envelope encryption (key_version=${key_version:-unknown})"
+            local data_key_file="$temp_dir/data.key"
+            gpg --batch --yes --decrypt -o "$data_key_file" "$envelope_file" >/dev/null 2>&1 || error "Failed to decrypt data key envelope (key_version=${key_version:-unknown}). Ensure key is present in $GNUPGHOME"
+            openssl enc -d -aes-256-cbc -pbkdf2 -pass file:"$data_key_file" -in "$backup_file" -out "$decrypted_file" || error "Failed to decrypt backup payload"
+            rm -f "$data_key_file"
+            echo "$decrypted_file"
+            return 0
+        fi
+
+        log "Backup is encrypted with GPG (direct mode / legacy)"
+        if ! gpg --batch --yes --decrypt -o "$decrypted_file" "$backup_file"; then
+            error "Failed to decrypt backup file. Ensure the required GPG key (version ${key_version:-unknown}) is available in $GNUPGHOME"
         fi
         echo "$decrypted_file"
     else

@@ -97,7 +97,24 @@ networkPolicy:
     podSelector:
       matchLabels:
         app.kubernetes.io/name: frontend
+  # Optional DB egress allowlist (enable when DATABASE_URL points to Postgres).
+  database:
+    enabled: false
+    port: 5432
+    # Restrict to your DB namespace/pods/CIDR; default is namespace-local pods.
+    to:
+      - podSelector: {}
 
 nodeSelector: {}
 tolerations: []
+
+# Drain settings: keep pod in endpoints long enough to finish in-flight sessions.
+terminationGracePeriodSeconds: 60
+preStopSleepSeconds: 10
+podDisruptionBudget:
+  enabled: true
+  # Keep coordinator available during upgrades; maxUnavailable=1 allows drains
+  # when replicaCount=1 while preventing multi-replica full eviction.
+  maxUnavailable: 1
+
 affinity: {}
