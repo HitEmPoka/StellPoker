@@ -12,6 +12,7 @@ The backup system provides:
 - **Integrity verification** with SHA256 checksums
 - **Encrypted storage** with GPG encryption
 - **Comprehensive logging** for audit trails
+- **Point-in-time recovery** with continuous WAL archive and arbitrary timestamp restore
 
 ## Quick Start
 
