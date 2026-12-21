@@ -208,3 +208,4 @@ docker run aquasec/trivy image --version
 - [Snyk Documentation](https://docs.snyk.io/)
 - [Container Security Best Practices](https://kubernetes.io/docs/concepts/security/pod-security-standards/)
 - [OWASP Container Security](https://owasp.org/www-project-container-security/)
+- [Vulnerability Disclosure Policy](SECURITY.md)

@@ -78,7 +78,11 @@ spec:
             - name: crs
               mountPath: {{ .Values.volumes.crs.mountPath }}
               readOnly: true
+            - name: tmp
+              mountPath: /tmp
       volumes:
+        - name: tmp
+          emptyDir: {}
         - name: circuits
           {{- if .Values.volumes.circuits.existingClaim }}
           persistentVolumeClaim:

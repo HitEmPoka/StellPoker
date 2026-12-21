@@ -7,6 +7,15 @@ x-json-logging: &json-logging
       max-size: "100m"
       max-file: "3"
 
+x-hardened: &hardened
+  read_only: true
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+  tmpfs:
+    - /tmp:noexec,nosuid,size=64m
+
 services:
   # Soroban local network (stellar quickstart)
   soroban:
@@ -53,7 +62,7 @@ services:
       # co-noir key generation + CRS load can take 30-60s on a cold start;
       # failures during this window do not count against `retries`.
       start_period: 60s
-    <<: *json-logging
+    <<: [*json-logging, *hardened]
 
   # MPC Node 1
   mpc-node-1:
@@ -83,7 +92,7 @@ services:
       # co-noir key generation + CRS load can take 30-60s on a cold start;
       # failures during this window do not count against `retries`.
       start_period: 60s
-    <<: *json-logging
+    <<: [*json-logging, *hardened]
 
   # MPC Node 2
   mpc-node-2:
@@ -113,7 +122,7 @@ services:
       # co-noir key generation + CRS load can take 30-60s on a cold start;
       # failures during this window do not count against `retries`.
       start_period: 60s
-    <<: *json-logging
+    <<: [*json-logging, *hardened]
 
   # Standby MPC nodes (Issue #95 — 5-node committee, N=5 / threshold=3).
   #
@@ -151,7 +160,7 @@ services:
       timeout: 3s
       retries: 30
       start_period: 60s
-    <<: *json-logging
+    <<: [*json-logging, *hardened]
 
   mpc-node-4:
     profiles: ["standby"]
@@ -178,7 +187,7 @@ services:
       timeout: 3s
       retries: 30
       start_period: 60s
-    <<: *json-logging
+    <<: [*json-logging, *hardened]
 
   # Coordinator (orchestrates MPC + serves API to web app)
   coordinator:
@@ -217,7 +226,7 @@ services:
       timeout: 3s
       retries: 30
       start_period: 20s
-    <<: *json-logging
+    <<: [*json-logging, *hardened]
 
   # Web app
   # app is deployed on Vercel — run locally with: cd app && npm run dev

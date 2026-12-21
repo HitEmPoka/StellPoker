@@ -127,6 +127,9 @@ curl http://localhost:8083/health   # mpc-node-2
 # Verify Soroban RPC connectivity
 curl http://localhost:8000/health
 
+# For RPC provider degradation, failover, and settlement resumption, see:
+# docs/soroban-rpc-outage-playbook.md
+
 # Check contract state
 stellar contract invoke --id <contract-id> --fn state --rpc-url http://localhost:8000
 ```
