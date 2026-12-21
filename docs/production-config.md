@@ -134,6 +134,30 @@ Kubernetes / Helm (coordinator chart, `infrastructure/helm/coordinator/values.ya
 
 ---
 
+## Jurisdiction Geo-Restrictions
+
+Server-side geo-restriction middleware (`services/coordinator/src/middleware.rs`) gates table joins and withdrawals without storing precise location or IP addresses:
+
+| Knob | Env variable | Default | Notes |
+|---|---|---|---|
+| Deny list | `GEO_DENY_LIST` | empty | Comma-separated ISO-3166-1 alpha-2 country codes blocked from joining or withdrawing (e.g. `US,KP,IR`). |
+| Allow list | `GEO_ALLOW_LIST` | empty | When non-empty, only listed ISO-3166-1 alpha-2 country codes are permitted. |
+| Dynamic rules file | `GEO_RULES_FILE` | unset | Optional path to a `allow=...` / `deny=...` / `fail_closed=true` file reloaded on each gated request without a redeploy. |
+| Fail-closed mode | `GEO_FAIL_CLOSED` | `false` | When `true`, requests missing a trusted edge country header (`cf-ipcountry`, `cloudfront-viewer-country`, `x-geo-country`) are rejected with `403`. |
+
+---
+
+## Age-Verification Gating
+
+Real-money table joins can be gated on wallet age verification (`services/coordinator/src/api/auth.rs`); play-money tables remain unrestricted:
+
+| Knob | Env variable | Default | Notes |
+|---|---|---|---|
+| Require age verification | `AGE_VERIFICATION_REQUIRED` | `false` | When `true`, unverified or expired wallets are rejected with `403` on real-money table joins. |
+| Verification TTL | `AGE_VERIFICATION_TTL_SECS` | `2592000` (30 d) | Default expiry window applied when recording a wallet's verification status. |
+
+---
+
 ## Quick Reference: Key Env Variables
 
 ```bash

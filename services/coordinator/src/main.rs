@@ -1230,6 +1230,7 @@ async fn main() {
             mpc_auth_middleware::authenticate_mpc_request,
         ))
         .layer(middleware::from_fn(request_log::log_request))
+        .layer(middleware::from_fn(request_log::geo_restriction_middleware))
         .layer(axum::middleware::from_fn_with_state(
             rate_limit::RateLimitMiddlewareState {
                 buckets: state.ip_buckets.clone(),
