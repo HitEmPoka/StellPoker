@@ -278,7 +278,7 @@ NETWORK=mainnet ./scripts/deploy.sh
 | `SOROBAN_NETWORK_PASSPHRASE` | auto | Stellar network passphrase (auto-selected per network) |
 | `DEPLOYER_SECRET` | — | **Required for mainnet.** Secret key (`S...`) of the funded deployer account. |
 
-For production infrastructure, including a self-hosted Soroban RPC stack with Stellar Core, Horizon, tuning, and monitoring guidance, see [docs/soroban-rpc-node.md](docs/soroban-rpc-node.md).
+For production infrastructure, including a self-hosted Soroban RPC stack with Stellar Core, Horizon, tuning, and monitoring guidance, see [docs/soroban-rpc-node.md](docs/soroban-rpc-node.md). For RPC provider incident response and failover procedures, see [docs/soroban-rpc-outage-playbook.md](docs/soroban-rpc-outage-playbook.md).
 
 ### Mainnet contract addresses
 

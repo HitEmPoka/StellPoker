@@ -251,6 +251,7 @@ You want alerts on ingestion health before players see stale contract state.
 - Keep coordinator and any backend workers on the same region as your RPC tier.
 - If you ingest contract events for analytics or support tooling, isolate that polling from gameplay-critical traffic.
 - Treat RPC latency regressions as gameplay regressions because they directly affect wallet prompts and move submission time.
+- Follow the [Soroban RPC Provider Outage Playbook](soroban-rpc-outage-playbook.md) during degraded, partial, or total RPC outages.
 
 ## Sources
 

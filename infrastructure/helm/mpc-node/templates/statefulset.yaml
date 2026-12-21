@@ -91,7 +91,11 @@ spec:
             - name: crs
               mountPath: {{ .Values.volumes.crs.mountPath }}
               readOnly: true
+            - name: tmp
+              mountPath: /tmp
       volumes:
+        - name: tmp
+          emptyDir: {}
         - name: party-configs
           {{- if .Values.partyConfigs.useSecret }}
           secret:

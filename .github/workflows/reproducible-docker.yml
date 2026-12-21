@@ -1,0 +1,52 @@
+name: Reproducible Docker Builds
+
+on:
+  pull_request:
+    paths:
+      - "**/Dockerfile"
+      - "docker-compose.yml"
+      - "Cargo.lock"
+      - "app/package-lock.json"
+
+permissions:
+  contents: read
+
+jobs:
+  lockfile-and-pin-check:
+    name: Enforce lockfiles and pinned base images
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check Dockerfiles for unpinned tags or bypassed lockfiles
+        shell: bash
+        run: |
+          set -euo pipefail
+          for df in app/Dockerfile services/coordinator/Dockerfile services/node/Dockerfile; do
+            if grep -qE '^\s*FROM\s+\S+:latest(\s|$)' "$df"; then
+              echo "::error file=$df::Base image must not use :latest; pin a version/digest via PR."
+              exit 1
+            fi
+            if grep -qE '^\s*RUN\s+.*\bnpm\s+install\b' "$df"; then
+              echo "::error file=$df::Use 'npm ci' instead of 'npm install' to enforce package-lock.json."
+              exit 1
+            fi
+            if grep -qE '^\s*RUN\s+.*\bcargo\s+build\b' "$df" && ! grep -q -- '--locked' "$df"; then
+              echo "::error file=$df::Use 'cargo build --locked' to enforce Cargo.lock."
+              exit 1
+            fi
+          done
+
+  reproducibility-check:
+    name: Verify reproducible frontend layers
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build twice with fixed SOURCE_DATE_EPOCH and compare digests
+        shell: bash
+        run: |
+          set -euo pipefail
+          EPOCH="$(git log -1 --format=%ct)"
+          docker buildx build --no-cache --build-arg SOURCE_DATE_EPOCH="$EPOCH" --output type=oci,dest=/tmp/app-1.tar -f app/Dockerfile app
+          docker buildx build --no-cache --build-arg SOURCE_DATE_EPOCH="$EPOCH" --output type=oci,dest=/tmp/app-2.tar -f app/Dockerfile app
+          cmp -s <(tar -xOf /tmp/app-1.tar index.json) <(tar -xOf /tmp/app-2.tar index.json)
