@@ -1,5 +1,7 @@
 use axum::http::{HeaderMap, StatusCode};
 use sha2::{Digest, Sha256};
+use std::collections::HashMap;
+use std::sync::{OnceLock, RwLock};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::AppState;
@@ -156,4 +158,109 @@ fn now_unix_secs_u64() -> Result<u64, StatusCode> {
 fn now_unix_secs_i64() -> Result<i64, StatusCode> {
     let now = now_unix_secs_u64()?;
     i64::try_from(now).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)
+}
+
+const DEFAULT_AGE_VERIFICATION_TTL_SECS: u64 = 30 * 24 * 60 * 60;
+const AGE_VERIFICATION_REQUIRED_ENV: &str = "AGE_VERIFICATION_REQUIRED";
+const AGE_VERIFICATION_TTL_ENV: &str = "AGE_VERIFICATION_TTL_SECS";
+
+#[derive(Clone, Debug)]
+pub(crate) struct AgeVerificationRecord {
+    pub verified_at: u64,
+    pub expires_at: u64,
+    pub provider: String,
+    pub admin_override: bool,
+}
+
+/// Pluggable interface for third-party or attestation-based age verification.
+pub(crate) trait AgeVerificationProvider: Send + Sync {
+    fn provider_name(&self) -> &str;
+    fn verify_attestation(&self, address: &str, attestation: &str) -> Result<bool, StatusCode>;
+}
+
+pub(crate) struct SignedAttestationProvider;
+
+impl AgeVerificationProvider for SignedAttestationProvider {
+    fn provider_name(&self) -> &str {
+        "signed-attestation"
+    }
+
+    fn verify_attestation(&self, address: &str, attestation: &str) -> Result<bool, StatusCode> {
+        Ok(is_valid_stellar_address(address) && !attestation.trim().is_empty())
+    }
+}
+
+fn age_verification_store() -> &'static RwLock<HashMap<String, AgeVerificationRecord>> {
+    static STORE: OnceLock<RwLock<HashMap<String, AgeVerificationRecord>>> = OnceLock::new();
+    STORE.get_or_init(|| RwLock::new(HashMap::new()))
+}
+
+fn default_age_ttl_secs() -> u64 {
+    std::env::var(AGE_VERIFICATION_TTL_ENV)
+        .ok()
+        .and_then(|v| v.parse::<u64>().ok())
+        .filter(|&v| v > 0)
+        .unwrap_or(DEFAULT_AGE_VERIFICATION_TTL_SECS)
+}
+
+fn age_verification_required() -> bool {
+    match std::env::var(AGE_VERIFICATION_REQUIRED_ENV) {
+        Ok(value) => matches!(
+            value.trim().to_ascii_lowercase().as_str(),
+            "1" | "true" | "yes" | "on"
+        ),
+        Err(_) => false,
+    }
+}
+
+/// Record or override age-verification status for a wallet with an expiry (Issue #974).
+pub(crate) fn set_age_verification(
+    address: &str,
+    ttl_secs: Option<u64>,
+    provider: &str,
+    admin_override: bool,
+) -> Result<AgeVerificationRecord, StatusCode> {
+    if !is_valid_stellar_address(address) {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+    let now = now_unix_secs_u64()?;
+    let ttl = ttl_secs.filter(|&v| v > 0).unwrap_or_else(default_age_ttl_secs);
+    let record = AgeVerificationRecord {
+        verified_at: now,
+        expires_at: now.saturating_add(ttl),
+        provider: provider.to_string(),
+        admin_override,
+    };
+    let mut store = age_verification_store()
+        .write()
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    store.insert(address.to_string(), record.clone());
+    Ok(record)
+}
+
+/// Check whether a wallet currently holds a non-expired age verification.
+pub(crate) fn is_age_verified(address: &str) -> Result<bool, StatusCode> {
+    let now = now_unix_secs_u64()?;
+    let store = age_verification_store()
+        .read()
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    Ok(store
+        .get(address)
+        .map(|rec| rec.expires_at > now)
+        .unwrap_or(false))
+}
+
+/// Gate real-money table joins on age verification; play-money tables remain unrestricted.
+pub(crate) fn enforce_age_verification(
+    address: &str,
+    is_play_money: bool,
+) -> Result<(), StatusCode> {
+    if is_play_money || !age_verification_required() {
+        return Ok(());
+    }
+    if is_age_verified(address)? {
+        Ok(())
+    } else {
+        Err(StatusCode::FORBIDDEN)
+    }
 }

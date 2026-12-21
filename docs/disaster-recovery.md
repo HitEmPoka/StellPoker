@@ -2,7 +2,8 @@
 
 > **Severities and paging:** see [`incident-response.md`](incident-response.md)
 > for P0–P3 definitions and who gets paged. This runbook covers the mitigation
-> steps once an incident is declared.
+> steps once an incident is declared. For chain-level stalls or reorgs, see
+> [`ledger-stall-reorg-runbook.md`](ledger-stall-reorg-runbook.md).
 
 ## Incident Recovery Workflow
 The following steps outline the order of operations for system recovery:

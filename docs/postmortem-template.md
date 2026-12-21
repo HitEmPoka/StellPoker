@@ -4,6 +4,7 @@
 **Date:** YYYY-MM-DD
 **Severity:** <!-- P0 / P1 / P2 / P3 — see docs/incident-response.md -->
 **Status:** <!-- Investigating / Resolved -->
+**Runbooks:** <!-- docs/disaster-recovery.md | docs/ledger-stall-reorg-runbook.md | docs/soroban-rpc-outage-playbook.md -->
 
 ---
 
