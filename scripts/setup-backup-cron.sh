@@ -31,6 +31,7 @@ install_cron_jobs() {
     # Backup configuration
     local backup_schedule="0 2 * * *"  # Daily at 2 AM
     local test_schedule="0 3 1 * *"    # Monthly on 1st at 3 AM
+    local nightly_schedule="0 4 * * *" # Nightly scratch restore drill
     local env_vars="PATH=/usr/local/bin:/usr/bin:/bin
 BACKUP_DIR=$PROJECT_ROOT/backups
 DB_NAME=coordinator_db
@@ -45,6 +46,9 @@ $backup_schedule $BACKUP_SCRIPT >> $PROJECT_ROOT/logs/backup.log 2>&1
 
 # Monthly backup restore test (1st of month at 3 AM)
 $test_schedule $TEST_SCRIPT >> $PROJECT_ROOT/logs/backup_test.log 2>&1
+
+# Nightly scratch restore drill (4 AM)
+$nightly_schedule $TEST_SCRIPT >> $PROJECT_ROOT/logs/backup_test.log 2>&1
 "
 
     # Create logs directory

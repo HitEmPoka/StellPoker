@@ -13,6 +13,7 @@ DB_PORT="${DB_PORT:-5432}"
 DB_USER="${DB_USER:-coordinator}"
 TEST_DB_NAME="${DB_NAME}_restore_test_$$"
 LOG_FILE="${PROJECT_ROOT}/backup_restore_test_$(date +%Y%m%d_%H%M%S).log"
+METRIC_FILE="${PROJECT_ROOT}/logs/restore-drill.prom"
 
 # Helper functions
 log() {
@@ -62,6 +63,7 @@ find_latest_backup() {
 test_restore_from_backup() {
     local backup_file=$1
     local backup_name=$(basename "$backup_file")
+    local started_at=$(date +%s)
 
     log "========================================="
     log "Testing Backup Restore"
@@ -180,6 +182,14 @@ test_restore_from_backup() {
 
     # Run basic sanity checks
     log "Running sanity checks..."
+    for table in game_tables mpc_sessions auth_nonces player_stats audit_logs; do
+        local count=$(PGPASSWORD="${DB_PASSWORD:-}" psql -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" \
+            -d "$TEST_DB_NAME" -t -A -c "SELECT count(*) FROM $table;" 2>/dev/null | tr -d ' ' || true)
+        if [ -z "$count" ]; then
+            error "Could not validate table $table"
+        fi
+        success "  - $table row count: $count"
+    done
 
     # Check for views
     local view_count=$(PGPASSWORD="${DB_PASSWORD:-}" psql \
@@ -209,6 +219,10 @@ test_restore_from_backup() {
     log "  - Constraints: $constraint_count"
 
     success "Sanity checks passed"
+    local duration=$(( $(date +%s) - started_at ))
+    mkdir -p "$(dirname "$METRIC_FILE")"
+    printf 'stellpoker_restore_drill_duration_seconds %s\nstellpoker_restore_drill_success 1\n' "$duration" > "$METRIC_FILE"
+    log "Restore drill duration: ${duration}s (metric: $METRIC_FILE)"
 
     # Cleanup
     cleanup_test_db

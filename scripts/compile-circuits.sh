@@ -274,6 +274,13 @@ TOML
     done
     echo "Parameterised circuit compilation complete."
 
+    if [ -n "${ARTIFACT_BUCKET:-}" ]; then
+        for artifact in $(find "${PROJECT_DIR}/circuits" -path '*/target/*.json' -type f | sort); do
+            circuit="$(basename "$(dirname "$(dirname "$artifact")")")"
+            "${SCRIPT_DIR}/artifact-store.sh" upload "$circuit" "$EXPECTED_NOIR_VERSION" "$artifact"
+        done
+    fi
+
     echo "Running circuit unit tests (circuits/lib)..."
     HOME="${PROJECT_DIR}/.tmp_nargo_home" \
         "${nargo_bin}" test --program-dir "${PROJECT_DIR}/circuits/lib" || {

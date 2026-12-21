@@ -163,3 +163,17 @@ For MPC node logs, set `service` to the node identity (`mpc-node-0`, `mpc-node-1
 - Hash or redact wallet addresses when a log is intended for public support bundles.
 - Include `request_id` on every inbound request and propagate it to background tasks where practical.
 - Keep field names stable; add new fields rather than renaming required fields.
+
+## Retention and cold storage
+
+| Log class | Hot retention | Cold retention | Access |
+| --- | --- | --- | --- |
+| Audit | 365 days | 7 years | Security/compliance only |
+| Application | 30 days | 90 days | On-call engineering |
+| Access | 14 days | 90 days | Security/on-call |
+
+Run `scripts/purge-log-retention.sh` nightly. It moves aged objects from
+`logs/hot/<class>/` to `logs/cold/<class>/`, where they remain queryable with
+the object-store inventory before final expiry. Deletes are idempotent:
+already-moved objects are skipped, and each run appends an audit record to
+`logs/audit/purge-<run-id>.json`.
