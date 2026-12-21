@@ -73,8 +73,12 @@ backup_database() {
             ;;
     esac
 
-    local backup_file="$backup_dir/${DB_NAME}_${backup_type}_${timestamp}.sql"
+    local key_version="${BACKUP_KEY_VERSION:-${GPG_KEY_VERSION:-v1}}"
+    local backup_file="$backup_dir/${DB_NAME}_${backup_type}_${timestamp}_k${key_version}.sql"
     local backup_file_encrypted="${backup_file}.gpg"
+    local keyring_dir="${BACKUP_KEYRING_DIR:-${PROJECT_ROOT}/.keys/backup}"
+    local data_key_file="${backup_file}.data.key"
+    local data_key_envelope="${backup_file}.data.key.gpg"
 
     log "Starting $backup_type backup of $DB_NAME..."
 
@@ -96,16 +100,41 @@ backup_database() {
         log "Database dump created: $backup_file"
         log "Dump size: $(du -h "$backup_file" | cut -f1)"
 
-        # Encrypt backup if GPG is configured
-        if command -v gpg &> /dev/null && [ -n "$GPG_RECIPIENT" ]; then
-            log "Encrypting backup with GPG..."
-            if gpg --always-trust -r "$GPG_RECIPIENT" --encrypt "$backup_file"; then
-                log "Backup encrypted: $backup_file_encrypted"
-                rm -f "$backup_file"
-                backup_file="$backup_file_encrypted"
-                log "Encrypted backup size: $(du -h "$backup_file" | cut -f1)"
-            else
-                log "WARNING: GPG encryption failed, keeping unencrypted backup"
+        # Encrypt backup if GPG is configured. Use a per-backup data key and
+        # store only the wrapped key (envelope) next to backup metadata; the
+        # GPG private key material lives in BACKUP_KEYRING_DIR (separate from
+        # backup storage). This enables key rotation by re-wrapping envelopes
+        # without re-encrypting/re-uploading backup payloads.
+        local encrypted=false
+        local encryption_mode="none"
+        if command -v gpg &> /dev/null && [ -n "${GPG_RECIPIENT:-}" ]; then
+            export GNUPGHOME="$keyring_dir"
+            mkdir -p "$GNUPGHOME"
+            chmod 700 "$GNUPGHOME"
+            log "Encrypting backup (key_version=$key_version, recipient=$GPG_RECIPIENT)..."
+            if command -v openssl >/dev/null 2>&1; then
+                openssl rand -base64 48 > "$data_key_file"
+                if openssl enc -aes-256-cbc -pbkdf2 -salt -pass file:"$data_key_file" -in "$backup_file" -out "$backup_file_encrypted"                     && gpg --batch --yes --trust-model always -r "$GPG_RECIPIENT" --encrypt -o "$data_key_envelope" "$data_key_file"; then
+                    rm -f "$backup_file" "$data_key_file"
+                    backup_file="$backup_file_encrypted"
+                    encrypted=true
+                    encryption_mode="envelope-v1"
+                    log "Backup encrypted: $backup_file (envelope: $data_key_envelope)"
+                else
+                    rm -f "$backup_file_encrypted" "$data_key_envelope" "$data_key_file"
+                    log "WARNING: Envelope encryption failed, falling back to direct GPG encryption"
+                fi
+            fi
+            if [ "$encrypted" = false ]; then
+                if gpg --batch --yes --trust-model always -r "$GPG_RECIPIENT" --encrypt -o "$backup_file_encrypted" "$backup_file"; then
+                    log "Backup encrypted: $backup_file_encrypted"
+                    rm -f "$backup_file"
+                    backup_file="$backup_file_encrypted"
+                    encrypted=true
+                    encryption_mode="gpg-direct"
+                else
+                    log "WARNING: GPG encryption failed, keeping unencrypted backup"
+                fi
             fi
         else
             log "GPG encryption disabled or not available"
@@ -126,7 +155,12 @@ backup_database() {
   "backup_size_bytes": "$(stat -f%z "$backup_file" 2>/dev/null || stat -c%s "$backup_file")",
   "pg_version": "$(psql -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" -d "$DB_NAME" -t -c "SELECT version();" 2>/dev/null || echo 'Unknown')",
   "compressed": false,
-  "encrypted": $([ -f "$backup_file_encrypted" ] && echo true || echo false)
+  "encrypted": $encrypted,
+  "encryption_mode": "$encryption_mode",
+  "key_version": "$key_version",
+  "gpg_recipient": "${GPG_RECIPIENT:-}",
+  "keyring_dir": "$keyring_dir",
+  "data_key_envelope": "$( [ -f "$data_key_envelope" ] && basename "$data_key_envelope" || echo "" )"
 }
 EOF
         log "Created metadata file: ${backup_file}.metadata"

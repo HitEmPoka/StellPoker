@@ -2,6 +2,7 @@
 name = "stellpoker-test-vectors"
 version = "0.1.0"
 edition = "2021"
+rust-version.workspace = true
 description = "Single source of truth for the test vectors shared by the Noir circuits and the Rust services: Poseidon2 hashes, commitments, Merkle roots and proofs, and batch packing digests."
 license = "MIT"
 publish = false

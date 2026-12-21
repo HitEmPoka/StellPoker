@@ -7,6 +7,30 @@ on:
     branches: [main]
 
 jobs:
+  msrv:
+    name: MSRV (Rust 1.93.0)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust (MSRV)
+        uses: dtolnay/rust-toolchain@1.93.0
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Cache cargo registry and target
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-msrv-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: ${{ runner.os }}-cargo-msrv-
+
+      - name: Verify workspace builds on MSRV
+        run: cargo check -p coordinator -p mpc-node -p stellar-zk-cards
+
   contracts-check:
     name: Soroban contracts check & clippy
     runs-on: ubuntu-latest

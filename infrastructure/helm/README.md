@@ -125,13 +125,43 @@ helm install frontend ./infrastructure/helm/frontend \
 | frontend | 50m | 200m | 64Mi | 128Mi |
 | soroban-rpc-proxy | 100m | 500m | 256Mi | 512Mi |
 
+## Pod disruption budgets and graceful drain
+
+Both `coordinator` and `mpc-node` charts ship a `PodDisruptionBudget` (enabled by default)
+and a `preStop` + `terminationGracePeriodSeconds` drain hook.
+
+- **coordinator**: `minAvailable: 1` keeps an API replica serving during voluntary
+  disruptions (node drain, cluster upgrade). `preStop` sleeps 10s so kube-proxy/endpoints
+  propagate before SIGTERM; `terminationGracePeriodSeconds: 60` allows in-flight requests to finish.
+- **mpc-node**: `minAvailable: 2` preserves a majority for the fixed 3-party REP3 committee,
+  so MPC sessions never drop below threshold during drains. `terminationGracePeriodSeconds: 660`
+  exceeds `SESSION_MAX_WALL_SECONDS` to avoid killing active proofs.
+
+Test an involuntary disruption in staging (after installing charts):
+
+```bash
+# Verify PDBs
+kubectl get pdb -n stellpoker-staging
+
+# Drain a node hosting a coordinator pod; confirm another coordinator stays Ready
+kubectl drain <node> --ignore-daemonsets --delete-emptydir-data --timeout=120s
+kubectl get pods -n stellpoker-staging -l app.kubernetes.io/name=coordinator -w
+
+# Evict one MPC node; confirm >=2 remain Ready (PDB blocks a second eviction)
+kubectl drain <node> --ignore-daemonsets --delete-emptydir-data --timeout=120s
+kubectl get pods -n stellpoker-staging -l app.kubernetes.io/name=mpc-node -w
+```
+
 ## Network policies
 
 All charts deploy `NetworkPolicy` resources (enabled by default). Traffic is restricted to:
 
-- **coordinator** — accepts ingress from frontend pods and ingress controllers on `:8080`; egress to mpc-node pods on `:8101` and soroban-rpc-proxy on `:8000`
-- **mpc-node** — accepts ingress from coordinator on `:8101` and from peer mpc-node pods on `:10000`; egress only to peer mpc-node pods on `:10000`
-- **frontend** — accepts ingress on `:3000`; egress to coordinator on `:8080` and external HTTPS on `:443`
-- **soroban-rpc-proxy** — accepts ingress from coordinator only on `:8000`; egress on Stellar peer ports and `:443`
+- **coordinator** — accepts ingress from frontend pods and ingress controllers on `:8080`; egress to mpc-node pods on `:8101` and soroban-rpc-proxy on `:8000`; DNS (53/UDP,TCP)
+- **mpc-node** — accepts ingress from coordinator on `:8101` and from peer mpc-node pods on `:10000`; egress only to peer mpc-node pods on `:10000`; DNS (53/UDP,TCP)
+- **frontend** — accepts ingress on `:3000`; egress to coordinator on `:8080` and external HTTPS on `:443`; DNS (53/UDP,TCP)
+- **soroban-rpc-proxy** — accepts ingress from coordinator only on `:8000`; egress on Stellar peer ports and `:443`; DNS (53/UDP,TCP)
 
-Disable network policies per chart with `--set networkPolicy.enabled=false`.
+Staging also applies namespace-wide default-deny ingress+egress (`infrastructure/k8s/staging/default-deny-networkpolicy.yaml`),
+so unlisted pod-to-pod traffic is blocked unless an explicit allow policy exists.
+
+Disable network policies per chart with `--set networkPolicy.enabled=false` (not recommended outside local dev).

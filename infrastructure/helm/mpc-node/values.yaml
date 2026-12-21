@@ -111,6 +111,16 @@ networkPolicy:
 
 nodeSelector: {}
 tolerations: []
+
+# Drain settings: allow active proof sessions to finish before pod exits.
+# Must be >= SESSION_MAX_WALL_SECONDS + preStop sleep.
+terminationGracePeriodSeconds: 660
+preStopSleepSeconds: 10
+podDisruptionBudget:
+  enabled: true
+  # Keep a majority of nodes available so 2-of-3 MPC sessions can continue.
+  minAvailable: 2
+
 affinity:
   # Spread MPC nodes across availability zones for fault tolerance.
   podAntiAffinity:
