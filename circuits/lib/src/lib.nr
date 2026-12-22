@@ -14,3 +14,5 @@ pub mod shuffle;
 pub mod test_vectors;
 pub mod vrf;
 pub mod wallet_auth;
+
+mod hand_ranking_vectors;

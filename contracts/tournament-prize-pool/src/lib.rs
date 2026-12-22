@@ -1,10 +1,15 @@
 #![no_std]
 #![allow(deprecated)]
+//! Tournament Prize Pool Soroban contract.
+//!
+//! Exposes the on-chain tournament prize pool API used by StellPoker.
+
 
 use soroban_sdk::{
     contract, contracterror, contractimpl, contracttype, token, Address, BytesN, Env, Symbol, Vec,
 };
 
+/// Bps divisor constant.
 pub const BPS_DIVISOR: i128 = 10_000;
 
 /// Maximum configurable dispute window in ledgers (~5 s each). ~24 h.
@@ -14,6 +19,7 @@ pub const DEFAULT_DISPUTE_WINDOW_LEDGERS: u64 = 120;
 
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
+/// Enum payout mode.
 pub enum PayoutMode {
     /// Winner takes 100% of prize pool
     WinnerTakeAll,
@@ -27,6 +33,7 @@ pub enum PayoutMode {
 
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
+/// Struct tournament config.
 pub struct TournamentConfig {
     pub buy_in: i128,
     pub rake_fee: i128,
@@ -45,15 +52,21 @@ pub struct TournamentConfig {
 
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
+/// Enum tournament status.
 pub enum TournamentStatus {
+    /// Registration.
     Registration,
+    /// Running.
     Running,
+    /// Completed.
     Completed,
+    /// Cancelled.
     Cancelled,
 }
 
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
+/// Struct tournament state.
 pub struct TournamentState {
     pub id: u32,
     pub admin: Address,
@@ -77,6 +90,7 @@ pub struct TournamentState {
 
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
+/// Struct elimination record.
 pub struct EliminationRecord {
     pub player: Address,
     pub eliminated_by: Address,
@@ -85,32 +99,54 @@ pub struct EliminationRecord {
 
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
+/// Enum data key.
 pub enum DataKey {
+    /// Admin.
     Admin,
+    /// Next tournament id.
     NextTournamentId,
+    /// Tournament.
     Tournament(u32),
+    /// Player registered.
     PlayerRegistered(u32, Address),
+    /// Eliminations.
     Eliminations(u32),
 }
 
 #[contracterror]
 #[derive(Copy, Clone, Debug, Eq, PartialEq, PartialOrd, Ord)]
 #[repr(u32)]
+/// Enum tournament error.
 pub enum TournamentError {
+    /// Not initialized.
     NotInitialized = 1,
+    /// Already initialized.
     AlreadyInitialized = 2,
+    /// Unauthorized.
     Unauthorized = 3,
+    /// Tournament not found.
     TournamentNotFound = 4,
+    /// Invalid status.
     InvalidStatus = 5,
+    /// Tournament full.
     TournamentFull = 6,
+    /// Already registered.
     AlreadyRegistered = 7,
+    /// Not registered.
     NotRegistered = 8,
+    /// Registration closed.
     RegistrationClosed = 9,
+    /// Not enough players.
     NotEnoughPlayers = 10,
+    /// Invalid config.
     InvalidConfig = 11,
+    /// Payout mismatch.
     PayoutMismatch = 12,
+    /// Payouts already distributed.
     PayoutsAlreadyDistributed = 13,
+    /// Invalid rankings.
     InvalidRankings = 14,
+    /// Invalid stack counts.
     InvalidStackCounts = 15,
     /// Payout attempted before a standings commitment has been recorded (#920).
     StandingsNotCommitted = 16,
@@ -123,6 +159,7 @@ pub enum TournamentError {
 }
 
 #[contract]
+/// Struct tournament prize pool contract.
 pub struct TournamentPrizePoolContract;
 
 #[contractimpl]

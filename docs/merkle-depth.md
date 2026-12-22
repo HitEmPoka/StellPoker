@@ -26,20 +26,20 @@ come from `nargo info`; UltraHonk gates from `bb gates`.
 | 9 | 512 | 137 | 4,242 | 513 | 37,359 | multi-deck shoe (`deal_valid_shoe`, `deal_valid_shoe_8d`) |
 | 10 | 1,024 | 152 | 4,401 | 1,025 | 74,735 |  |
 | 11 | 2,048 | 167 | 4,561 | 2,049 | 149,487 |  |
-| 12 | 4,096 | 182 | 4,720 | 4,097 | 298,991 | rank table (`rank_table.nr`) |
-| 13 | 8,192 | 197 | 4,880 | n/a | n/a |  |
+| 12 | 4,096 | 182 | 4,720 | 4,097 | 298,991 |  |
+| 13 | 8,192 | 197 | 4,880 | n/a | n/a | rank table (`rank_table.nr`) |
 | 14 | 16,384 | 212 | 5,039 | n/a | n/a |  |
 | 15 | 32,768 | 227 | 5,199 | n/a | n/a |  |
 | 16 | 65,536 | 242 | 5,358 | n/a | n/a |  |
 
 Root rows stop where a single root computation stops being something a
 circuit should do inline; above that depth callers verify inclusion proofs
-against a root computed off-chain (as the rank table does at depth 12).
+against a root computed off-chain (as the rank table does at depth 13).
 
 ## Maximum depth and the failure mode
 
 `MAX_TREE_DEPTH` is 16. Every depth the protocol uses is well below it
-(6, 9 and 12); the cap exists so a mistyped generic argument fails to compile
+(6, 9 and 13); the cap exists so a mistyped generic argument fails to compile
 instead of producing a circuit with millions of gates. Passing a larger
 depth to `verify_merkle_proof_generic`, `compute_merkle_root_generic` or
 `compute_merkle_proof_generic` stops at compile time with:

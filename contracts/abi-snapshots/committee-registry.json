@@ -1,0 +1,1509 @@
+{
+  "schema": "stellpoker.contract-abi/v1",
+  "contract": "committee-registry",
+  "contract_struct": "CommitteeRegistryContract",
+  "functions": [
+    {
+      "name": "accept_admin",
+      "inputs": [
+        {
+          "name": "new_admin",
+          "type": "Address"
+        }
+      ],
+      "output": "void"
+    },
+    {
+      "name": "begin_stake_unbonding",
+      "inputs": [
+        {
+          "name": "member",
+          "type": "Address"
+        },
+        {
+          "name": "amount",
+          "type": "i128"
+        }
+      ],
+      "output": "void"
+    },
+    {
+      "name": "cancel_admin_transfer",
+      "inputs": [
+        {
+          "name": "current_admin",
+          "type": "Address"
+        }
+      ],
+      "output": "void"
+    },
+    {
+      "name": "claim_rewards",
+      "inputs": [
+        {
+          "name": "delegator",
+          "type": "Address"
+        },
+        {
+          "name": "node",
+          "type": "Address"
+        }
+      ],
+      "output": "i128"
+    },
+    {
+      "name": "complete_stake_unbonding",
+      "inputs": [
+        {
+          "name": "member",
+          "type": "Address"
+        }
+      ],
+      "output": "i128"
+    },
+    {
+      "name": "create_epoch",
+      "inputs": [
+        {
+          "name": "admin",
+          "type": "Address"
+        },
+        {
+          "name": "members",
+          "type": "Vec<Address>"
+        },
+        {
+          "name": "threshold",
+          "type": "u32"
+        }
+      ],
+      "output": "u32"
+    },
+    {
+      "name": "delegate",
+      "inputs": [
+        {
+          "name": "delegator",
+          "type": "Address"
+        },
+        {
+          "name": "node",
+          "type": "Address"
+        },
+        {
+          "name": "amount",
+          "type": "i128"
+        }
+      ],
+      "output": "void"
+    },
+    {
+      "name": "deposit_rake",
+      "inputs": [
+        {
+          "name": "from",
+          "type": "Address"
+        },
+        {
+          "name": "amount",
+          "type": "i128"
+        }
+      ],
+      "output": "void"
+    },
+    {
+      "name": "deregister_member",
+      "inputs": [
+        {
+          "name": "member",
+          "type": "Address"
+        }
+      ],
+      "output": "i128"
+    },
+    {
+      "name": "deregister_node_on_failure",
+      "inputs": [
+        {
+          "name": "admin",
+          "type": "Address"
+        },
+        {
+          "name": "node",
+          "type": "Address"
+        }
+      ],
+      "output": "void"
+    },
+    {
+      "name": "distribute_fees",
+      "inputs": [],
+      "output": "i128"
+    },
+    {
+      "name": "distribute_node_fees",
+      "inputs": [
+        {
+          "name": "payer",
+          "type": "Address"
+        },
+        {
+          "name": "node",
+          "type": "Address"
+        },
+        {
+          "name": "amount",
+          "type": "i128"
+        }
+      ],
+      "output": "void"
+    },
+    {
+      "name": "effective_stake",
+      "inputs": [
+        {
+          "name": "member",
+          "type": "Address"
+        }
+      ],
+      "output": "i128"
+    },
+    {
+      "name": "get_active_members",
+      "inputs": [],
+      "output": "Vec<CommitteeMember>"
+    },
+    {
+      "name": "get_admin",
+      "inputs": [],
+      "output": "Address"
+    },
+    {
+      "name": "get_commitment_hash",
+      "inputs": [
+        {
+          "name": "member",
+          "type": "Address"
+        }
+      ],
+      "output": "Option<BytesN<32>>"
+    },
+    {
+      "name": "get_current_epoch",
+      "inputs": [],
+      "output": "Option<CommitteeEpoch>"
+    },
+    {
+      "name": "get_delegation",
+      "inputs": [
+        {
+          "name": "delegator",
+          "type": "Address"
+        },
+        {
+          "name": "node",
+          "type": "Address"
+        }
+      ],
+      "output": "Option<DelegationRecord>"
+    },
+    {
+      "name": "get_fee_pool",
+      "inputs": [],
+      "output": "FeePoolState"
+    },
+    {
+      "name": "get_game_liveness",
+      "inputs": [
+        {
+          "name": "game_id",
+          "type": "u32"
+        }
+      ],
+      "output": "GameLiveness"
+    },
+    {
+      "name": "get_member",
+      "inputs": [
+        {
+          "name": "member",
+          "type": "Address"
+        }
+      ],
+      "output": "CommitteeMember"
+    },
+    {
+      "name": "get_pending_admin",
+      "inputs": [],
+      "output": "Option<Address>"
+    },
+    {
+      "name": "get_pending_reward",
+      "inputs": [
+        {
+          "name": "member",
+          "type": "Address"
+        }
+      ],
+      "output": "i128"
+    },
+    {
+      "name": "get_pending_undelegation",
+      "inputs": [
+        {
+          "name": "delegator",
+          "type": "Address"
+        },
+        {
+          "name": "node",
+          "type": "Address"
+        }
+      ],
+      "output": "Option<UndelegationRequest>"
+    },
+    {
+      "name": "get_stake_unbonding",
+      "inputs": [
+        {
+          "name": "member",
+          "type": "Address"
+        }
+      ],
+      "output": "Option<StakeUnbondingRequest>"
+    },
+    {
+      "name": "get_timeout_config",
+      "inputs": [],
+      "output": "TimeoutConfig"
+    },
+    {
+      "name": "initialize",
+      "inputs": [
+        {
+          "name": "admin",
+          "type": "Address"
+        },
+        {
+          "name": "stake_token",
+          "type": "Address"
+        },
+        {
+          "name": "min_stake",
+          "type": "i128"
+        },
+        {
+          "name": "delegation_cooldown_ledgers",
+          "type": "u32"
+        }
+      ],
+      "output": "void"
+    },
+    {
+      "name": "is_paused",
+      "inputs": [],
+      "output": "bool"
+    },
+    {
+      "name": "pause",
+      "inputs": [
+        {
+          "name": "admin",
+          "type": "Address"
+        }
+      ],
+      "output": "void"
+    },
+    {
+      "name": "pending_rewards",
+      "inputs": [
+        {
+          "name": "delegator",
+          "type": "Address"
+        },
+        {
+          "name": "node",
+          "type": "Address"
+        }
+      ],
+      "output": "i128"
+    },
+    {
+      "name": "propose_admin",
+      "inputs": [
+        {
+          "name": "current_admin",
+          "type": "Address"
+        },
+        {
+          "name": "new_admin",
+          "type": "Address"
+        }
+      ],
+      "output": "void"
+    },
+    {
+      "name": "register_member",
+      "inputs": [
+        {
+          "name": "member",
+          "type": "Address"
+        },
+        {
+          "name": "stake",
+          "type": "i128"
+        },
+        {
+          "name": "endpoint",
+          "type": "soroban_sdk::String"
+        },
+        {
+          "name": "region",
+          "type": "soroban_sdk::String"
+        },
+        {
+          "name": "fee_rate_bps",
+          "type": "u32"
+        }
+      ],
+      "output": "void"
+    },
+    {
+      "name": "report_slash",
+      "inputs": [
+        {
+          "name": "reporter",
+          "type": "Address"
+        },
+        {
+          "name": "member",
+          "type": "Address"
+        },
+        {
+          "name": "reason",
+          "type": "Symbol"
+        }
+      ],
+      "output": "void"
+    },
+    {
+      "name": "report_timeout",
+      "inputs": [
+        {
+          "name": "game_id",
+          "type": "u32"
+        },
+        {
+          "name": "node_id",
+          "type": "Address"
+        }
+      ],
+      "output": "i128"
+    },
+    {
+      "name": "set_commitment_hash",
+      "inputs": [
+        {
+          "name": "member",
+          "type": "Address"
+        },
+        {
+          "name": "hash",
+          "type": "BytesN<32>"
+        }
+      ],
+      "output": "void"
+    },
+    {
+      "name": "set_delegation_cooldown",
+      "inputs": [
+        {
+          "name": "admin",
+          "type": "Address"
+        },
+        {
+          "name": "cooldown_ledgers",
+          "type": "u32"
+        }
+      ],
+      "output": "void"
+    },
+    {
+      "name": "set_min_withdrawal",
+      "inputs": [
+        {
+          "name": "admin",
+          "type": "Address"
+        },
+        {
+          "name": "min_withdrawal",
+          "type": "i128"
+        }
+      ],
+      "output": "void"
+    },
+    {
+      "name": "set_operator",
+      "inputs": [
+        {
+          "name": "member",
+          "type": "Address"
+        },
+        {
+          "name": "operator",
+          "type": "soroban_sdk::String"
+        }
+      ],
+      "output": "void"
+    },
+    {
+      "name": "set_timeout_config",
+      "inputs": [
+        {
+          "name": "admin",
+          "type": "Address"
+        },
+        {
+          "name": "deal_ledgers",
+          "type": "u32"
+        },
+        {
+          "name": "reveal_ledgers",
+          "type": "u32"
+        },
+        {
+          "name": "showdown_ledgers",
+          "type": "u32"
+        }
+      ],
+      "output": "void"
+    },
+    {
+      "name": "top_up_stake",
+      "inputs": [
+        {
+          "name": "member",
+          "type": "Address"
+        },
+        {
+          "name": "amount",
+          "type": "i128"
+        }
+      ],
+      "output": "void"
+    },
+    {
+      "name": "track_game_phase",
+      "inputs": [
+        {
+          "name": "admin",
+          "type": "Address"
+        },
+        {
+          "name": "game_id",
+          "type": "u32"
+        },
+        {
+          "name": "phase",
+          "type": "GamePhase"
+        },
+        {
+          "name": "affected_players",
+          "type": "Vec<Address>"
+        }
+      ],
+      "output": "void"
+    },
+    {
+      "name": "undelegate",
+      "inputs": [
+        {
+          "name": "delegator",
+          "type": "Address"
+        },
+        {
+          "name": "node",
+          "type": "Address"
+        },
+        {
+          "name": "amount",
+          "type": "i128"
+        }
+      ],
+      "output": "void"
+    },
+    {
+      "name": "unpause",
+      "inputs": [
+        {
+          "name": "admin",
+          "type": "Address"
+        }
+      ],
+      "output": "void"
+    },
+    {
+      "name": "withdraw_rewards",
+      "inputs": [
+        {
+          "name": "member",
+          "type": "Address"
+        }
+      ],
+      "output": "i128"
+    },
+    {
+      "name": "withdraw_undelegation",
+      "inputs": [
+        {
+          "name": "delegator",
+          "type": "Address"
+        },
+        {
+          "name": "node",
+          "type": "Address"
+        }
+      ],
+      "output": "i128"
+    }
+  ],
+  "types": {
+    "CommitteeEpoch": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "epoch_id",
+          "type": "u32"
+        },
+        {
+          "name": "members",
+          "type": "Vec<Address>"
+        },
+        {
+          "name": "threshold",
+          "type": "u32"
+        },
+        {
+          "name": "end_ledger",
+          "type": "u32"
+        }
+      ]
+    },
+    "CommitteeMember": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "address",
+          "type": "Address"
+        },
+        {
+          "name": "stake",
+          "type": "i128"
+        },
+        {
+          "name": "endpoint",
+          "type": "soroban_sdk::String"
+        },
+        {
+          "name": "active",
+          "type": "bool"
+        },
+        {
+          "name": "slash_count",
+          "type": "u32"
+        },
+        {
+          "name": "scaled by REWARD_SCALE.\n    /// Increases monotonically whenever fees are distributed to this node.\n    pub rewards_per_stake",
+          "type": "i128"
+        }
+      ]
+    },
+    "DelegationRecord": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "amount",
+          "type": "i128"
+        }
+      ]
+    },
+    "FeePoolState": {
+      "kind": "struct",
+      "fields": []
+    },
+    "GameLiveness": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "game_id",
+          "type": "u32"
+        },
+        {
+          "name": "phase",
+          "type": "GamePhase"
+        },
+        {
+          "name": "last_progress_ledger",
+          "type": "u32"
+        },
+        {
+          "name": "affected_players",
+          "type": "Vec<Address>"
+        },
+        {
+          "name": "resolved",
+          "type": "bool"
+        }
+      ]
+    },
+    "GamePhase": {
+      "kind": "enum",
+      "variants": [
+        {
+          "name": "Deal"
+        },
+        {
+          "name": "Reveal"
+        },
+        {
+          "name": "Showdown"
+        }
+      ]
+    },
+    "RegistryKey": {
+      "kind": "enum",
+      "variants": [
+        {
+          "name": "Admin"
+        },
+        {
+          "name": "StakeToken"
+        },
+        {
+          "name": "MinStake"
+        },
+        {
+          "name": "Member",
+          "fields": [
+            "Address"
+          ]
+        },
+        {
+          "name": "CurrentEpoch"
+        },
+        {
+          "name": "Epoch",
+          "fields": [
+            "u32"
+          ]
+        },
+        {
+          "name": "SlashEvent",
+          "fields": [
+            "u32"
+          ]
+        },
+        {
+          "name": "TimeoutConfig"
+        },
+        {
+          "name": "Game",
+          "fields": [
+            "u32"
+          ]
+        },
+        {
+          "name": "Paused"
+        },
+        {
+          "name": "AllMembers"
+        },
+        {
+          "name": "FeePool"
+        },
+        {
+          "name": "awaiting"
+        },
+        {
+          "name": "so"
+        },
+        {
+          "name": "TotalDistributed"
+        },
+        {
+          "name": "MinWithdrawal"
+        },
+        {
+          "name": "Delegation",
+          "fields": [
+            "Address",
+            "Address"
+          ]
+        },
+        {
+          "name": "NodeDelegators",
+          "fields": [
+            "Address"
+          ]
+        },
+        {
+          "name": "PendingUndelegation",
+          "fields": [
+            "Address",
+            "Address"
+          ]
+        },
+        {
+          "name": "DelegationCooldown"
+        },
+        {
+          "name": "StakeUnbonding",
+          "fields": [
+            "Address"
+          ]
+        },
+        {
+          "name": "CommitmentHash",
+          "fields": [
+            "Address"
+          ]
+        }
+      ]
+    },
+    "StakeUnbondingRequest": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "amount",
+          "type": "i128"
+        },
+        {
+          "name": "unlock_ledger",
+          "type": "u32"
+        }
+      ]
+    },
+    "TimeoutConfig": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "deal_ledgers",
+          "type": "u32"
+        },
+        {
+          "name": "reveal_ledgers",
+          "type": "u32"
+        },
+        {
+          "name": "showdown_ledgers",
+          "type": "u32"
+        }
+      ]
+    },
+    "UndelegationRequest": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "amount",
+          "type": "i128"
+        },
+        {
+          "name": "unlock_ledger",
+          "type": "u32"
+        }
+      ]
+    }
+  },
+  "errors": {},
+  "events": [
+    {
+      "name": "admin_proposal_cancelled",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "admin_proposal_cancelled",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "current_admin",
+            "type": "unknown"
+          },
+          {
+            "expression": "pending_admin",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "admin_proposed",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "admin_proposed",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "current_admin",
+            "type": "unknown"
+          },
+          {
+            "expression": "new_admin.clone()",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "admin_transferred",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "admin_transferred",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "old_admin",
+            "type": "unknown"
+          },
+          {
+            "expression": "new_admin",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "commitment_set",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "commitment_set",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "member",
+          "type": "unknown"
+        }
+      ],
+      "payload": {
+        "format": "single",
+        "fields": [
+          {
+            "expression": "hash",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "delegated",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "delegated",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "delegator",
+            "type": "unknown"
+          },
+          {
+            "expression": "node",
+            "type": "unknown"
+          },
+          {
+            "expression": "amount",
+            "type": "i128"
+          }
+        ]
+      }
+    },
+    {
+      "name": "delegation_cooldown_updated",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "delegation_cooldown_updated",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "single",
+        "fields": [
+          {
+            "expression": "cooldown_ledgers",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "epoch_created",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "epoch_created",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "epoch_id",
+          "type": "unknown"
+        }
+      ],
+      "payload": {
+        "format": "single",
+        "fields": [
+          {
+            "expression": "members",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "fees_distributed",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "fees_distributed",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "distributed",
+            "type": "unknown"
+          },
+          {
+            "expression": "members.len()",
+            "type": "unknown"
+          },
+          {
+            "expression": "pool - distributed",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "fees_distributed_to_node",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "fees_distributed_to_node",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "node",
+            "type": "unknown"
+          },
+          {
+            "expression": "amount",
+            "type": "i128"
+          }
+        ]
+      }
+    },
+    {
+      "name": "game_phase_tracked",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "game_phase_tracked",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "game_id",
+          "type": "unknown"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "phase",
+            "type": "unknown"
+          },
+          {
+            "expression": "affected_players",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "member_deregistered",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "member_deregistered",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "single",
+        "fields": [
+          {
+            "expression": "member",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "member_registered",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "member_registered",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "single",
+        "fields": [
+          {
+            "expression": "member",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "min_withdrawal_updated",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "min_withdrawal_updated",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "single",
+        "fields": [
+          {
+            "expression": "min_withdrawal",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "node_deregistered",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "node_deregistered",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "node.clone()",
+          "type": "unknown"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "Symbol::new(&env, \"failure_threshold\")",
+            "type": "symbol"
+          },
+          {
+            "expression": "m.slash_count",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "rake_deposited",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "rake_deposited",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "from",
+            "type": "Address"
+          },
+          {
+            "expression": "amount",
+            "type": "i128"
+          },
+          {
+            "expression": "pool",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "registry_paused",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "registry_paused",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "single",
+        "fields": [
+          {
+            "expression": "admin",
+            "type": "Address"
+          }
+        ]
+      }
+    },
+    {
+      "name": "registry_unpaused",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "registry_unpaused",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "single",
+        "fields": [
+          {
+            "expression": "admin",
+            "type": "Address"
+          }
+        ]
+      }
+    },
+    {
+      "name": "rewards_claimed",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "rewards_claimed",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "delegator",
+            "type": "unknown"
+          },
+          {
+            "expression": "node",
+            "type": "unknown"
+          },
+          {
+            "expression": "total",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "rewards_withdrawn",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "rewards_withdrawn",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "member",
+            "type": "unknown"
+          },
+          {
+            "expression": "amount",
+            "type": "i128"
+          }
+        ]
+      }
+    },
+    {
+      "name": "slash_reported",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "slash_reported",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "m.slash_count",
+          "type": "unknown"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "member.clone()",
+            "type": "unknown"
+          },
+          {
+            "expression": "reason",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "stake_topped_up",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "stake_topped_up",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "member",
+            "type": "unknown"
+          },
+          {
+            "expression": "amount",
+            "type": "i128"
+          },
+          {
+            "expression": "m.stake",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "stake_unbonding_completed",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "stake_unbonding_completed",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "member",
+            "type": "unknown"
+          },
+          {
+            "expression": "req.amount",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "stake_unbonding_started",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "stake_unbonding_started",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "member",
+            "type": "unknown"
+          },
+          {
+            "expression": "amount",
+            "type": "i128"
+          },
+          {
+            "expression": "unlock_ledger",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "timeout_config_updated",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "timeout_config_updated",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "deal_ledgers",
+            "type": "unknown"
+          },
+          {
+            "expression": "reveal_ledgers",
+            "type": "unknown"
+          },
+          {
+            "expression": "showdown_ledgers",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "timeout_reported",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "timeout_reported",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "game_id",
+          "type": "unknown"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "node_id",
+            "type": "unknown"
+          },
+          {
+            "expression": "game.phase",
+            "type": "unknown"
+          },
+          {
+            "expression": "slashed",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "undelegated",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "undelegated",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "delegator",
+            "type": "unknown"
+          },
+          {
+            "expression": "node",
+            "type": "unknown"
+          },
+          {
+            "expression": "amount",
+            "type": "i128"
+          },
+          {
+            "expression": "unlock_ledger",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "undelegation_withdrawn",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "undelegation_withdrawn",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "delegator",
+            "type": "unknown"
+          },
+          {
+            "expression": "node",
+            "type": "unknown"
+          },
+          {
+            "expression": "req.amount",
+            "type": "unknown"
+          }
+        ]
+      }
+    }
+  ]
+}

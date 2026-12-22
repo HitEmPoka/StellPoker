@@ -145,26 +145,40 @@ def score_five(cards: list[int]) -> int:
         | ranks[4]
     )
 
+    # Kickers for the categories whose tie-break includes them (Issue #989).
+    quad_kicker = ranks[4] if (eq0 and eq1 and eq2) else ranks[0]
+    trip_kickers = ([r for r in ranks if r != three_rank] + [0, 0])[:2]
+    pair_kickers = ([r for r in ranks if r != one_pair_rank] + [0, 0, 0])[:3]
+    two_pair_kicker = next(
+        (r for r in ranks if r != pair_rank_hi and r != pair_rank_lo), 0
+    )
+
     if is_flush and is_straight and ranks[0] == 12:
         return (9 << 20) | tb
     if is_flush and (is_straight or is_wheel):
-        high = 3 << 16 if is_wheel else tb
+        high = 3 << 16 if is_wheel else ranks[0] << 16
         return (8 << 20) | high
     if has_four:
-        return (7 << 20) | (four_rank << 16)
+        return (7 << 20) | (four_rank << 4) | quad_kicker
     if is_full_house:
-        return (6 << 20) | (three_rank << 8) | full_house_pair_rank
+        return (6 << 20) | (three_rank << 4) | full_house_pair_rank
     if is_flush:
         return (5 << 20) | tb
     if is_straight or is_wheel:
         high = 3 << 16 if is_wheel else ranks[0] << 16
         return (4 << 20) | high
     if has_three:
-        return (3 << 20) | (three_rank << 16)
+        return (3 << 20) | (three_rank << 8) | (trip_kickers[0] << 4) | trip_kickers[1]
     if has_two_pairs:
-        return (2 << 20) | (pair_rank_hi << 12) | (pair_rank_lo << 8)
+        return (2 << 20) | (pair_rank_hi << 8) | (pair_rank_lo << 4) | two_pair_kicker
     if has_pair:
-        return (1 << 20) | (one_pair_rank << 16)
+        return (
+            (1 << 20)
+            | (one_pair_rank << 12)
+            | (pair_kickers[0] << 8)
+            | (pair_kickers[1] << 4)
+            | pair_kickers[2]
+        )
     return tb
 
 

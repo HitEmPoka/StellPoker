@@ -1,0 +1,225 @@
+{
+  "schema": "stellpoker.contract-abi/v1",
+  "contract": "protocol-treasury",
+  "contract_struct": "ProtocolTreasury",
+  "functions": [
+    {
+      "name": "compute_fee",
+      "inputs": [
+        {
+          "name": "gross",
+          "type": "i128"
+        }
+      ],
+      "output": "i128"
+    },
+    {
+      "name": "deposit",
+      "inputs": [
+        {
+          "name": "from",
+          "type": "Address"
+        },
+        {
+          "name": "amount",
+          "type": "i128"
+        }
+      ],
+      "output": "Result<(), TreasuryError>"
+    },
+    {
+      "name": "get_balance",
+      "inputs": [],
+      "output": "i128"
+    },
+    {
+      "name": "get_fee_bps",
+      "inputs": [],
+      "output": "u32"
+    },
+    {
+      "name": "get_state",
+      "inputs": [],
+      "output": "(i128, i128, i128)"
+    },
+    {
+      "name": "initialize",
+      "inputs": [
+        {
+          "name": "admin",
+          "type": "Address"
+        },
+        {
+          "name": "token",
+          "type": "Address"
+        }
+      ],
+      "output": "Result<(), TreasuryError>"
+    },
+    {
+      "name": "set_fee_bps",
+      "inputs": [
+        {
+          "name": "admin",
+          "type": "Address"
+        },
+        {
+          "name": "fee_bps",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<(), TreasuryError>"
+    },
+    {
+      "name": "withdraw",
+      "inputs": [
+        {
+          "name": "admin",
+          "type": "Address"
+        },
+        {
+          "name": "to",
+          "type": "Address"
+        },
+        {
+          "name": "amount",
+          "type": "i128"
+        }
+      ],
+      "output": "Result<i128, TreasuryError>"
+    }
+  ],
+  "types": {
+    "DataKey": {
+      "kind": "enum",
+      "variants": [
+        {
+          "name": "Admin"
+        },
+        {
+          "name": "Token"
+        },
+        {
+          "name": "FeeBps"
+        },
+        {
+          "name": "Balance"
+        },
+        {
+          "name": "TotalIn"
+        },
+        {
+          "name": "TotalOut"
+        }
+      ]
+    }
+  },
+  "errors": {
+    "TreasuryError": {
+      "variants": [
+        {
+          "name": "AlreadyInitialized",
+          "value": 1
+        },
+        {
+          "name": "NotInitialized",
+          "value": 2
+        },
+        {
+          "name": "NotAdmin",
+          "value": 3
+        },
+        {
+          "name": "FeeBpsExceedsMax",
+          "value": 4
+        },
+        {
+          "name": "NonPositiveAmount",
+          "value": 5
+        },
+        {
+          "name": "ExceedsTreasuryBalance",
+          "value": 6
+        }
+      ]
+    }
+  },
+  "events": [
+    {
+      "name": "fee_bps_updated",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "fee_bps_updated",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "single",
+        "fields": [
+          {
+            "expression": "fee_bps",
+            "type": "i128"
+          }
+        ]
+      }
+    },
+    {
+      "name": "fee_deposited",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "fee_deposited",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "from",
+            "type": "Address"
+          },
+          {
+            "expression": "amount",
+            "type": "i128"
+          },
+          {
+            "expression": "balance",
+            "type": "i128"
+          }
+        ]
+      }
+    },
+    {
+      "name": "fee_withdrawn",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "fee_withdrawn",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "to",
+            "type": "Address"
+          },
+          {
+            "expression": "amount",
+            "type": "i128"
+          },
+          {
+            "expression": "balance - amount",
+            "type": "unknown"
+          }
+        ]
+      }
+    }
+  ]
+}

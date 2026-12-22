@@ -1,0 +1,800 @@
+{
+  "schema": "stellpoker.contract-abi/v1",
+  "contract": "tournament-prize-pool",
+  "contract_struct": "TournamentPrizePoolContract",
+  "functions": [
+    {
+      "name": "calculate_icm",
+      "inputs": [
+        {
+          "name": "chip_stacks",
+          "type": "Vec<i128>"
+        },
+        {
+          "name": "prize_tiers",
+          "type": "Vec<i128>"
+        }
+      ],
+      "output": "Vec<i128>"
+    },
+    {
+      "name": "cancel_tournament",
+      "inputs": [
+        {
+          "name": "caller",
+          "type": "Address"
+        },
+        {
+          "name": "tournament_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<(), TournamentError>"
+    },
+    {
+      "name": "commit_standings",
+      "inputs": [
+        {
+          "name": "caller",
+          "type": "Address"
+        },
+        {
+          "name": "tournament_id",
+          "type": "u32"
+        },
+        {
+          "name": "hand_history_root",
+          "type": "BytesN<32>"
+        }
+      ],
+      "output": "Result<(), TournamentError>"
+    },
+    {
+      "name": "create_tournament",
+      "inputs": [
+        {
+          "name": "admin",
+          "type": "Address"
+        },
+        {
+          "name": "config",
+          "type": "TournamentConfig"
+        }
+      ],
+      "output": "Result<u32, TournamentError>"
+    },
+    {
+      "name": "distribute_custom_payouts",
+      "inputs": [
+        {
+          "name": "caller",
+          "type": "Address"
+        },
+        {
+          "name": "tournament_id",
+          "type": "u32"
+        },
+        {
+          "name": "payouts",
+          "type": "Vec<(Address, i128)>"
+        }
+      ],
+      "output": "Result<(), TournamentError>"
+    },
+    {
+      "name": "distribute_icm_payouts",
+      "inputs": [
+        {
+          "name": "caller",
+          "type": "Address"
+        },
+        {
+          "name": "tournament_id",
+          "type": "u32"
+        },
+        {
+          "name": "final_players",
+          "type": "Vec<Address>"
+        },
+        {
+          "name": "chip_stacks",
+          "type": "Vec<i128>"
+        },
+        {
+          "name": "prize_tiers",
+          "type": "Vec<i128>"
+        }
+      ],
+      "output": "Result<(), TournamentError>"
+    },
+    {
+      "name": "distribute_top_n_payouts",
+      "inputs": [
+        {
+          "name": "caller",
+          "type": "Address"
+        },
+        {
+          "name": "tournament_id",
+          "type": "u32"
+        },
+        {
+          "name": "rankings",
+          "type": "Vec<Address>"
+        }
+      ],
+      "output": "Result<(), TournamentError>"
+    },
+    {
+      "name": "get_registered_players",
+      "inputs": [
+        {
+          "name": "tournament_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<Vec<Address>, TournamentError>"
+    },
+    {
+      "name": "get_tournament",
+      "inputs": [
+        {
+          "name": "tournament_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<TournamentState, TournamentError>"
+    },
+    {
+      "name": "initialize",
+      "inputs": [
+        {
+          "name": "admin",
+          "type": "Address"
+        }
+      ],
+      "output": "Result<(), TournamentError>"
+    },
+    {
+      "name": "is_player_registered",
+      "inputs": [
+        {
+          "name": "tournament_id",
+          "type": "u32"
+        },
+        {
+          "name": "player",
+          "type": "Address"
+        }
+      ],
+      "output": "bool"
+    },
+    {
+      "name": "preview_top_n_payouts",
+      "inputs": [
+        {
+          "name": "buy_in",
+          "type": "i128"
+        },
+        {
+          "name": "entrants",
+          "type": "u32"
+        },
+        {
+          "name": "top_n_bps",
+          "type": "Vec<u32>"
+        }
+      ],
+      "output": "Result<Vec<i128>, TournamentError>"
+    },
+    {
+      "name": "record_elimination",
+      "inputs": [
+        {
+          "name": "caller",
+          "type": "Address"
+        },
+        {
+          "name": "tournament_id",
+          "type": "u32"
+        },
+        {
+          "name": "eliminated_player",
+          "type": "Address"
+        },
+        {
+          "name": "eliminated_by",
+          "type": "Address"
+        },
+        {
+          "name": "place",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<(), TournamentError>"
+    },
+    {
+      "name": "register_player",
+      "inputs": [
+        {
+          "name": "player",
+          "type": "Address"
+        },
+        {
+          "name": "tournament_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<(), TournamentError>"
+    },
+    {
+      "name": "start_tournament",
+      "inputs": [
+        {
+          "name": "caller",
+          "type": "Address"
+        },
+        {
+          "name": "tournament_id",
+          "type": "u32"
+        },
+        {
+          "name": "rake_treasury",
+          "type": "Option<Address>"
+        }
+      ],
+      "output": "Result<(), TournamentError>"
+    },
+    {
+      "name": "unregister_player",
+      "inputs": [
+        {
+          "name": "player",
+          "type": "Address"
+        },
+        {
+          "name": "tournament_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<(), TournamentError>"
+    }
+  ],
+  "types": {
+    "DataKey": {
+      "kind": "enum",
+      "variants": [
+        {
+          "name": "Admin"
+        },
+        {
+          "name": "NextTournamentId"
+        },
+        {
+          "name": "Tournament",
+          "fields": [
+            "u32"
+          ]
+        },
+        {
+          "name": "PlayerRegistered",
+          "fields": [
+            "u32",
+            "Address"
+          ]
+        },
+        {
+          "name": "Eliminations",
+          "fields": [
+            "u32"
+          ]
+        }
+      ]
+    },
+    "EliminationRecord": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "player",
+          "type": "Address"
+        },
+        {
+          "name": "eliminated_by",
+          "type": "Address"
+        },
+        {
+          "name": "place",
+          "type": "u32"
+        }
+      ]
+    },
+    "PayoutMode": {
+      "kind": "enum",
+      "variants": [
+        {
+          "name": "WinnerTakeAll"
+        },
+        {
+          "name": "TopN"
+        },
+        {
+          "name": "ICM"
+        },
+        {
+          "name": "Custom"
+        }
+      ]
+    },
+    "TournamentConfig": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "buy_in",
+          "type": "i128"
+        },
+        {
+          "name": "rake_fee",
+          "type": "i128"
+        },
+        {
+          "name": "bounty_amount",
+          "type": "i128"
+        },
+        {
+          "name": "token",
+          "type": "Address"
+        },
+        {
+          "name": "min_players",
+          "type": "u32"
+        },
+        {
+          "name": "max_players",
+          "type": "u32"
+        },
+        {
+          "name": "payout_mode",
+          "type": "PayoutMode"
+        },
+        {
+          "name": "top_n_bps",
+          "type": "Vec<u32>"
+        }
+      ]
+    },
+    "TournamentState": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "id",
+          "type": "u32"
+        },
+        {
+          "name": "admin",
+          "type": "Address"
+        },
+        {
+          "name": "config",
+          "type": "TournamentConfig"
+        },
+        {
+          "name": "status",
+          "type": "TournamentStatus"
+        },
+        {
+          "name": "registered_players",
+          "type": "Vec<Address>"
+        },
+        {
+          "name": "total_buy_in_collected",
+          "type": "i128"
+        },
+        {
+          "name": "total_rake_collected",
+          "type": "i128"
+        },
+        {
+          "name": "total_bounty_collected",
+          "type": "i128"
+        },
+        {
+          "name": "net_prize_pool",
+          "type": "i128"
+        },
+        {
+          "name": "payouts_distributed",
+          "type": "bool"
+        },
+        {
+          "name": "set when the\n    /// standings commitment is recorded (#920). `0` means not yet set.\n    pub claimable_after",
+          "type": "u64"
+        }
+      ]
+    },
+    "TournamentStatus": {
+      "kind": "enum",
+      "variants": [
+        {
+          "name": "Registration"
+        },
+        {
+          "name": "Running"
+        },
+        {
+          "name": "Completed"
+        },
+        {
+          "name": "Cancelled"
+        }
+      ]
+    }
+  },
+  "errors": {
+    "TournamentError": {
+      "variants": [
+        {
+          "name": "NotInitialized",
+          "value": 1
+        },
+        {
+          "name": "AlreadyInitialized",
+          "value": 2
+        },
+        {
+          "name": "Unauthorized",
+          "value": 3
+        },
+        {
+          "name": "TournamentNotFound",
+          "value": 4
+        },
+        {
+          "name": "InvalidStatus",
+          "value": 5
+        },
+        {
+          "name": "TournamentFull",
+          "value": 6
+        },
+        {
+          "name": "AlreadyRegistered",
+          "value": 7
+        },
+        {
+          "name": "NotRegistered",
+          "value": 8
+        },
+        {
+          "name": "RegistrationClosed",
+          "value": 9
+        },
+        {
+          "name": "NotEnoughPlayers",
+          "value": 10
+        },
+        {
+          "name": "InvalidConfig",
+          "value": 11
+        },
+        {
+          "name": "PayoutMismatch",
+          "value": 12
+        },
+        {
+          "name": "PayoutsAlreadyDistributed",
+          "value": 13
+        },
+        {
+          "name": "InvalidRankings",
+          "value": 14
+        },
+        {
+          "name": "InvalidStackCounts",
+          "value": 15
+        },
+        {
+          "name": "StandingsNotCommitted",
+          "value": 16
+        },
+        {
+          "name": "DisputeWindowActive",
+          "value": 17
+        },
+        {
+          "name": "HandHistoryRootMismatch",
+          "value": 18
+        },
+        {
+          "name": "InvalidDisputeWindow",
+          "value": 19
+        }
+      ]
+    }
+  },
+  "events": [
+    {
+      "name": "custom_prizes_distributed",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "custom_prizes_distributed",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "tournament_id",
+            "type": "unknown"
+          },
+          {
+            "expression": "sum",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "icm_prizes_distributed",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "icm_prizes_distributed",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "tournament_id",
+            "type": "unknown"
+          },
+          {
+            "expression": "total_paid",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "player_eliminated",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "player_eliminated",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "tournament_id",
+            "type": "unknown"
+          },
+          {
+            "expression": "eliminated_player",
+            "type": "unknown"
+          },
+          {
+            "expression": "eliminated_by",
+            "type": "unknown"
+          },
+          {
+            "expression": "place",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "player_registered",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "player_registered",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "tournament_id",
+            "type": "unknown"
+          },
+          {
+            "expression": "player",
+            "type": "Address"
+          },
+          {
+            "expression": "state.registered_players.len()",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "player_unregistered",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "player_unregistered",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "tournament_id",
+            "type": "unknown"
+          },
+          {
+            "expression": "player",
+            "type": "Address"
+          }
+        ]
+      }
+    },
+    {
+      "name": "prizes_distributed",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "prizes_distributed",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "tournament_id",
+            "type": "unknown"
+          },
+          {
+            "expression": "total_paid",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "standings_committed",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "standings_committed",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "tournament_id",
+            "type": "unknown"
+          },
+          {
+            "expression": "hand_history_root",
+            "type": "unknown"
+          },
+          {
+            "expression": "state.claimable_after",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "tourney_cancelled",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "tourney_cancelled",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "single",
+        "fields": [
+          {
+            "expression": "tournament_id",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "tourney_created",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "tourney_created",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "tournament_id",
+            "type": "unknown"
+          },
+          {
+            "expression": "admin",
+            "type": "Address"
+          },
+          {
+            "expression": "config.buy_in",
+            "type": "unknown"
+          },
+          {
+            "expression": "config.rake_fee",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "tourney_hub_init",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "tourney_hub_init",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "single",
+        "fields": [
+          {
+            "expression": "admin",
+            "type": "Address"
+          }
+        ]
+      }
+    },
+    {
+      "name": "tourney_started",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "tourney_started",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "tournament_id",
+            "type": "unknown"
+          },
+          {
+            "expression": "state.registered_players.len()",
+            "type": "unknown"
+          },
+          {
+            "expression": "state.net_prize_pool",
+            "type": "unknown"
+          }
+        ]
+      }
+    }
+  ]
+}

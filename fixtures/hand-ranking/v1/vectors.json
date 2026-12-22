@@ -1,0 +1,791 @@
+{
+  "schema": "stellpoker.hand-ranking-vectors/v1",
+  "version": 1,
+  "generator": "python3 scripts/generate_hand_ranking_vectors.py --update",
+  "description": "Golden 7-card hand-ranking vectors shared by Rust (stellar-zk-cards), Noir (circuits/lib) and TypeScript (app) evaluators. Cards are suit*13+rankIndex. Each hand is 7 cards (2 hole + 5 board). tiebreak is the canonical five-rank list (0=two..12=ace), descending significance, right-padded with 0. score is (category << 20) | packed tie-break.",
+  "category_names": [
+    "HighCard",
+    "OnePair",
+    "TwoPair",
+    "ThreeOfAKind",
+    "Straight",
+    "Flush",
+    "FullHouse",
+    "FourOfAKind",
+    "StraightFlush",
+    "RoyalFlush"
+  ],
+  "vectors": [
+    {
+      "id": "royal_flush",
+      "hand": [
+        51,
+        50,
+        49,
+        48,
+        47,
+        0,
+        14
+      ],
+      "category": 9,
+      "category_name": "RoyalFlush",
+      "tiebreak": [
+        12,
+        11,
+        10,
+        9,
+        8
+      ],
+      "score": 10271384,
+      "note": "Royal flush.",
+      "tags": [
+        "royal_flush",
+        "flush"
+      ]
+    },
+    {
+      "id": "straight_flush_nine_high",
+      "hand": [
+        33,
+        32,
+        31,
+        30,
+        29,
+        0,
+        14
+      ],
+      "category": 8,
+      "category_name": "StraightFlush",
+      "tiebreak": [
+        7,
+        0,
+        0,
+        0,
+        0
+      ],
+      "score": 8847360,
+      "note": "Nine-high straight flush.",
+      "tags": [
+        "straight_flush",
+        "flush"
+      ]
+    },
+    {
+      "id": "straight_flush_wheel",
+      "hand": [
+        51,
+        39,
+        40,
+        41,
+        42,
+        11,
+        23
+      ],
+      "category": 8,
+      "category_name": "StraightFlush",
+      "tiebreak": [
+        3,
+        0,
+        0,
+        0,
+        0
+      ],
+      "score": 8585216,
+      "note": "Wheel straight flush (A-2-3-4-5).",
+      "tags": [
+        "straight_flush",
+        "wheel",
+        "flush"
+      ]
+    },
+    {
+      "id": "four_of_a_kind_aces_king_kicker",
+      "hand": [
+        12,
+        25,
+        38,
+        51,
+        37,
+        23,
+        8
+      ],
+      "category": 7,
+      "category_name": "FourOfAKind",
+      "tiebreak": [
+        12,
+        11,
+        0,
+        0,
+        0
+      ],
+      "score": 7340235,
+      "note": "Four aces with a king kicker.",
+      "tags": [
+        "four_of_a_kind",
+        "kicker"
+      ]
+    },
+    {
+      "id": "four_of_a_kind_aces_queen_kicker",
+      "hand": [
+        12,
+        25,
+        38,
+        51,
+        36,
+        20,
+        5
+      ],
+      "category": 7,
+      "category_name": "FourOfAKind",
+      "tiebreak": [
+        12,
+        10,
+        0,
+        0,
+        0
+      ],
+      "score": 7340234,
+      "note": "Four aces with a queen kicker.",
+      "tags": [
+        "four_of_a_kind",
+        "kicker"
+      ]
+    },
+    {
+      "id": "full_house_aces_full_of_kings",
+      "hand": [
+        12,
+        25,
+        38,
+        37,
+        24,
+        9,
+        47
+      ],
+      "category": 6,
+      "category_name": "FullHouse",
+      "tiebreak": [
+        12,
+        11,
+        0,
+        0,
+        0
+      ],
+      "score": 6291659,
+      "note": "Aces full of kings.",
+      "tags": [
+        "full_house"
+      ]
+    },
+    {
+      "id": "full_house_kings_full_of_aces",
+      "hand": [
+        37,
+        24,
+        11,
+        51,
+        25,
+        9,
+        47
+      ],
+      "category": 6,
+      "category_name": "FullHouse",
+      "tiebreak": [
+        11,
+        12,
+        0,
+        0,
+        0
+      ],
+      "score": 6291644,
+      "note": "Kings full of aces.",
+      "tags": [
+        "full_house"
+      ]
+    },
+    {
+      "id": "full_house_kings_full_of_queens",
+      "hand": [
+        11,
+        24,
+        37,
+        10,
+        23,
+        26,
+        40
+      ],
+      "category": 6,
+      "category_name": "FullHouse",
+      "tiebreak": [
+        11,
+        10,
+        0,
+        0,
+        0
+      ],
+      "score": 6291642,
+      "note": "Kings full of queens; pair rank breaks the full-house tie.",
+      "tags": [
+        "full_house",
+        "kicker"
+      ]
+    },
+    {
+      "id": "full_house_kings_full_of_jacks",
+      "hand": [
+        11,
+        24,
+        37,
+        9,
+        22,
+        26,
+        40
+      ],
+      "category": 6,
+      "category_name": "FullHouse",
+      "tiebreak": [
+        11,
+        9,
+        0,
+        0,
+        0
+      ],
+      "score": 6291641,
+      "note": "Kings full of jacks.",
+      "tags": [
+        "full_house",
+        "kicker"
+      ]
+    },
+    {
+      "id": "flush_ace_high",
+      "hand": [
+        38,
+        37,
+        36,
+        35,
+        33,
+        0,
+        14
+      ],
+      "category": 5,
+      "category_name": "Flush",
+      "tiebreak": [
+        12,
+        11,
+        10,
+        9,
+        7
+      ],
+      "score": 6077079,
+      "note": "Ace-high flush.",
+      "tags": [
+        "flush"
+      ]
+    },
+    {
+      "id": "flush_king_high",
+      "hand": [
+        37,
+        36,
+        35,
+        34,
+        32,
+        0,
+        14
+      ],
+      "category": 5,
+      "category_name": "Flush",
+      "tiebreak": [
+        11,
+        10,
+        9,
+        8,
+        6
+      ],
+      "score": 6007174,
+      "note": "King-high flush.",
+      "tags": [
+        "flush"
+      ]
+    },
+    {
+      "id": "straight_ace_high",
+      "hand": [
+        12,
+        24,
+        36,
+        48,
+        8,
+        13,
+        27
+      ],
+      "category": 4,
+      "category_name": "Straight",
+      "tiebreak": [
+        12,
+        0,
+        0,
+        0,
+        0
+      ],
+      "score": 4980736,
+      "note": "Broadway straight.",
+      "tags": [
+        "straight"
+      ]
+    },
+    {
+      "id": "straight_wheel",
+      "hand": [
+        51,
+        0,
+        14,
+        28,
+        42,
+        37,
+        23
+      ],
+      "category": 4,
+      "category_name": "Straight",
+      "tiebreak": [
+        3,
+        0,
+        0,
+        0,
+        0
+      ],
+      "score": 4390912,
+      "note": "Wheel straight (A-2-3-4-5).",
+      "tags": [
+        "straight",
+        "wheel"
+      ]
+    },
+    {
+      "id": "straight_six_high",
+      "hand": [
+        43,
+        3,
+        15,
+        27,
+        39,
+        37,
+        23
+      ],
+      "category": 4,
+      "category_name": "Straight",
+      "tiebreak": [
+        4,
+        0,
+        0,
+        0,
+        0
+      ],
+      "score": 4456448,
+      "note": "Six-high straight.",
+      "tags": [
+        "straight"
+      ]
+    },
+    {
+      "id": "three_of_a_kind_aces_king_queen",
+      "hand": [
+        12,
+        25,
+        38,
+        11,
+        23,
+        30,
+        42
+      ],
+      "category": 3,
+      "category_name": "ThreeOfAKind",
+      "tiebreak": [
+        12,
+        11,
+        10,
+        0,
+        0
+      ],
+      "score": 3148986,
+      "note": "Trip aces with king and queen kickers.",
+      "tags": [
+        "three_of_a_kind",
+        "kicker"
+      ]
+    },
+    {
+      "id": "three_of_a_kind_aces_king_jack",
+      "hand": [
+        12,
+        25,
+        38,
+        11,
+        22,
+        30,
+        42
+      ],
+      "category": 3,
+      "category_name": "ThreeOfAKind",
+      "tiebreak": [
+        12,
+        11,
+        9,
+        0,
+        0
+      ],
+      "score": 3148985,
+      "note": "Trip aces with king and jack kickers.",
+      "tags": [
+        "three_of_a_kind",
+        "kicker"
+      ]
+    },
+    {
+      "id": "two_pair_aces_kings_queen",
+      "hand": [
+        12,
+        25,
+        37,
+        24,
+        36,
+        4,
+        41
+      ],
+      "category": 2,
+      "category_name": "TwoPair",
+      "tiebreak": [
+        12,
+        11,
+        10,
+        0,
+        0
+      ],
+      "score": 2100410,
+      "note": "Aces and kings with a queen kicker.",
+      "tags": [
+        "two_pair",
+        "kicker"
+      ]
+    },
+    {
+      "id": "two_pair_aces_kings_jack",
+      "hand": [
+        12,
+        25,
+        37,
+        24,
+        35,
+        4,
+        41
+      ],
+      "category": 2,
+      "category_name": "TwoPair",
+      "tiebreak": [
+        12,
+        11,
+        9,
+        0,
+        0
+      ],
+      "score": 2100409,
+      "note": "Aces and kings with a jack kicker.",
+      "tags": [
+        "two_pair",
+        "kicker"
+      ]
+    },
+    {
+      "id": "one_pair_aces_king_queen_jack",
+      "hand": [
+        12,
+        25,
+        37,
+        23,
+        35,
+        4,
+        41
+      ],
+      "category": 1,
+      "category_name": "OnePair",
+      "tiebreak": [
+        12,
+        11,
+        10,
+        9,
+        0
+      ],
+      "score": 1100713,
+      "note": "Pair of aces with king, queen, jack kickers.",
+      "tags": [
+        "one_pair",
+        "kicker"
+      ]
+    },
+    {
+      "id": "one_pair_aces_king_queen_ten",
+      "hand": [
+        12,
+        25,
+        37,
+        23,
+        34,
+        4,
+        41
+      ],
+      "category": 1,
+      "category_name": "OnePair",
+      "tiebreak": [
+        12,
+        11,
+        10,
+        8,
+        0
+      ],
+      "score": 1100712,
+      "note": "Pair of aces with king, queen, ten kickers.",
+      "tags": [
+        "one_pair",
+        "kicker"
+      ]
+    },
+    {
+      "id": "high_card_ace_king_queen_jack_nine",
+      "hand": [
+        12,
+        24,
+        36,
+        48,
+        7,
+        17,
+        28
+      ],
+      "category": 0,
+      "category_name": "HighCard",
+      "tiebreak": [
+        12,
+        11,
+        10,
+        9,
+        7
+      ],
+      "score": 834199,
+      "note": "Ace high with king, queen, jack, nine.",
+      "tags": [
+        "high_card",
+        "kicker"
+      ]
+    },
+    {
+      "id": "high_card_ace_king_queen_jack_eight",
+      "hand": [
+        12,
+        24,
+        36,
+        48,
+        6,
+        17,
+        28
+      ],
+      "category": 0,
+      "category_name": "HighCard",
+      "tiebreak": [
+        12,
+        11,
+        10,
+        9,
+        6
+      ],
+      "score": 834198,
+      "note": "Ace high with king, queen, jack, eight.",
+      "tags": [
+        "high_card",
+        "kicker"
+      ]
+    },
+    {
+      "id": "tie_pair_aces_a",
+      "hand": [
+        12,
+        25,
+        37,
+        23,
+        35,
+        4,
+        41
+      ],
+      "category": 1,
+      "category_name": "OnePair",
+      "tiebreak": [
+        12,
+        11,
+        10,
+        9,
+        0
+      ],
+      "score": 1100713,
+      "note": "Pair of aces (suits A).",
+      "tags": [
+        "one_pair",
+        "tie"
+      ]
+    },
+    {
+      "id": "tie_pair_aces_b",
+      "hand": [
+        38,
+        51,
+        50,
+        36,
+        48,
+        17,
+        2
+      ],
+      "category": 1,
+      "category_name": "OnePair",
+      "tiebreak": [
+        12,
+        11,
+        10,
+        9,
+        0
+      ],
+      "score": 1100713,
+      "note": "Pair of aces (suits B), same ranks: split pot.",
+      "tags": [
+        "one_pair",
+        "tie"
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "royal_beats_straight_flush",
+      "a": "royal_flush",
+      "b": "straight_flush_nine_high",
+      "ordering": 1
+    },
+    {
+      "id": "wheel_sf_loses_to_nine_high_sf",
+      "a": "straight_flush_wheel",
+      "b": "straight_flush_nine_high",
+      "ordering": -1
+    },
+    {
+      "id": "straight_flush_beats_quads",
+      "a": "straight_flush_nine_high",
+      "b": "four_of_a_kind_aces_king_kicker",
+      "ordering": 1
+    },
+    {
+      "id": "quads_kicker_breaks_tie",
+      "a": "four_of_a_kind_aces_king_kicker",
+      "b": "four_of_a_kind_aces_queen_kicker",
+      "ordering": 1
+    },
+    {
+      "id": "quads_beat_full_house",
+      "a": "four_of_a_kind_aces_king_kicker",
+      "b": "full_house_aces_full_of_kings",
+      "ordering": 1
+    },
+    {
+      "id": "full_house_trips_rank_wins",
+      "a": "full_house_aces_full_of_kings",
+      "b": "full_house_kings_full_of_aces",
+      "ordering": 1
+    },
+    {
+      "id": "full_house_pair_kicker_breaks_tie",
+      "a": "full_house_kings_full_of_queens",
+      "b": "full_house_kings_full_of_jacks",
+      "ordering": 1
+    },
+    {
+      "id": "full_house_beats_flush",
+      "a": "full_house_aces_full_of_kings",
+      "b": "flush_ace_high",
+      "ordering": 1
+    },
+    {
+      "id": "flush_high_card_wins",
+      "a": "flush_ace_high",
+      "b": "flush_king_high",
+      "ordering": 1
+    },
+    {
+      "id": "flush_beats_straight",
+      "a": "flush_ace_high",
+      "b": "straight_ace_high",
+      "ordering": 1
+    },
+    {
+      "id": "straight_ace_high_beats_six_high",
+      "a": "straight_ace_high",
+      "b": "straight_six_high",
+      "ordering": 1
+    },
+    {
+      "id": "wheel_loses_to_six_high",
+      "a": "straight_wheel",
+      "b": "straight_six_high",
+      "ordering": -1
+    },
+    {
+      "id": "straight_beats_trips",
+      "a": "straight_ace_high",
+      "b": "three_of_a_kind_aces_king_queen",
+      "ordering": 1
+    },
+    {
+      "id": "trips_kicker_breaks_tie",
+      "a": "three_of_a_kind_aces_king_queen",
+      "b": "three_of_a_kind_aces_king_jack",
+      "ordering": 1
+    },
+    {
+      "id": "trips_beat_two_pair",
+      "a": "three_of_a_kind_aces_king_queen",
+      "b": "two_pair_aces_kings_queen",
+      "ordering": 1
+    },
+    {
+      "id": "two_pair_kicker_breaks_tie",
+      "a": "two_pair_aces_kings_queen",
+      "b": "two_pair_aces_kings_jack",
+      "ordering": 1
+    },
+    {
+      "id": "two_pair_beats_pair",
+      "a": "two_pair_aces_kings_queen",
+      "b": "one_pair_aces_king_queen_jack",
+      "ordering": 1
+    },
+    {
+      "id": "pair_kicker_breaks_tie",
+      "a": "one_pair_aces_king_queen_jack",
+      "b": "one_pair_aces_king_queen_ten",
+      "ordering": 1
+    },
+    {
+      "id": "pair_beats_high_card",
+      "a": "one_pair_aces_king_queen_jack",
+      "b": "high_card_ace_king_queen_jack_nine",
+      "ordering": 1
+    },
+    {
+      "id": "high_card_kicker_breaks_tie",
+      "a": "high_card_ace_king_queen_jack_nine",
+      "b": "high_card_ace_king_queen_jack_eight",
+      "ordering": 1
+    },
+    {
+      "id": "identical_ranks_tie",
+      "a": "tie_pair_aces_a",
+      "b": "tie_pair_aces_b",
+      "ordering": 0
+    }
+  ]
+}

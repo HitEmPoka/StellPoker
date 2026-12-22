@@ -1,0 +1,349 @@
+{
+  "schema": "stellpoker.contract-abi/v1",
+  "contract": "player-avatar",
+  "contract_struct": "PlayerAvatarContract",
+  "functions": [
+    {
+      "name": "approve_nft_contract",
+      "inputs": [
+        {
+          "name": "admin",
+          "type": "Address"
+        },
+        {
+          "name": "nft_contract",
+          "type": "Address"
+        }
+      ],
+      "output": "Result<(), AvatarError>"
+    },
+    {
+      "name": "clear_avatar",
+      "inputs": [
+        {
+          "name": "player",
+          "type": "Address"
+        }
+      ],
+      "output": "Result<(), AvatarError>"
+    },
+    {
+      "name": "get_approved_nfts",
+      "inputs": [],
+      "output": "Vec<Address>"
+    },
+    {
+      "name": "get_avatar",
+      "inputs": [
+        {
+          "name": "player",
+          "type": "Address"
+        }
+      ],
+      "output": "Option<PlayerAvatar>"
+    },
+    {
+      "name": "get_avatars",
+      "inputs": [
+        {
+          "name": "players",
+          "type": "Vec<Address>"
+        }
+      ],
+      "output": "Vec<Option<PlayerAvatar>>"
+    },
+    {
+      "name": "initialize",
+      "inputs": [
+        {
+          "name": "admin",
+          "type": "Address"
+        }
+      ],
+      "output": "Result<(), AvatarError>"
+    },
+    {
+      "name": "revoke_nft_contract",
+      "inputs": [
+        {
+          "name": "admin",
+          "type": "Address"
+        },
+        {
+          "name": "nft_contract",
+          "type": "Address"
+        }
+      ],
+      "output": "Result<(), AvatarError>"
+    },
+    {
+      "name": "set_nft_avatar",
+      "inputs": [
+        {
+          "name": "player",
+          "type": "Address"
+        },
+        {
+          "name": "nft_contract",
+          "type": "Address"
+        },
+        {
+          "name": "token_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<(), AvatarError>"
+    },
+    {
+      "name": "set_paused",
+      "inputs": [
+        {
+          "name": "admin",
+          "type": "Address"
+        },
+        {
+          "name": "paused",
+          "type": "bool"
+        }
+      ],
+      "output": "Result<(), AvatarError>"
+    },
+    {
+      "name": "set_svg_avatar",
+      "inputs": [
+        {
+          "name": "player",
+          "type": "Address"
+        },
+        {
+          "name": "template_id",
+          "type": "u32"
+        },
+        {
+          "name": "params",
+          "type": "String"
+        }
+      ],
+      "output": "Result<(), AvatarError>"
+    }
+  ],
+  "types": {
+    "AvatarKind": {
+      "kind": "enum",
+      "variants": [
+        {
+          "name": "None"
+        },
+        {
+          "name": "Svg",
+          "fields": [
+            {
+              "name": "template_id",
+              "type": "u32"
+            },
+            {
+              "name": "params",
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "and"
+        }
+      ]
+    },
+    "DataKey": {
+      "kind": "enum",
+      "variants": [
+        {
+          "name": "Admin"
+        },
+        {
+          "name": "Paused"
+        },
+        {
+          "name": "Avatar",
+          "fields": [
+            "Address"
+          ]
+        },
+        {
+          "name": "ApprovedNfts"
+        }
+      ]
+    },
+    "PlayerAvatar": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "kind",
+          "type": "AvatarKind"
+        }
+      ]
+    }
+  },
+  "errors": {
+    "AvatarError": {
+      "variants": [
+        {
+          "name": "NotInitialized",
+          "value": 1
+        },
+        {
+          "name": "AlreadyInitialized",
+          "value": 2
+        },
+        {
+          "name": "Unauthorized",
+          "value": 3
+        },
+        {
+          "name": "Paused",
+          "value": 4
+        },
+        {
+          "name": "ParamsTooLong",
+          "value": 5
+        },
+        {
+          "name": "NftNotApproved",
+          "value": 6
+        },
+        {
+          "name": "TemplateIdInvalid",
+          "value": 7
+        },
+        {
+          "name": "ApprovedListFull",
+          "value": 8
+        }
+      ]
+    }
+  },
+  "events": [
+    {
+      "name": "avatar_initialized",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "avatar_initialized",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "single",
+        "fields": [
+          {
+            "expression": "admin",
+            "type": "Address"
+          }
+        ]
+      }
+    },
+    {
+      "name": "avatar_paused_changed",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "avatar_paused_changed",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "single",
+        "fields": [
+          {
+            "expression": "paused",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "avatar_updated",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "avatar_updated",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "player.clone()",
+            "type": "Address"
+          },
+          {
+            "expression": "template_id",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "avatar_updated_nft",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "avatar_updated_nft",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "single",
+        "fields": [
+          {
+            "expression": "player.clone()",
+            "type": "Address"
+          }
+        ]
+      }
+    },
+    {
+      "name": "nft_contract_approved",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "nft_contract_approved",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "single",
+        "fields": [
+          {
+            "expression": "nft_contract",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "nft_contract_revoked",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "nft_contract_revoked",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "single",
+        "fields": [
+          {
+            "expression": "nft_contract",
+            "type": "unknown"
+          }
+        ]
+      }
+    }
+  ]
+}

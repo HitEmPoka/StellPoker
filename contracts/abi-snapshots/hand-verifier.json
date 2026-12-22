@@ -1,0 +1,385 @@
+{
+  "schema": "stellpoker.contract-abi/v1",
+  "contract": "hand-verifier",
+  "contract_struct": "HandVerifierContract",
+  "functions": [
+    {
+      "name": "batch_verify_claims",
+      "inputs": [
+        {
+          "name": "claims",
+          "type": "Vec<HandRankClaim>"
+        },
+        {
+          "name": "proofs",
+          "type": "Vec<Bytes>"
+        }
+      ],
+      "output": "Result<Vec<VerificationResult>, HandVerifierError>"
+    },
+    {
+      "name": "get_mucked_hand_verification",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "hand_id",
+          "type": "u64"
+        },
+        {
+          "name": "claimant",
+          "type": "Address"
+        }
+      ],
+      "output": "Option<VerifiedHandRecord>"
+    },
+    {
+      "name": "get_verified_hand",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "hand_id",
+          "type": "u64"
+        },
+        {
+          "name": "claimant",
+          "type": "Address"
+        }
+      ],
+      "output": "Option<VerifiedHandRecord>"
+    },
+    {
+      "name": "initialize",
+      "inputs": [
+        {
+          "name": "admin",
+          "type": "Address"
+        },
+        {
+          "name": "zk_verifier",
+          "type": "Option<Address>"
+        },
+        {
+          "name": "fee",
+          "type": "i128"
+        }
+      ],
+      "output": "Result<(), HandVerifierError>"
+    },
+    {
+      "name": "is_hand_verified",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "hand_id",
+          "type": "u64"
+        },
+        {
+          "name": "claimant",
+          "type": "Address"
+        }
+      ],
+      "output": "bool"
+    },
+    {
+      "name": "pause",
+      "inputs": [],
+      "output": "Result<(), HandVerifierError>"
+    },
+    {
+      "name": "set_verification_fee",
+      "inputs": [
+        {
+          "name": "fee",
+          "type": "i128"
+        }
+      ],
+      "output": "Result<(), HandVerifierError>"
+    },
+    {
+      "name": "set_zk_verifier",
+      "inputs": [
+        {
+          "name": "zk_verifier",
+          "type": "Option<Address>"
+        }
+      ],
+      "output": "Result<(), HandVerifierError>"
+    },
+    {
+      "name": "transfer_admin",
+      "inputs": [
+        {
+          "name": "new_admin",
+          "type": "Address"
+        }
+      ],
+      "output": "Result<(), HandVerifierError>"
+    },
+    {
+      "name": "unpause",
+      "inputs": [],
+      "output": "Result<(), HandVerifierError>"
+    },
+    {
+      "name": "verify_hand_claim",
+      "inputs": [
+        {
+          "name": "claim",
+          "type": "HandRankClaim"
+        },
+        {
+          "name": "zk_proof",
+          "type": "Bytes"
+        }
+      ],
+      "output": "Result<VerificationResult, HandVerifierError>"
+    }
+  ],
+  "types": {
+    "DataKey": {
+      "kind": "enum",
+      "variants": [
+        {
+          "name": "Admin"
+        },
+        {
+          "name": "ZkVerifier"
+        },
+        {
+          "name": "VerificationFee"
+        },
+        {
+          "name": "VerifiedHand"
+        },
+        {
+          "name": "u64"
+        },
+        {
+          "name": "Address"
+        }
+      ]
+    },
+    "HandCategory": {
+      "kind": "enum",
+      "variants": [
+        {
+          "name": "HighCard",
+          "value": 0
+        },
+        {
+          "name": "OnePair",
+          "value": 1
+        },
+        {
+          "name": "TwoPair",
+          "value": 2
+        },
+        {
+          "name": "ThreeOfAKind",
+          "value": 3
+        },
+        {
+          "name": "Straight",
+          "value": 4
+        },
+        {
+          "name": "Flush",
+          "value": 5
+        },
+        {
+          "name": "FullHouse",
+          "value": 6
+        },
+        {
+          "name": "FourOfAKind",
+          "value": 7
+        },
+        {
+          "name": "StraightFlush",
+          "value": 8
+        },
+        {
+          "name": "RoyalFlush",
+          "value": 9
+        }
+      ]
+    },
+    "HandRankClaim": {
+      "kind": "struct",
+      "fields": []
+    },
+    "VerificationResult": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "valid",
+          "type": "bool"
+        },
+        {
+          "name": "hand_category",
+          "type": "u32"
+        },
+        {
+          "name": "primary_rank",
+          "type": "u32"
+        },
+        {
+          "name": "kicker_rank",
+          "type": "u32"
+        },
+        {
+          "name": "is_mucked",
+          "type": "bool"
+        },
+        {
+          "name": "message",
+          "type": "Symbol"
+        }
+      ]
+    },
+    "VerifiedHandRecord": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "claimant",
+          "type": "Address"
+        },
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "hand_id",
+          "type": "u64"
+        },
+        {
+          "name": "hand_category",
+          "type": "u32"
+        },
+        {
+          "name": "primary_rank",
+          "type": "u32"
+        },
+        {
+          "name": "kicker_rank",
+          "type": "u32"
+        },
+        {
+          "name": "is_mucked",
+          "type": "bool"
+        },
+        {
+          "name": "proof_hash",
+          "type": "BytesN<32>"
+        },
+        {
+          "name": "verified_at_ledger",
+          "type": "u32"
+        }
+      ]
+    }
+  },
+  "errors": {
+    "HandVerifierError": {
+      "variants": [
+        {
+          "name": "AlreadyInitialized",
+          "value": 1
+        },
+        {
+          "name": "NotInitialized",
+          "value": 2
+        },
+        {
+          "name": "Unauthorized",
+          "value": 3
+        },
+        {
+          "name": "ContractPaused",
+          "value": 4
+        },
+        {
+          "name": "InvalidProof",
+          "value": 5
+        },
+        {
+          "name": "InvalidHandCategory",
+          "value": 6
+        },
+        {
+          "name": "InvalidRank",
+          "value": 7
+        },
+        {
+          "name": "AlreadyVerified",
+          "value": 8
+        },
+        {
+          "name": "EmptyBatch",
+          "value": 9
+        },
+        {
+          "name": "BatchSizeMismatch",
+          "value": 10
+        },
+        {
+          "name": "InvalidCommitment",
+          "value": 11
+        }
+      ]
+    }
+  },
+  "events": [
+    {
+      "name": "hand_verified",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "hand_verified",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "claim.claimant",
+          "type": "unknown"
+        },
+        {
+          "index": 2,
+          "expression": "claim.table_id",
+          "type": "unknown"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "claim.hand_id",
+            "type": "unknown"
+          },
+          {
+            "expression": "claim.hand_category",
+            "type": "unknown"
+          },
+          {
+            "expression": "claim.primary_rank",
+            "type": "unknown"
+          },
+          {
+            "expression": "claim.is_mucked",
+            "type": "unknown"
+          }
+        ]
+      }
+    }
+  ]
+}

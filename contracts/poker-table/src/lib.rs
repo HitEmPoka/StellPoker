@@ -1,5 +1,9 @@
 #![no_std]
 #![allow(deprecated)]
+//! Poker Table Soroban contract.
+//!
+//! Exposes the on-chain poker table API used by StellPoker.
+
 
 use soroban_sdk::{
     contract, contractimpl, symbol_short, token, xdr::ToXdr, Address, Bytes, BytesN, Env, Symbol,
@@ -250,6 +254,7 @@ fn validate_blinds_schedule(schedule: &BlindsSchedule) -> Result<(), PokerTableE
 }
 
 #[contract]
+/// Struct poker table contract.
 pub struct PokerTableContract;
 
 fn require_not_paused(env: &Env, table_id: u32) -> Result<(), PokerTableError> {
@@ -2645,6 +2650,7 @@ impl PokerTableContract {
         }
         BytesN::from_array(env, &combined)
     }
+    /// Get admin.
     pub fn get_admin(env: Env, table_id: u32) -> Result<Address, PokerTableError> {
         let table = load_table(&env, table_id)?;
         Ok(table.admin)
@@ -3100,6 +3106,7 @@ impl PokerTableContract {
         Ok(())
     }
 
+    /// Propose versioned upgrade.
     pub fn propose_versioned_upgrade(
         env: Env,
         table_id: u32,
@@ -3324,10 +3331,12 @@ impl PokerTableContract {
             .get(&DataKey::UpgradeProposal(table_id))
     }
 
+    /// Get contract version.
     pub fn get_contract_version(env: Env, table_id: u32) -> u32 {
         contract_version::get_contract_version(&env, table_id)
     }
 
+    /// Get contract version record.
     pub fn get_contract_version_record(
         env: Env,
         table_id: u32,
@@ -3335,10 +3344,12 @@ impl PokerTableContract {
         contract_version::get_contract_version_record(&env, table_id)
     }
 
+    /// Get pending contract version.
     pub fn get_pending_contract_version(env: Env, table_id: u32) -> Option<u32> {
         contract_version::get_pending_target_version(&env, table_id)
     }
 
+    /// Get contract migration window.
     pub fn get_contract_migration_window(
         env: Env,
         table_id: u32,
@@ -3346,6 +3357,7 @@ impl PokerTableContract {
         contract_version::get_migration_window(&env, table_id)
     }
 
+    /// Close contract migration window.
     pub fn close_contract_migration_window(
         env: Env,
         table_id: u32,
@@ -4846,6 +4858,7 @@ fn validate_blinds_schedule(schedule: &BlindsSchedule) -> Result<(), PokerTableE
 }
 
 #[contract]
+/// Struct poker table contract.
 pub struct PokerTableContract;
 
 fn require_not_paused(env: &Env, table_id: u32) -> Result<(), PokerTableError> {
@@ -5734,6 +5747,7 @@ impl PokerTableContract {
         table_policy::set_dust_treasury(&env, &table, &treasury)
     }
 
+    /// Get player buy in.
     pub fn get_player_buy_in(
         env: Env,
         table_id: u32,
@@ -7591,6 +7605,7 @@ impl PokerTableContract {
         Ok(())
     }
 
+    /// Propose versioned upgrade.
     pub fn propose_versioned_upgrade(
         env: Env,
         table_id: u32,
@@ -7818,10 +7833,12 @@ impl PokerTableContract {
             .get(&DataKey::UpgradeProposal(table_id))
     }
 
+    /// Get contract version.
     pub fn get_contract_version(env: Env, table_id: u32) -> u32 {
         contract_version::get_contract_version(&env, table_id)
     }
 
+    /// Get contract version record.
     pub fn get_contract_version_record(
         env: Env,
         table_id: u32,
@@ -7829,10 +7846,12 @@ impl PokerTableContract {
         contract_version::get_contract_version_record(&env, table_id)
     }
 
+    /// Get pending contract version.
     pub fn get_pending_contract_version(env: Env, table_id: u32) -> Option<u32> {
         contract_version::get_pending_target_version(&env, table_id)
     }
 
+    /// Get contract migration window.
     pub fn get_contract_migration_window(
         env: Env,
         table_id: u32,
@@ -7840,6 +7859,7 @@ impl PokerTableContract {
         contract_version::get_migration_window(&env, table_id)
     }
 
+    /// Close contract migration window.
     pub fn close_contract_migration_window(env: Env, table_id: u32) -> Result<bool, PokerTableError> {
         let table = load_table(&env, table_id)?;
         table.admin.require_auth();

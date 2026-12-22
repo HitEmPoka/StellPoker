@@ -1,5 +1,9 @@
 #![no_std]
 #![allow(deprecated)]
+//! Governance Soroban contract.
+//!
+//! Exposes the on-chain governance API used by StellPoker.
+
 
 use soroban_sdk::{
     contract, contracterror, contractimpl, contracttype, symbol_short, Address, Env, Symbol, Vec,
@@ -15,33 +19,53 @@ pub struct Governance;
 
 #[contracterror]
 #[derive(Copy, Clone, Debug, Eq, PartialEq)]
+/// Enum governance error.
 pub enum GovernanceError {
+    /// Already initialized.
     AlreadyInitialized = 1,
+    /// Not initialized.
     NotInitialized = 2,
+    /// Not member.
     NotMember = 3,
+    /// Duplicate proposal.
     DuplicateProposal = 4,
+    /// Proposal not found.
     ProposalNotFound = 5,
+    /// Already voted.
     AlreadyVoted = 6,
+    /// Voting closed.
     VotingClosed = 7,
+    /// Timelock not elapsed.
     TimelockNotElapsed = 8,
+    /// Quorum not met.
     QuorumNotMet = 9,
+    /// Threshold not met.
     ThresholdNotMet = 10,
+    /// Already executed.
     AlreadyExecuted = 11,
+    /// Invalid param.
     InvalidParam = 12,
+    /// No pending admin transfer.
     NoPendingAdminTransfer = 13,
+    /// Not pending admin.
     NotPendingAdmin = 14,
+    /// Unauthorized.
     Unauthorized = 15,
 }
 
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
+/// Enum proposal status.
 pub enum ProposalStatus {
+    /// Pending.
     Pending,
+    /// Executed.
     Executed,
 }
 
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
+/// Struct proposal.
 pub struct Proposal {
     pub id: u32,
     pub proposer: Address,
@@ -61,17 +85,27 @@ pub struct Proposal {
 
 #[contracttype]
 #[derive(Clone)]
+/// Enum data key.
 pub enum DataKey {
+    /// Admin.
     Admin,
+    /// Initialized.
     Initialized,
+    /// Members.
     Members,
+    /// Member.
     Member(Address),
+    /// Proposal count.
     ProposalCount,
+    /// Proposal.
     Proposal(u32),
     /// Voter → proposal_id → has voted.
     Voted(Address, u32),
+    /// Quorum bps.
     QuorumBps,
+    /// Approval threshold bps.
     ApprovalThresholdBps,
+    /// Timelock seconds.
     TimelockSeconds,
     /// Pending admin transfer for two-step ownership change (#906).
     PendingAdmin,

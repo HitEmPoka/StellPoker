@@ -59,6 +59,17 @@ Supports up to 6 players. Includes a solo mode against a deterministic AI oppone
 - **Multi-table play** — a wallet may sit at any number of tables at once; submissions are sequenced per account so parallel actions never collide. See [docs/multi-table-play.md](docs/multi-table-play.md).
 - **Node fee sharing** — rake is split among the active MPC nodes in proportion to stake. See [docs/committee-fee-distribution.md](docs/committee-fee-distribution.md).
 
+## Developer References
+
+- **Contract ABI snapshots** (`contracts/abi-snapshots/*.json`): machine-readable
+  entrypoint, type, error, and event snapshots per contract. CI fails on ABI drift
+  until the snapshot is regenerated with `python3 scripts/contract_abi_snapshot.py --update`.
+- **Golden hand-ranking vectors** (`fixtures/hand-ranking/v1/vectors.json`):
+  shared by Rust, Noir, and frontend tests. Regenerate/check with
+  `python3 scripts/generate_hand_ranking_vectors.py --update|--check`.
+- **Contract API docs**: generate with `cargo doc --workspace --no-deps`.
+  `python3 scripts/check_contract_docs.py` enforces doc comments on public contract entrypoints.
+
 ## Contracts on Testnet
 
 | Contract | Address |

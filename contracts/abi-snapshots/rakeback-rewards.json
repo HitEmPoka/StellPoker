@@ -1,0 +1,688 @@
+{
+  "schema": "stellpoker.contract-abi/v1",
+  "contract": "rakeback-rewards",
+  "contract_struct": "RakebackRewardsContract",
+  "functions": [
+    {
+      "name": "accrue_affiliate",
+      "inputs": [
+        {
+          "name": "caller",
+          "type": "Address"
+        },
+        {
+          "name": "referee",
+          "type": "Address"
+        },
+        {
+          "name": "rake_paid",
+          "type": "i128"
+        }
+      ],
+      "output": "Result<i128, RakebackError>"
+    },
+    {
+      "name": "claim_affiliate",
+      "inputs": [
+        {
+          "name": "referrer",
+          "type": "Address"
+        }
+      ],
+      "output": "Result<i128, RakebackError>"
+    },
+    {
+      "name": "consume_discount",
+      "inputs": [
+        {
+          "name": "caller",
+          "type": "Address"
+        },
+        {
+          "name": "player",
+          "type": "Address"
+        }
+      ],
+      "output": "Result<u32, RakebackError>"
+    },
+    {
+      "name": "get_affiliate_balance",
+      "inputs": [
+        {
+          "name": "referrer",
+          "type": "Address"
+        }
+      ],
+      "output": "i128"
+    },
+    {
+      "name": "get_player_rewards",
+      "inputs": [
+        {
+          "name": "player",
+          "type": "Address"
+        }
+      ],
+      "output": "PlayerRewards"
+    },
+    {
+      "name": "get_referees",
+      "inputs": [
+        {
+          "name": "referrer",
+          "type": "Address"
+        }
+      ],
+      "output": "Vec<Address>"
+    },
+    {
+      "name": "get_referral",
+      "inputs": [
+        {
+          "name": "referee",
+          "type": "Address"
+        }
+      ],
+      "output": "Option<Referral>"
+    },
+    {
+      "name": "get_tier_rakeback_bps",
+      "inputs": [
+        {
+          "name": "tier",
+          "type": "Tier"
+        }
+      ],
+      "output": "u32"
+    },
+    {
+      "name": "initialize",
+      "inputs": [
+        {
+          "name": "admin",
+          "type": "Address"
+        },
+        {
+          "name": "reward_token",
+          "type": "Option<Address>"
+        },
+        {
+          "name": "config",
+          "type": "Option<RakebackConfig>"
+        },
+        {
+          "name": "tier_thresholds",
+          "type": "Option<TierConfig>"
+        }
+      ],
+      "output": "Result<(), RakebackError>"
+    },
+    {
+      "name": "pause",
+      "inputs": [],
+      "output": "Result<(), RakebackError>"
+    },
+    {
+      "name": "record_rake",
+      "inputs": [
+        {
+          "name": "caller",
+          "type": "Address"
+        },
+        {
+          "name": "player",
+          "type": "Address"
+        },
+        {
+          "name": "rake_paid",
+          "type": "i128"
+        }
+      ],
+      "output": "Result<u64, RakebackError>"
+    },
+    {
+      "name": "redeem_for_discount",
+      "inputs": [
+        {
+          "name": "player",
+          "type": "Address"
+        },
+        {
+          "name": "points_to_spend",
+          "type": "u64"
+        }
+      ],
+      "output": "Result<u32, RakebackError>"
+    },
+    {
+      "name": "redeem_for_tokens",
+      "inputs": [
+        {
+          "name": "player",
+          "type": "Address"
+        },
+        {
+          "name": "points_to_spend",
+          "type": "u64"
+        }
+      ],
+      "output": "Result<i128, RakebackError>"
+    },
+    {
+      "name": "register_referral",
+      "inputs": [
+        {
+          "name": "referrer",
+          "type": "Address"
+        },
+        {
+          "name": "referee",
+          "type": "Address"
+        },
+        {
+          "name": "commission_bps",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<(), RakebackError>"
+    },
+    {
+      "name": "set_affiliate_treasury_cap",
+      "inputs": [
+        {
+          "name": "cap",
+          "type": "i128"
+        }
+      ],
+      "output": "Result<(), RakebackError>"
+    },
+    {
+      "name": "set_authorized_recorder",
+      "inputs": [
+        {
+          "name": "recorder",
+          "type": "Address"
+        },
+        {
+          "name": "authorized",
+          "type": "bool"
+        }
+      ],
+      "output": "Result<(), RakebackError>"
+    },
+    {
+      "name": "set_config",
+      "inputs": [
+        {
+          "name": "config",
+          "type": "RakebackConfig"
+        }
+      ],
+      "output": "Result<(), RakebackError>"
+    },
+    {
+      "name": "set_reward_token",
+      "inputs": [
+        {
+          "name": "reward_token",
+          "type": "Option<Address>"
+        }
+      ],
+      "output": "Result<(), RakebackError>"
+    },
+    {
+      "name": "set_tier_thresholds",
+      "inputs": [
+        {
+          "name": "tiers",
+          "type": "TierConfig"
+        }
+      ],
+      "output": "Result<(), RakebackError>"
+    },
+    {
+      "name": "transfer_admin",
+      "inputs": [
+        {
+          "name": "new_admin",
+          "type": "Address"
+        }
+      ],
+      "output": "Result<(), RakebackError>"
+    },
+    {
+      "name": "unpause",
+      "inputs": [],
+      "output": "Result<(), RakebackError>"
+    }
+  ],
+  "types": {
+    "AffiliateAccount": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "claimable",
+          "type": "i128"
+        },
+        {
+          "name": "last_accrual_ledger",
+          "type": "u32"
+        }
+      ]
+    },
+    "DataKey": {
+      "kind": "enum",
+      "variants": [
+        {
+          "name": "Admin"
+        },
+        {
+          "name": "RewardToken"
+        },
+        {
+          "name": "Config"
+        },
+        {
+          "name": "TierThresholds"
+        },
+        {
+          "name": "Player",
+          "fields": [
+            "Address"
+          ]
+        },
+        {
+          "name": "Recorder",
+          "fields": [
+            "Address"
+          ]
+        },
+        {
+          "name": "Paused"
+        },
+        {
+          "name": "Referral",
+          "fields": [
+            "Address"
+          ]
+        },
+        {
+          "name": "Referees",
+          "fields": [
+            "Address"
+          ]
+        },
+        {
+          "name": "Affiliate",
+          "fields": [
+            "Address"
+          ]
+        },
+        {
+          "name": "AffiliateTreasuryCap"
+        },
+        {
+          "name": "AffiliateAccrued"
+        }
+      ]
+    },
+    "PlayerRewards": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "player",
+          "type": "Address"
+        },
+        {
+          "name": "points_balance",
+          "type": "u64"
+        },
+        {
+          "name": "lifetime_points",
+          "type": "u64"
+        },
+        {
+          "name": "total_rake_paid",
+          "type": "i128"
+        },
+        {
+          "name": "tier",
+          "type": "Tier"
+        },
+        {
+          "name": "active_discount_bps",
+          "type": "u32"
+        },
+        {
+          "name": "lifetime_points_redeemed",
+          "type": "u64"
+        },
+        {
+          "name": "last_activity_ledger",
+          "type": "u32"
+        }
+      ]
+    },
+    "RakebackConfig": {
+      "kind": "struct",
+      "fields": []
+    },
+    "Referral": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "referrer",
+          "type": "Address"
+        },
+        {
+          "name": "commission_bps",
+          "type": "u32"
+        },
+        {
+          "name": "expires_ledger",
+          "type": "u32"
+        }
+      ]
+    },
+    "Tier": {
+      "kind": "enum",
+      "variants": [
+        {
+          "name": "Bronze",
+          "value": 0
+        },
+        {
+          "name": "Silver",
+          "value": 1
+        },
+        {
+          "name": "Gold",
+          "value": 2
+        },
+        {
+          "name": "Platinum",
+          "value": 3
+        },
+        {
+          "name": "Diamond",
+          "value": 4
+        }
+      ]
+    },
+    "TierConfig": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "silver_threshold",
+          "type": "u64"
+        },
+        {
+          "name": "gold_threshold",
+          "type": "u64"
+        },
+        {
+          "name": "platinum_threshold",
+          "type": "u64"
+        },
+        {
+          "name": "diamond_threshold",
+          "type": "u64"
+        }
+      ]
+    }
+  },
+  "errors": {
+    "RakebackError": {
+      "variants": [
+        {
+          "name": "AlreadyInitialized",
+          "value": 1
+        },
+        {
+          "name": "NotInitialized",
+          "value": 2
+        },
+        {
+          "name": "Unauthorized",
+          "value": 3
+        },
+        {
+          "name": "ContractPaused",
+          "value": 4
+        },
+        {
+          "name": "InsufficientPoints",
+          "value": 5
+        },
+        {
+          "name": "InvalidAmount",
+          "value": 6
+        },
+        {
+          "name": "NoRewardTokenConfigured",
+          "value": 7
+        },
+        {
+          "name": "DiscountExceedsMax",
+          "value": 8
+        },
+        {
+          "name": "InsufficientTokenBalance",
+          "value": 9
+        },
+        {
+          "name": "InvalidCommission",
+          "value": 10
+        },
+        {
+          "name": "AlreadyReferred",
+          "value": 11
+        },
+        {
+          "name": "SelfReferral",
+          "value": 12
+        },
+        {
+          "name": "AffiliateTreasuryExhausted",
+          "value": 13
+        },
+        {
+          "name": "NothingToClaim",
+          "value": 14
+        },
+        {
+          "name": "ClaimWindowExpired",
+          "value": 15
+        }
+      ]
+    }
+  },
+  "events": [
+    {
+      "name": "affiliate_accrued",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "affiliate_accrued",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "referral.referrer",
+          "type": "unknown"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "referee",
+            "type": "unknown"
+          },
+          {
+            "expression": "amount",
+            "type": "i128"
+          },
+          {
+            "expression": "account.claimable",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "affiliate_claimed",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "affiliate_claimed",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "referrer",
+          "type": "unknown"
+        }
+      ],
+      "payload": {
+        "format": "single",
+        "fields": [
+          {
+            "expression": "amount",
+            "type": "i128"
+          }
+        ]
+      }
+    },
+    {
+      "name": "discount_redeemed",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "discount_redeemed",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "player",
+          "type": "Address"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "actual_points_spent",
+            "type": "unknown"
+          },
+          {
+            "expression": "new_discount_bps",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "rake_recorded",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "rake_recorded",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "player",
+          "type": "Address"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "rake_paid",
+            "type": "unknown"
+          },
+          {
+            "expression": "earned_points",
+            "type": "unknown"
+          },
+          {
+            "expression": "record.points_balance",
+            "type": "unknown"
+          },
+          {
+            "expression": "record.tier as u32",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "referral_registered",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "referral_registered",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "referrer",
+          "type": "unknown"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "referee",
+            "type": "unknown"
+          },
+          {
+            "expression": "commission_bps",
+            "type": "unknown"
+          },
+          {
+            "expression": "referral.expires_ledger",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "tokens_redeemed",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "tokens_redeemed",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "player",
+          "type": "Address"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "actual_points_spent",
+            "type": "unknown"
+          },
+          {
+            "expression": "tokens_to_payout",
+            "type": "unknown"
+          }
+        ]
+      }
+    }
+  ]
+}

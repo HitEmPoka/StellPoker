@@ -1,4 +1,8 @@
 #![no_std]
+//! Rakeback Rewards Soroban contract.
+//!
+//! Exposes the on-chain rakeback rewards API used by StellPoker.
+
 
 use soroban_sdk::{
     contract, contracterror, contractimpl, contracttype, token, Address, Env, Symbol, Vec,
@@ -18,6 +22,7 @@ pub enum Tier {
 
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
+/// Struct player rewards.
 pub struct PlayerRewards {
     pub player: Address,
     pub points_balance: u64,
@@ -31,6 +36,7 @@ pub struct PlayerRewards {
 
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
+/// Struct rakeback config.
 pub struct RakebackConfig {
     /// Points earned per 1 rake unit (e.g. 10 points per 1 unit).
     pub points_per_rake_unit: u32,
@@ -44,6 +50,7 @@ pub struct RakebackConfig {
 
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
+/// Struct tier config.
 pub struct TierConfig {
     pub silver_threshold: u64,
     pub gold_threshold: u64,
@@ -70,39 +77,68 @@ pub struct AffiliateAccount {
 
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
+/// Enum data key.
 pub enum DataKey {
+    /// Admin.
     Admin,
+    /// Reward token.
     RewardToken,
+    /// Config.
     Config,
+    /// Tier thresholds.
     TierThresholds,
+    /// Player.
     Player(Address),
+    /// Recorder.
     Recorder(Address),
+    /// Paused.
     Paused,
+    /// Referral.
     Referral(Address),
+    /// Referees.
     Referees(Address),
+    /// Affiliate.
     Affiliate(Address),
+    /// Affiliate treasury cap.
     AffiliateTreasuryCap,
+    /// Affiliate accrued.
     AffiliateAccrued,
 }
 
 #[contracterror]
 #[derive(Copy, Clone, Debug, Eq, PartialEq, PartialOrd, Ord)]
 #[repr(u32)]
+/// Enum rakeback error.
 pub enum RakebackError {
+    /// Already initialized.
     AlreadyInitialized = 1,
+    /// Not initialized.
     NotInitialized = 2,
+    /// Unauthorized.
     Unauthorized = 3,
+    /// Contract paused.
     ContractPaused = 4,
+    /// Insufficient points.
     InsufficientPoints = 5,
+    /// Invalid amount.
     InvalidAmount = 6,
+    /// No reward token configured.
     NoRewardTokenConfigured = 7,
+    /// Discount exceeds max.
     DiscountExceedsMax = 8,
+    /// Insufficient token balance.
     InsufficientTokenBalance = 9,
+    /// Invalid commission.
     InvalidCommission = 10,
+    /// Already referred.
     AlreadyReferred = 11,
+    /// Self referral.
     SelfReferral = 12,
+    /// Affiliate treasury exhausted.
     AffiliateTreasuryExhausted = 13,
+    /// Nothing to claim.
     NothingToClaim = 14,
+    /// Claim window expired.
     ClaimWindowExpired = 15,
 }
 
@@ -124,6 +160,7 @@ const DEFAULT_PLATINUM_THRESHOLD: u64 = 20_000;
 const DEFAULT_DIAMOND_THRESHOLD: u64 = 50_000;
 
 #[contract]
+/// Struct rakeback rewards contract.
 pub struct RakebackRewardsContract;
 
 #[contractimpl]
@@ -617,6 +654,7 @@ impl RakebackRewardsContract {
         Ok(())
     }
 
+    /// Set authorized recorder.
     pub fn set_authorized_recorder(
         env: Env,
         recorder: Address,

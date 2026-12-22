@@ -1,0 +1,1406 @@
+{
+  "schema": "stellpoker.contract-abi/v1",
+  "contract": "zk-verifier",
+  "contract_struct": "ZkVerifierContract",
+  "functions": [
+    {
+      "name": "accept_admin",
+      "inputs": [
+        {
+          "name": "new_admin",
+          "type": "Address"
+        }
+      ],
+      "output": "Result<(), VerifierError>"
+    },
+    {
+      "name": "can_execute_upgrade",
+      "inputs": [],
+      "output": "Result<(), VerifierError>"
+    },
+    {
+      "name": "cancel_admin_transfer",
+      "inputs": [
+        {
+          "name": "current_admin",
+          "type": "Address"
+        }
+      ],
+      "output": "Result<(), VerifierError>"
+    },
+    {
+      "name": "configure_upgrade_governance",
+      "inputs": [
+        {
+          "name": "admin",
+          "type": "Address"
+        },
+        {
+          "name": "signers",
+          "type": "Vec<Address>"
+        },
+        {
+          "name": "threshold",
+          "type": "u32"
+        },
+        {
+          "name": "delay_ledgers",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<(), VerifierError>"
+    },
+    {
+      "name": "configure_vk_grace_period",
+      "inputs": [
+        {
+          "name": "admin",
+          "type": "Address"
+        },
+        {
+          "name": "grace_ledgers",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<(), VerifierError>"
+    },
+    {
+      "name": "deprecate_vk",
+      "inputs": [
+        {
+          "name": "admin",
+          "type": "Address"
+        },
+        {
+          "name": "circuit_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<(), VerifierError>"
+    },
+    {
+      "name": "execute_upgrade",
+      "inputs": [],
+      "output": "Result<(), VerifierError>"
+    },
+    {
+      "name": "get_active_vk_version",
+      "inputs": [
+        {
+          "name": "circuit_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<u32, VerifierError>"
+    },
+    {
+      "name": "get_admin",
+      "inputs": [],
+      "output": "Result<Address, VerifierError>"
+    },
+    {
+      "name": "get_circuit_entry",
+      "inputs": [
+        {
+          "name": "circuit_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<CircuitEntry, VerifierError>"
+    },
+    {
+      "name": "get_circuit_status",
+      "inputs": [
+        {
+          "name": "circuit_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<CircuitStatus, VerifierError>"
+    },
+    {
+      "name": "get_failure_count",
+      "inputs": [
+        {
+          "name": "reason",
+          "type": "FailureReason"
+        }
+      ],
+      "output": "u32"
+    },
+    {
+      "name": "get_pending_admin",
+      "inputs": [],
+      "output": "Option<Address>"
+    },
+    {
+      "name": "get_pending_upgrade",
+      "inputs": [],
+      "output": "Result<PendingUpgrade, VerifierError>"
+    },
+    {
+      "name": "get_proof_vk_version",
+      "inputs": [
+        {
+          "name": "proof_hash",
+          "type": "BytesN<32>"
+        }
+      ],
+      "output": "Option<u32>"
+    },
+    {
+      "name": "get_upgrade_governance",
+      "inputs": [],
+      "output": "(Vec<Address>, u32, u32)"
+    },
+    {
+      "name": "get_verification_key",
+      "inputs": [
+        {
+          "name": "circuit",
+          "type": "CircuitType"
+        }
+      ],
+      "output": "Result<VerificationKeyEntry, VerifierError>"
+    },
+    {
+      "name": "get_verification_key_by_id",
+      "inputs": [
+        {
+          "name": "circuit_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<VerificationKeyEntry, VerifierError>"
+    },
+    {
+      "name": "get_vk_by_id",
+      "inputs": [
+        {
+          "name": "circuit_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<VerificationKeyEntry, VerifierError>"
+    },
+    {
+      "name": "get_vk_by_id_version",
+      "inputs": [
+        {
+          "name": "circuit_id",
+          "type": "u32"
+        },
+        {
+          "name": "version",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<VerificationKeyEntry, VerifierError>"
+    },
+    {
+      "name": "get_vk_grace_period",
+      "inputs": [],
+      "output": "u32"
+    },
+    {
+      "name": "get_vk_version_record",
+      "inputs": [
+        {
+          "name": "circuit_id",
+          "type": "u32"
+        },
+        {
+          "name": "version",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<VkVersionRecord, VerifierError>"
+    },
+    {
+      "name": "initialize",
+      "inputs": [
+        {
+          "name": "admin",
+          "type": "Address"
+        }
+      ],
+      "output": "Result<(), VerifierError>"
+    },
+    {
+      "name": "is_circuit_active",
+      "inputs": [
+        {
+          "name": "circuit_id",
+          "type": "u32"
+        }
+      ],
+      "output": "bool"
+    },
+    {
+      "name": "is_circuit_stale",
+      "inputs": [
+        {
+          "name": "circuit_id",
+          "type": "u32"
+        }
+      ],
+      "output": "bool"
+    },
+    {
+      "name": "is_paused",
+      "inputs": [],
+      "output": "bool"
+    },
+    {
+      "name": "is_proof_verified",
+      "inputs": [
+        {
+          "name": "proof_hash",
+          "type": "BytesN<32>"
+        }
+      ],
+      "output": "bool"
+    },
+    {
+      "name": "mark_vk_stale",
+      "inputs": [
+        {
+          "name": "admin",
+          "type": "Address"
+        },
+        {
+          "name": "circuit_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<(), VerifierError>"
+    },
+    {
+      "name": "pause",
+      "inputs": [
+        {
+          "name": "admin",
+          "type": "Address"
+        }
+      ],
+      "output": "Result<(), VerifierError>"
+    },
+    {
+      "name": "propose_admin",
+      "inputs": [
+        {
+          "name": "current_admin",
+          "type": "Address"
+        },
+        {
+          "name": "new_admin",
+          "type": "Address"
+        }
+      ],
+      "output": "Result<(), VerifierError>"
+    },
+    {
+      "name": "propose_upgrade",
+      "inputs": [
+        {
+          "name": "signer",
+          "type": "Address"
+        },
+        {
+          "name": "wasm_hash",
+          "type": "BytesN<32>"
+        }
+      ],
+      "output": "Result<u32, VerifierError>"
+    },
+    {
+      "name": "retire_vk_version",
+      "inputs": [
+        {
+          "name": "admin",
+          "type": "Address"
+        },
+        {
+          "name": "circuit_id",
+          "type": "u32"
+        },
+        {
+          "name": "version",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<(), VerifierError>"
+    },
+    {
+      "name": "schedule_vk_retirement",
+      "inputs": [
+        {
+          "name": "admin",
+          "type": "Address"
+        },
+        {
+          "name": "circuit_id",
+          "type": "u32"
+        },
+        {
+          "name": "version",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<(), VerifierError>"
+    },
+    {
+      "name": "set_circuit_status",
+      "inputs": [
+        {
+          "name": "admin",
+          "type": "Address"
+        },
+        {
+          "name": "circuit_id",
+          "type": "u32"
+        },
+        {
+          "name": "status",
+          "type": "CircuitStatus"
+        }
+      ],
+      "output": "Result<(), VerifierError>"
+    },
+    {
+      "name": "set_verification_key",
+      "inputs": [
+        {
+          "name": "admin",
+          "type": "Address"
+        },
+        {
+          "name": "circuit",
+          "type": "CircuitType"
+        },
+        {
+          "name": "vk_data",
+          "type": "Bytes"
+        },
+        {
+          "name": "version",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<(), VerifierError>"
+    },
+    {
+      "name": "set_vk_by_id",
+      "inputs": [
+        {
+          "name": "admin",
+          "type": "Address"
+        },
+        {
+          "name": "circuit_id",
+          "type": "u32"
+        },
+        {
+          "name": "vk_data",
+          "type": "Bytes"
+        },
+        {
+          "name": "version",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<(), VerifierError>"
+    },
+    {
+      "name": "unpause",
+      "inputs": [
+        {
+          "name": "admin",
+          "type": "Address"
+        }
+      ],
+      "output": "Result<(), VerifierError>"
+    },
+    {
+      "name": "update_vk",
+      "inputs": [
+        {
+          "name": "admin",
+          "type": "Address"
+        },
+        {
+          "name": "circuit_id",
+          "type": "u32"
+        },
+        {
+          "name": "vk_data",
+          "type": "Bytes"
+        },
+        {
+          "name": "version",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<(), VerifierError>"
+    },
+    {
+      "name": "verify_deal",
+      "inputs": [
+        {
+          "name": "proof",
+          "type": "Bytes"
+        },
+        {
+          "name": "public_inputs",
+          "type": "Bytes"
+        },
+        {
+          "name": "deck_root",
+          "type": "BytesN<32>"
+        },
+        {
+          "name": "hand_commitments",
+          "type": "Vec<BytesN<32>>"
+        }
+      ],
+      "output": "Result<bool, VerifierError>"
+    },
+    {
+      "name": "verify_deal_by_id",
+      "inputs": [
+        {
+          "name": "circuit_id",
+          "type": "u32"
+        },
+        {
+          "name": "proof",
+          "type": "Bytes"
+        },
+        {
+          "name": "public_inputs",
+          "type": "Bytes"
+        },
+        {
+          "name": "deck_root",
+          "type": "BytesN<32>"
+        },
+        {
+          "name": "hand_commitments",
+          "type": "Vec<BytesN<32>>"
+        }
+      ],
+      "output": "Result<bool, VerifierError>"
+    },
+    {
+      "name": "verify_proof",
+      "inputs": [
+        {
+          "name": "circuit",
+          "type": "CircuitType"
+        },
+        {
+          "name": "proof",
+          "type": "Bytes"
+        },
+        {
+          "name": "public_inputs",
+          "type": "Bytes"
+        }
+      ],
+      "output": "Result<bool, VerifierError>"
+    },
+    {
+      "name": "verify_proof_by_id",
+      "inputs": [
+        {
+          "name": "circuit_id",
+          "type": "u32"
+        },
+        {
+          "name": "proof",
+          "type": "Bytes"
+        },
+        {
+          "name": "public_inputs",
+          "type": "Bytes"
+        }
+      ],
+      "output": "Result<bool, VerifierError>"
+    },
+    {
+      "name": "verify_proof_by_id_version",
+      "inputs": [
+        {
+          "name": "circuit_id",
+          "type": "u32"
+        },
+        {
+          "name": "proof",
+          "type": "Bytes"
+        },
+        {
+          "name": "public_inputs",
+          "type": "Bytes"
+        },
+        {
+          "name": "version",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<bool, VerifierError>"
+    },
+    {
+      "name": "verify_reveal",
+      "inputs": [
+        {
+          "name": "proof",
+          "type": "Bytes"
+        },
+        {
+          "name": "public_inputs",
+          "type": "Bytes"
+        },
+        {
+          "name": "deck_root",
+          "type": "BytesN<32>"
+        },
+        {
+          "name": "revealed_cards",
+          "type": "Vec<u32>"
+        },
+        {
+          "name": "revealed_indices",
+          "type": "Vec<u32>"
+        }
+      ],
+      "output": "Result<bool, VerifierError>"
+    },
+    {
+      "name": "verify_reveal_by_id",
+      "inputs": [
+        {
+          "name": "circuit_id",
+          "type": "u32"
+        },
+        {
+          "name": "proof",
+          "type": "Bytes"
+        },
+        {
+          "name": "public_inputs",
+          "type": "Bytes"
+        },
+        {
+          "name": "deck_root",
+          "type": "BytesN<32>"
+        },
+        {
+          "name": "revealed_cards",
+          "type": "Vec<u32>"
+        },
+        {
+          "name": "revealed_indices",
+          "type": "Vec<u32>"
+        }
+      ],
+      "output": "Result<bool, VerifierError>"
+    },
+    {
+      "name": "verify_showdown",
+      "inputs": [
+        {
+          "name": "proof",
+          "type": "Bytes"
+        },
+        {
+          "name": "public_inputs",
+          "type": "Bytes"
+        },
+        {
+          "name": "hand_commitments",
+          "type": "Vec<BytesN<32>>"
+        },
+        {
+          "name": "board_indices",
+          "type": "Vec<u32>"
+        },
+        {
+          "name": "deck_root",
+          "type": "BytesN<32>"
+        }
+      ],
+      "output": "Result<bool, VerifierError>"
+    },
+    {
+      "name": "verify_showdown_by_id",
+      "inputs": [
+        {
+          "name": "circuit_id",
+          "type": "u32"
+        },
+        {
+          "name": "proof",
+          "type": "Bytes"
+        },
+        {
+          "name": "public_inputs",
+          "type": "Bytes"
+        },
+        {
+          "name": "hand_commitments",
+          "type": "Vec<BytesN<32>>"
+        },
+        {
+          "name": "board_indices",
+          "type": "Vec<u32>"
+        },
+        {
+          "name": "deck_root",
+          "type": "BytesN<32>"
+        }
+      ],
+      "output": "Result<bool, VerifierError>"
+    }
+  ],
+  "types": {
+    "CircuitEntry": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "circuit_id",
+          "type": "u32"
+        },
+        {
+          "name": "vk",
+          "type": "VerificationKeyEntry"
+        },
+        {
+          "name": "status",
+          "type": "CircuitStatus"
+        }
+      ]
+    },
+    "CircuitStatus": {
+      "kind": "enum",
+      "variants": [
+        {
+          "name": "Active",
+          "value": 1
+        },
+        {
+          "name": "Stale",
+          "value": 2
+        },
+        {
+          "name": "Deprecated",
+          "value": 3
+        }
+      ]
+    },
+    "CircuitType": {
+      "kind": "enum",
+      "variants": [
+        {
+          "name": "DealValid"
+        },
+        {
+          "name": "RevealBoardValid"
+        },
+        {
+          "name": "ShowdownValid"
+        }
+      ]
+    },
+    "FailureReason": {
+      "kind": "enum",
+      "variants": [
+        {
+          "name": "BadVk"
+        },
+        {
+          "name": "BadProof"
+        },
+        {
+          "name": "MalformedInputs"
+        },
+        {
+          "name": "Budget"
+        }
+      ]
+    },
+    "PendingUpgrade": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "wasm_hash",
+          "type": "BytesN<32>"
+        },
+        {
+          "name": "approvals",
+          "type": "Vec<Address>"
+        },
+        {
+          "name": "started_ledger",
+          "type": "u32"
+        }
+      ]
+    },
+    "StorageKey": {
+      "kind": "enum",
+      "variants": [
+        {
+          "name": "Admin"
+        },
+        {
+          "name": "Vk",
+          "fields": [
+            "CircuitType"
+          ]
+        },
+        {
+          "name": "ProofVerified",
+          "fields": [
+            "BytesN<32>"
+          ]
+        },
+        {
+          "name": "Paused"
+        },
+        {
+          "name": "UpgradeSigners"
+        },
+        {
+          "name": "UpgradeThreshold"
+        },
+        {
+          "name": "UpgradeDelay"
+        },
+        {
+          "name": "PendingUpgrade"
+        },
+        {
+          "name": "VkById",
+          "fields": [
+            "u32"
+          ]
+        },
+        {
+          "name": "CircuitStatus",
+          "fields": [
+            "u32"
+          ]
+        },
+        {
+          "name": "incremented"
+        },
+        {
+          "name": "VkByVersion",
+          "fields": [
+            "u32",
+            "u32"
+          ]
+        },
+        {
+          "name": "ActiveVkVersion",
+          "fields": [
+            "u32"
+          ]
+        },
+        {
+          "name": "VkGracePeriod"
+        },
+        {
+          "name": "ProofVkVersion",
+          "fields": [
+            "BytesN<32>"
+          ]
+        }
+      ]
+    },
+    "VerificationKeyEntry": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "hash",
+          "type": "BytesN<32>"
+        },
+        {
+          "name": "version",
+          "type": "u32"
+        },
+        {
+          "name": "activated_at",
+          "type": "u32"
+        },
+        {
+          "name": "vk_data",
+          "type": "Bytes"
+        }
+      ]
+    },
+    "VkVersionRecord": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "entry",
+          "type": "VerificationKeyEntry"
+        },
+        {
+          "name": "status",
+          "type": "CircuitStatus"
+        }
+      ]
+    }
+  },
+  "errors": {
+    "VerifierError": {
+      "variants": [
+        {
+          "name": "AlreadyInitialized",
+          "value": 1
+        },
+        {
+          "name": "NotInitialized",
+          "value": 2
+        },
+        {
+          "name": "NotAdmin",
+          "value": 3
+        },
+        {
+          "name": "NoVkForCircuit",
+          "value": 4
+        },
+        {
+          "name": "VkParseError",
+          "value": 5
+        },
+        {
+          "name": "ProofSizeError",
+          "value": 6
+        },
+        {
+          "name": "VerificationFailed",
+          "value": 7
+        },
+        {
+          "name": "PublicInputSizeError",
+          "value": 8
+        },
+        {
+          "name": "PublicInputMismatch",
+          "value": 9
+        },
+        {
+          "name": "WrongCommitmentCount",
+          "value": 10
+        },
+        {
+          "name": "WrongBoardIndicesCount",
+          "value": 11
+        },
+        {
+          "name": "ContractPaused",
+          "value": 12
+        },
+        {
+          "name": "NotAnUpgradeSigner",
+          "value": 13
+        },
+        {
+          "name": "NotEnoughUpgradeApprovals",
+          "value": 14
+        },
+        {
+          "name": "UpgradeTimelockPending",
+          "value": 15
+        },
+        {
+          "name": "NoPendingUpgrade",
+          "value": 16
+        },
+        {
+          "name": "InvalidGovernanceConfig",
+          "value": 17
+        },
+        {
+          "name": "UpgradeAlreadyApproved",
+          "value": 18
+        },
+        {
+          "name": "InvalidVkVersion",
+          "value": 19
+        },
+        {
+          "name": "UnknownCircuitId",
+          "value": 20
+        },
+        {
+          "name": "StaleCircuitId",
+          "value": 21
+        },
+        {
+          "name": "UnknownId",
+          "value": 22
+        },
+        {
+          "name": "StaleId",
+          "value": 23
+        },
+        {
+          "name": "InvalidGracePeriod",
+          "value": 24
+        },
+        {
+          "name": "VkVersionNotFound",
+          "value": 25
+        },
+        {
+          "name": "VkVersionRetired",
+          "value": 26
+        }
+      ]
+    }
+  },
+  "events": [
+    {
+      "name": "admin_proposal_cancelled",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "admin_proposal_cancelled",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "current_admin",
+            "type": "unknown"
+          },
+          {
+            "expression": "pending_admin",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "admin_proposed",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "admin_proposed",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "current_admin",
+            "type": "unknown"
+          },
+          {
+            "expression": "new_admin.clone()",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "admin_transferred",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "admin_transferred",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "old_admin",
+            "type": "unknown"
+          },
+          {
+            "expression": "new_admin",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "circuit_status_updated",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "circuit_status_updated",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "circuit_id",
+          "type": "unknown"
+        }
+      ],
+      "payload": {
+        "format": "single",
+        "fields": [
+          {
+            "expression": "status",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "governance_configured",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "governance_configured",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "threshold",
+            "type": "u32"
+          },
+          {
+            "expression": "delay_ledgers",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "proof_verification_failed",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "proof_verification_failed",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "reason",
+          "type": "unknown"
+        }
+      ],
+      "payload": {
+        "format": "single",
+        "fields": [
+          {
+            "expression": "count",
+            "type": "u32"
+          }
+        ]
+      }
+    },
+    {
+      "name": "proof_verified",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "proof_verified",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "single",
+        "fields": [
+          {
+            "expression": "proof_hash.clone()",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "proof_verified_by_id",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "proof_verified_by_id",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "circuit_id",
+          "type": "unknown"
+        }
+      ],
+      "payload": {
+        "format": "single",
+        "fields": [
+          {
+            "expression": "proof_hash.clone()",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "proof_verified_with_vk",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "proof_verified_with_vk",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "proof_hash",
+            "type": "unknown"
+          },
+          {
+            "expression": "vk_entry.version",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "upgrade_executed",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "upgrade_executed",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "single",
+        "fields": [
+          {
+            "expression": "wasm_hash",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "upgrade_proposed",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "upgrade_proposed",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "wasm_hash",
+            "type": "unknown"
+          },
+          {
+            "expression": "approvals",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "verifier_paused",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "verifier_paused",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "single",
+        "fields": [
+          {
+            "expression": "admin",
+            "type": "Address"
+          }
+        ]
+      }
+    },
+    {
+      "name": "verifier_unpaused",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "verifier_unpaused",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "single",
+        "fields": [
+          {
+            "expression": "admin",
+            "type": "Address"
+          }
+        ]
+      }
+    },
+    {
+      "name": "vk_deprecated",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "vk_deprecated",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "circuit_id",
+          "type": "unknown"
+        }
+      ],
+      "payload": {
+        "format": "single",
+        "fields": [
+          {
+            "expression": "env.ledger().sequence()",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "vk_grace_configured",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "vk_grace_configured",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "single",
+        "fields": [
+          {
+            "expression": "DEFAULT_VK_GRACE_LEDGERS",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "vk_set",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "vk_set",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "circuit",
+          "type": "unknown"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "entry.hash.clone()",
+            "type": "unknown"
+          },
+          {
+            "expression": "version",
+            "type": "u32"
+          },
+          {
+            "expression": "entry.activated_at",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "vk_updated",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "vk_updated",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "circuit_id",
+          "type": "unknown"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "entry.hash.clone()",
+            "type": "unknown"
+          },
+          {
+            "expression": "version",
+            "type": "u32"
+          },
+          {
+            "expression": "entry.activated_at",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "vk_version_retirement_scheduled",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "vk_version_retirement_scheduled",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "circuit_id",
+          "type": "unknown"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "version",
+            "type": "u32"
+          },
+          {
+            "expression": "record.retired_at",
+            "type": "unknown"
+          }
+        ]
+      }
+    }
+  ]
+}

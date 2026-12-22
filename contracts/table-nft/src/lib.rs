@@ -1,16 +1,24 @@
 #![no_std]
 #![allow(deprecated)]
+//! Table Nft Soroban contract.
+//!
+//! Exposes the on-chain table nft API used by StellPoker.
+
 
 use soroban_sdk::{
     contract, contracterror, contractimpl, contracttype, token, Address, Env, String, Symbol, Vec,
 };
 
+/// Max rake bps constant.
 pub const MAX_RAKE_BPS: u32 = 500; // 5% maximum rake
+/// Max players limit constant.
 pub const MAX_PLAYERS_LIMIT: u32 = 6;
+/// Seconds per day constant.
 pub const SECONDS_PER_DAY: u64 = 86_400;
 
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
+/// Struct table rules.
 pub struct TableRules {
     pub min_buy_in: i128,
     pub max_buy_in: i128,
@@ -27,6 +35,7 @@ pub struct TableRules {
 
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
+/// Struct table aesthetics.
 pub struct TableAesthetics {
     pub table_name: String,
     pub felt_color: String,
@@ -39,6 +48,7 @@ pub struct TableAesthetics {
 
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
+/// Struct rental listing.
 pub struct RentalListing {
     pub is_listed: bool,
     pub price_per_day: i128,
@@ -49,6 +59,7 @@ pub struct RentalListing {
 
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
+/// Struct table rental.
 pub struct TableRental {
     pub renter: Address,
     pub rent_price: i128,
@@ -60,19 +71,33 @@ pub struct TableRental {
 
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
+/// Enum data key.
 pub enum DataKey {
+    /// Admin.
     Admin,
+    /// Name.
     Name,
+    /// Symbol.
     Symbol,
+    /// Total supply.
     TotalSupply,
+    /// Owner.
     Owner(u32),
+    /// Balance.
     Balance(Address),
+    /// Approved.
     Approved(u32),
+    /// Operator approval.
     OperatorApproval(Address, Address), // (Owner, Operator)
+    /// Rules.
     Rules(u32),
+    /// Aesthetics.
     Aesthetics(u32),
+    /// Rental listing.
     RentalListing(u32),
+    /// Active rental.
     ActiveRental(u32),
+    /// Table ids.
     TableIds,
     /// Address (normally the poker-table contract) allowed to report hand
     /// lifecycle events for every table token.
@@ -97,22 +122,39 @@ pub struct PendingTransfer {
 #[contracterror]
 #[derive(Copy, Clone, Debug, Eq, PartialEq, PartialOrd, Ord)]
 #[repr(u32)]
+/// Enum table nft error.
 pub enum TableNftError {
+    /// Not initialized.
     NotInitialized = 1,
+    /// Already initialized.
     AlreadyInitialized = 2,
+    /// Unauthorized.
     Unauthorized = 3,
+    /// Token not found.
     TokenNotFound = 4,
+    /// Token already exists.
     TokenAlreadyExists = 5,
+    /// Rake bps exceeds max.
     RakeBpsExceedsMax = 6,
+    /// Invalid table config.
     InvalidTableConfig = 7,
+    /// Table already rented.
     TableAlreadyRented = 8,
+    /// Table not rented.
     TableNotRented = 9,
+    /// Rental not listed.
     RentalNotListed = 10,
+    /// Invalid rental duration.
     InvalidRentalDuration = 11,
+    /// Rental expired.
     RentalExpired = 12,
+    /// Rental still active.
     RentalStillActive = 13,
+    /// Cannot transfer rented table.
     CannotTransferRentedTable = 14,
+    /// Invalid payment.
     InvalidPayment = 15,
+    /// Invalid amount.
     InvalidAmount = 16,
     /// A hand is in flight, so ownership cannot change right now.
     HandInProgress = 17,
@@ -129,6 +171,7 @@ pub enum TableNftError {
 }
 
 #[contract]
+/// Struct table nft contract.
 pub struct TableNftContract;
 
 #[contractimpl]
@@ -244,7 +287,7 @@ impl TableNftContract {
     ///
     /// Only succeeds while the table is idle: it fails if the table is
     /// actively leased or a hand is in flight. To hand a table over while a
-    /// hand is running, use [`Self::queue_transfer`], which completes the
+    /// hand is running, use `Self::queue_transfer`, which completes the
     /// transfer once the hand ends.
     pub fn transfer(
         env: Env,
@@ -379,7 +422,7 @@ impl TableNftContract {
 
     /// Queue a transfer to run when the in-flight hand completes.
     ///
-    /// Authorization matches [`Self::transfer`] (owner, approved address or
+    /// Authorization matches `Self::transfer` (owner, approved address or
     /// operator). It only applies while a hand is running; when the table is
     /// idle, call `transfer` directly. While a transfer is queued, new leases
     /// are rejected so the hand-over cannot be blocked by a fresh rental.

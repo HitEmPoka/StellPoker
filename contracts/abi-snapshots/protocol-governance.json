@@ -1,0 +1,708 @@
+{
+  "schema": "stellpoker.contract-abi/v1",
+  "contract": "protocol-governance",
+  "contract_struct": "ProtocolGovernanceContract",
+  "functions": [
+    {
+      "name": "cast_vote",
+      "inputs": [
+        {
+          "name": "voter",
+          "type": "Address"
+        },
+        {
+          "name": "proposal_id",
+          "type": "u32"
+        },
+        {
+          "name": "vote",
+          "type": "VoteType"
+        }
+      ],
+      "output": "Result<(), GovernanceError>"
+    },
+    {
+      "name": "execute_proposal",
+      "inputs": [
+        {
+          "name": "proposal_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<(), GovernanceError>"
+    },
+    {
+      "name": "get_active_params",
+      "inputs": [],
+      "output": "Result<ActiveProtocolParams, GovernanceError>"
+    },
+    {
+      "name": "get_proposal",
+      "inputs": [
+        {
+          "name": "proposal_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<Proposal, GovernanceError>"
+    },
+    {
+      "name": "get_total_staked",
+      "inputs": [],
+      "output": "i128"
+    },
+    {
+      "name": "get_voting_power",
+      "inputs": [
+        {
+          "name": "account",
+          "type": "Address"
+        }
+      ],
+      "output": "i128"
+    },
+    {
+      "name": "has_voted",
+      "inputs": [
+        {
+          "name": "proposal_id",
+          "type": "u32"
+        },
+        {
+          "name": "account",
+          "type": "Address"
+        }
+      ],
+      "output": "bool"
+    },
+    {
+      "name": "initialize",
+      "inputs": [
+        {
+          "name": "admin",
+          "type": "Address"
+        },
+        {
+          "name": "governance_token",
+          "type": "Address"
+        },
+        {
+          "name": "config",
+          "type": "GovernanceConfig"
+        },
+        {
+          "name": "initial_params",
+          "type": "ActiveProtocolParams"
+        }
+      ],
+      "output": "Result<(), GovernanceError>"
+    },
+    {
+      "name": "propose",
+      "inputs": [
+        {
+          "name": "proposer",
+          "type": "Address"
+        },
+        {
+          "name": "action",
+          "type": "ProposalAction"
+        },
+        {
+          "name": "title",
+          "type": "String"
+        },
+        {
+          "name": "description",
+          "type": "String"
+        }
+      ],
+      "output": "Result<u32, GovernanceError>"
+    },
+    {
+      "name": "queue_proposal",
+      "inputs": [
+        {
+          "name": "proposal_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<(), GovernanceError>"
+    },
+    {
+      "name": "stake",
+      "inputs": [
+        {
+          "name": "player",
+          "type": "Address"
+        },
+        {
+          "name": "amount",
+          "type": "i128"
+        }
+      ],
+      "output": "Result<(), GovernanceError>"
+    },
+    {
+      "name": "unstake",
+      "inputs": [
+        {
+          "name": "player",
+          "type": "Address"
+        },
+        {
+          "name": "amount",
+          "type": "i128"
+        }
+      ],
+      "output": "Result<(), GovernanceError>"
+    }
+  ],
+  "types": {
+    "ActiveProtocolParams": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "default_rake_bps",
+          "type": "u32"
+        },
+        {
+          "name": "max_rake_bps",
+          "type": "u32"
+        },
+        {
+          "name": "committee_min_stake",
+          "type": "i128"
+        },
+        {
+          "name": "committee_reward_rate_bps",
+          "type": "u32"
+        },
+        {
+          "name": "committee_slash_penalty_bps",
+          "type": "u32"
+        },
+        {
+          "name": "circuit_verifier",
+          "type": "Address"
+        },
+        {
+          "name": "circuit_hash",
+          "type": "BytesN<32>"
+        },
+        {
+          "name": "table_min_buy_in_floor",
+          "type": "i128"
+        },
+        {
+          "name": "table_max_players_limit",
+          "type": "u32"
+        },
+        {
+          "name": "table_min_timeout_seconds",
+          "type": "u32"
+        },
+        {
+          "name": "table_max_rebuys_limit",
+          "type": "u32"
+        }
+      ]
+    },
+    "CircuitPayload": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "new_verifier",
+          "type": "Address"
+        },
+        {
+          "name": "new_circuit_hash",
+          "type": "BytesN<32>"
+        },
+        {
+          "name": "description",
+          "type": "String"
+        }
+      ]
+    },
+    "CommitteePayload": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "min_stake",
+          "type": "i128"
+        },
+        {
+          "name": "reward_rate_bps",
+          "type": "u32"
+        },
+        {
+          "name": "slash_penalty_bps",
+          "type": "u32"
+        }
+      ]
+    },
+    "DataKey": {
+      "kind": "enum",
+      "variants": [
+        {
+          "name": "Admin"
+        },
+        {
+          "name": "GovernanceToken"
+        },
+        {
+          "name": "Config"
+        },
+        {
+          "name": "NextProposalId"
+        },
+        {
+          "name": "TotalStaked"
+        },
+        {
+          "name": "StakedBalance",
+          "fields": [
+            "Address"
+          ]
+        },
+        {
+          "name": "Proposal",
+          "fields": [
+            "u32"
+          ]
+        },
+        {
+          "name": "HasVoted",
+          "fields": [
+            "u32",
+            "Address"
+          ]
+        },
+        {
+          "name": "ActiveParams"
+        }
+      ]
+    },
+    "GovernanceConfig": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "proposal_threshold",
+          "type": "i128"
+        }
+      ]
+    },
+    "Proposal": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "id",
+          "type": "u32"
+        },
+        {
+          "name": "proposer",
+          "type": "Address"
+        },
+        {
+          "name": "action",
+          "type": "ProposalAction"
+        },
+        {
+          "name": "title",
+          "type": "String"
+        },
+        {
+          "name": "description",
+          "type": "String"
+        },
+        {
+          "name": "start_ledger",
+          "type": "u32"
+        },
+        {
+          "name": "end_ledger",
+          "type": "u32"
+        },
+        {
+          "name": "execution_after_ledger",
+          "type": "u32"
+        },
+        {
+          "name": "for_votes",
+          "type": "i128"
+        },
+        {
+          "name": "against_votes",
+          "type": "i128"
+        },
+        {
+          "name": "abstain_votes",
+          "type": "i128"
+        },
+        {
+          "name": "status",
+          "type": "ProposalStatus"
+        }
+      ]
+    },
+    "ProposalAction": {
+      "kind": "enum",
+      "variants": [
+        {
+          "name": "SetRakePercentage",
+          "fields": [
+            "RakePayload"
+          ]
+        },
+        {
+          "name": "SetCommitteeRewards",
+          "fields": [
+            "CommitteePayload"
+          ]
+        },
+        {
+          "name": "ProposeCircuitUpgrade",
+          "fields": [
+            "CircuitPayload"
+          ]
+        },
+        {
+          "name": "SetTableConfigLimits",
+          "fields": [
+            "TableLimitsPayload"
+          ]
+        }
+      ]
+    },
+    "ProposalStatus": {
+      "kind": "enum",
+      "variants": [
+        {
+          "name": "Pending"
+        },
+        {
+          "name": "Active"
+        },
+        {
+          "name": "Defeated"
+        },
+        {
+          "name": "Succeeded"
+        },
+        {
+          "name": "Queued"
+        },
+        {
+          "name": "Executed"
+        },
+        {
+          "name": "Cancelled"
+        }
+      ]
+    },
+    "RakePayload": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "default_rake_bps",
+          "type": "u32"
+        },
+        {
+          "name": "max_rake_bps",
+          "type": "u32"
+        }
+      ]
+    },
+    "TableLimitsPayload": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "min_buy_in_floor",
+          "type": "i128"
+        },
+        {
+          "name": "max_players_limit",
+          "type": "u32"
+        },
+        {
+          "name": "min_action_timeout_seconds",
+          "type": "u32"
+        },
+        {
+          "name": "max_rebuys_limit",
+          "type": "u32"
+        }
+      ]
+    },
+    "VoteType": {
+      "kind": "enum",
+      "variants": [
+        {
+          "name": "Against",
+          "value": 0
+        },
+        {
+          "name": "For",
+          "value": 1
+        },
+        {
+          "name": "Abstain",
+          "value": 2
+        }
+      ]
+    }
+  },
+  "errors": {
+    "GovernanceError": {
+      "variants": [
+        {
+          "name": "NotInitialized",
+          "value": 1
+        },
+        {
+          "name": "AlreadyInitialized",
+          "value": 2
+        },
+        {
+          "name": "Unauthorized",
+          "value": 3
+        },
+        {
+          "name": "InsufficientVotingPower",
+          "value": 4
+        },
+        {
+          "name": "ProposalNotFound",
+          "value": 5
+        },
+        {
+          "name": "ProposalNotActive",
+          "value": 6
+        },
+        {
+          "name": "AlreadyVoted",
+          "value": 7
+        },
+        {
+          "name": "VotingNotEnded",
+          "value": 8
+        },
+        {
+          "name": "QuorumNotMet",
+          "value": 9
+        },
+        {
+          "name": "ProposalNotPassed",
+          "value": 10
+        },
+        {
+          "name": "TimelockNotElapsed",
+          "value": 11
+        },
+        {
+          "name": "ProposalAlreadyExecuted",
+          "value": 12
+        },
+        {
+          "name": "InvalidStatus",
+          "value": 13
+        },
+        {
+          "name": "InvalidConfig",
+          "value": 14
+        },
+        {
+          "name": "InvalidAmount",
+          "value": 15
+        }
+      ]
+    }
+  },
+  "events": [
+    {
+      "name": "gov_initialized",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "gov_initialized",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "admin",
+            "type": "Address"
+          },
+          {
+            "expression": "governance_token",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "proposal_created",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "proposal_created",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "proposal_id",
+            "type": "unknown"
+          },
+          {
+            "expression": "proposer",
+            "type": "unknown"
+          },
+          {
+            "expression": "start_ledger",
+            "type": "unknown"
+          },
+          {
+            "expression": "end_ledger",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "proposal_executed",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "proposal_executed",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "single",
+        "fields": [
+          {
+            "expression": "proposal_id",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "proposal_queued",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "proposal_queued",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "proposal_id",
+            "type": "unknown"
+          },
+          {
+            "expression": "proposal.execution_after_ledger",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "tokens_staked",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "tokens_staked",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "player",
+            "type": "Address"
+          },
+          {
+            "expression": "amount",
+            "type": "i128"
+          },
+          {
+            "expression": "new_staked",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "tokens_unstaked",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "tokens_unstaked",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "player",
+            "type": "Address"
+          },
+          {
+            "expression": "amount",
+            "type": "i128"
+          },
+          {
+            "expression": "new_staked",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "vote_cast",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "vote_cast",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "proposal_id",
+            "type": "unknown"
+          },
+          {
+            "expression": "voter",
+            "type": "unknown"
+          },
+          {
+            "expression": "voting_power",
+            "type": "unknown"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,5 +1,9 @@
 #![no_std]
 #![allow(deprecated)]
+//! Committee Registry Soroban contract.
+//!
+//! Exposes the on-chain committee registry API used by StellPoker.
+
 
 use soroban_sdk::{
     contract, contractimpl, contracttype, token, Address, BytesN, Env, Symbol, Vec,
@@ -23,6 +27,7 @@ pub struct CommitteeRegistryContract;
 
 #[contracttype]
 #[derive(Clone, Debug)]
+/// Struct committee member.
 pub struct CommitteeMember {
     pub address: Address,
     pub stake: i128,
@@ -48,6 +53,7 @@ pub struct CommitteeMember {
 
 #[contracttype]
 #[derive(Clone, Debug)]
+/// Struct committee epoch.
 pub struct CommitteeEpoch {
     pub epoch_id: u32,
     pub members: Vec<Address>,
@@ -58,14 +64,19 @@ pub struct CommitteeEpoch {
 
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
+/// Enum game phase.
 pub enum GamePhase {
+    /// Deal.
     Deal,
+    /// Reveal.
     Reveal,
+    /// Showdown.
     Showdown,
 }
 
 #[contracttype]
 #[derive(Clone, Debug)]
+/// Struct game liveness.
 pub struct GameLiveness {
     pub game_id: u32,
     pub phase: GamePhase,
@@ -76,6 +87,7 @@ pub struct GameLiveness {
 
 #[contracttype]
 #[derive(Clone, Debug)]
+/// Struct timeout config.
 pub struct TimeoutConfig {
     pub deal_ledgers: u32,
     pub reveal_ledgers: u32,
@@ -99,17 +111,28 @@ pub struct FeePoolState {
 
 #[contracttype]
 #[derive(Clone, Debug)]
+/// Enum registry key.
 pub enum RegistryKey {
+    /// Admin.
     Admin,
+    /// Stake token.
     StakeToken,
+    /// Min stake.
     MinStake,
+    /// Member.
     Member(Address),
+    /// Current epoch.
     CurrentEpoch,
+    /// Epoch.
     Epoch(u32),
     SlashEvent(u32), // slash event counter
+    /// Timeout config.
     TimeoutConfig,
+    /// Game.
     Game(u32),
+    /// Paused.
     Paused,
+    /// All members.
     AllMembers,
     /// Rake deposited but not yet split among active nodes.
     FeePool,

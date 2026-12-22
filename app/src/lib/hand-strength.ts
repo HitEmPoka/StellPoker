@@ -4,15 +4,16 @@ import { bestHandRank } from "./hand-rank";
 export type HandStrength = "strong" | "marginal" | "weak" | "drawing-dead";
 
 const CATEGORY_STRENGTH: Record<number, HandStrength> = {
-  9: "strong",
-  8: "strong",
-  7: "strong",
-  6: "strong",
-  5: "strong",
-  4: "strong",
-  3: "strong",
-  2: "marginal",
-  1: "weak",
+  9: "strong", // royal flush
+  8: "strong", // straight flush
+  7: "strong", // four of a kind
+  6: "strong", // full house
+  5: "strong", // flush
+  4: "strong", // straight
+  3: "strong", // three of a kind
+  2: "strong", // two pair
+  1: "marginal", // one pair
+  0: "weak", // high card
 };
 
 /** Classify Hand Strength.
@@ -59,7 +60,8 @@ export function classifyHandStrength(holeCards: [number, number], boardCards: nu
 
   const strength = CATEGORY_STRENGTH[hand.category];
   if (strength === "strong") return "strong";
-  if (hand.category === 1) {
+  if (hand.category === 0) {
+    // High card: an ace-high (or two broadway cards) hand is only marginal.
     const ranks = allCards.map((c) => (c % 13) + 2).sort((a, b) => b - a);
     if (ranks[0] >= 14) return "marginal";
     if (ranks[0] >= 12 && ranks[1] >= 12) return "marginal";

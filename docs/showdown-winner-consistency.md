@@ -22,19 +22,19 @@ rule to each set of scores, and compares `(winner_index, tie_mask)`.
 A difference in a kicker-free category (high card, straight, flush, full house,
 straight flush, royal flush) also fails.
 
-## Known divergence
+## Kicker agreement (resolved in Issue #989)
 
-The circuit's `score_five` (`circuits/lib/src/cards.nr`) encodes no kickers for one
-pair, two pair, three of a kind or four of a kind. Two seats making a pair of aces
-tie in the circuit even when one has a king kicker and the other a queen. The
-contract's evaluator separates them. `circuit_ignores_the_kicker_on_a_pair_the_contract_ranks`
-pins a concrete deal.
+Historically the circuit's `score_five` (`circuits/lib/src/cards.nr`) encoded no
+kickers for one pair, two pair, three of a kind or four of a kind, so two seats
+making a pair of aces tied in the circuit even when one had a king kicker and the
+other a queen. The contract's evaluator separated them.
 
-The suite only counts these cases rather than failing on them. Fixing the circuit
-is a larger change: its rank table (`rank_table.nr`) is generated from the same
-scoring, and ranking every kicker distinctly needs about 7,500 scores, more than the
-table's 4,096 leaves. `strict_agreement_including_kicker_ties` is the same run with every
-divergence a failure. It is `#[ignore]`d; enable it when the circuit encodes kickers.
+Issue #989 extended the circuit's `score_five` and `score_five_bitwise` to encode
+full kickers, and regenerated its rank table (`rank_table.nr`) with the 7,462
+distinct scores that layout produces (padded to 8,192 leaves, depth 13). The
+divergence is closed: `strict_agreement_including_kicker_ties` runs unconditionally
+and must report zero kicker-blind results, and
+`circuit_and_contract_agree_on_the_kicker_of_a_pair` pins a concrete deal.
 
 ## Running it
 
@@ -45,9 +45,6 @@ cargo test -p stellar-zk-cards showdown_winner_consistency -- --nocapture
 # More deals, or another seed
 SHOWDOWN_CONSISTENCY_ITERATIONS=250000 SHOWDOWN_CONSISTENCY_SEED=42 \
   cargo test -p stellar-zk-cards --release showdown_winner_consistency -- --nocapture
-
-# See how many deals hit the known divergence
-cargo test -p stellar-zk-cards showdown_winner_consistency -- --ignored --nocapture
 ```
 
 The result line is `[showdown-consistency] iterations=... seed=... exact=... kicker_blind=...`.

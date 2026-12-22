@@ -130,22 +130,27 @@ export function preflopStrength(hole: readonly [number, number]): number {
 /**
  * Floor score for each made-hand category.
  *
- * Deliberately not a straight line from 1 to 9: the jump from high card to a
- * pair is the single biggest step in how playable a hand is, while the top
- * categories are all "just bet it" and barely need separating. Spacing them
- * this way is what lets one set of thresholds distinguish a bot that calls
- * with any pair from one that needs two pair to raise.
+ * Deliberately not a straight line from high card to straight flush: the jump
+ * from high card to a pair is the single biggest step in how playable a hand
+ * is, while the top categories are all "just bet it" and barely need
+ * separating. Spacing them this way is what lets one set of thresholds
+ * distinguish a bot that calls with any pair from one that needs two pair to
+ * raise.
+ *
+ * Keys match `HandRank.category` from `hand-rank.ts` (0 = high card .. 9 =
+ * royal flush).
  */
 const CATEGORY_SCORE: Record<number, number> = {
-  1: 0.1, // high card
-  2: 0.38, // pair
-  3: 0.58, // two pair
-  4: 0.72, // trips
-  5: 0.82, // straight
-  6: 0.88, // flush
-  7: 0.93, // full house
-  8: 0.97, // quads
-  9: 1.0, // straight flush
+  0: 0.1, // high card
+  1: 0.38, // one pair
+  2: 0.58, // two pair
+  3: 0.72, // three of a kind
+  4: 0.82, // straight
+  5: 0.88, // flush
+  6: 0.93, // full house
+  7: 0.97, // four of a kind
+  8: 1.0, // straight flush
+  9: 1.0, // royal flush
 };
 
 /** How much the top tiebreak rank can lift a hand within its category. */
@@ -170,7 +175,8 @@ export function postflopStrength(
   }
 
   const base = CATEGORY_SCORE[rank.category] ?? 0.1;
-  const kicker = ((rank.tiebreak[0] ?? 2) - 2) / 12;
+  // Tiebreak ranks use the shared 0 (deuce) .. 12 (ace) index.
+  const kicker = (rank.tiebreak[0] ?? 0) / 12;
   return Math.max(0, Math.min(1, base + kicker * KICKER_WEIGHT));
 }
 

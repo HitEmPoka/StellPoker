@@ -1,0 +1,252 @@
+{
+  "schema": "stellpoker.contract-abi/v1",
+  "contract": "token-gated-table",
+  "contract_struct": "TokenAllowlistContract",
+  "functions": [
+    {
+      "name": "add_token",
+      "inputs": [
+        {
+          "name": "admin",
+          "type": "Address"
+        },
+        {
+          "name": "token_address",
+          "type": "Address"
+        },
+        {
+          "name": "min_decimals",
+          "type": "u32"
+        }
+      ],
+      "output": "void"
+    },
+    {
+      "name": "can_join",
+      "inputs": [
+        {
+          "name": "_player",
+          "type": "Address"
+        },
+        {
+          "name": "token_address",
+          "type": "Address"
+        }
+      ],
+      "output": "bool"
+    },
+    {
+      "name": "get_token_info",
+      "inputs": [
+        {
+          "name": "token_address",
+          "type": "Address"
+        }
+      ],
+      "output": "Option<TokenInfo>"
+    },
+    {
+      "name": "initialize",
+      "inputs": [
+        {
+          "name": "admin",
+          "type": "Address"
+        }
+      ],
+      "output": "void"
+    },
+    {
+      "name": "is_allowed",
+      "inputs": [
+        {
+          "name": "token_address",
+          "type": "Address"
+        }
+      ],
+      "output": "bool"
+    },
+    {
+      "name": "list_enabled_tokens",
+      "inputs": [],
+      "output": "Vec<Address>"
+    },
+    {
+      "name": "list_tokens",
+      "inputs": [],
+      "output": "Vec<Address>"
+    },
+    {
+      "name": "remove_token",
+      "inputs": [
+        {
+          "name": "admin",
+          "type": "Address"
+        },
+        {
+          "name": "token_address",
+          "type": "Address"
+        }
+      ],
+      "output": "void"
+    },
+    {
+      "name": "set_token_enabled",
+      "inputs": [
+        {
+          "name": "admin",
+          "type": "Address"
+        },
+        {
+          "name": "token_address",
+          "type": "Address"
+        },
+        {
+          "name": "enabled",
+          "type": "bool"
+        }
+      ],
+      "output": "void"
+    },
+    {
+      "name": "transfer_admin",
+      "inputs": [
+        {
+          "name": "current_admin",
+          "type": "Address"
+        },
+        {
+          "name": "new_admin",
+          "type": "Address"
+        }
+      ],
+      "output": "void"
+    }
+  ],
+  "types": {
+    "AllowlistKey": {
+      "kind": "enum",
+      "variants": [
+        {
+          "name": "Admin"
+        },
+        {
+          "name": "Token",
+          "fields": [
+            "Address"
+          ]
+        },
+        {
+          "name": "AllTokens"
+        }
+      ]
+    },
+    "TokenInfo": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "token_address",
+          "type": "Address"
+        },
+        {
+          "name": "enabled",
+          "type": "bool"
+        }
+      ]
+    }
+  },
+  "errors": {},
+  "events": [
+    {
+      "name": "admin_transferred",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "admin_transferred",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "current_admin",
+            "type": "unknown"
+          },
+          {
+            "expression": "new_admin",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "token_added",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "token_added",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "token_address",
+            "type": "unknown"
+          },
+          {
+            "expression": "min_decimals",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "token_removed",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "token_removed",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "single",
+        "fields": [
+          {
+            "expression": "token_address",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "token_status_changed",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "token_status_changed",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "token_address",
+            "type": "unknown"
+          },
+          {
+            "expression": "enabled",
+            "type": "unknown"
+          }
+        ]
+      }
+    }
+  ]
+}

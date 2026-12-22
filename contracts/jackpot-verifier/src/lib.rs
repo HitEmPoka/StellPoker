@@ -1,5 +1,9 @@
 #![no_std]
 #![allow(deprecated)]
+//! Jackpot Verifier Soroban contract.
+//!
+//! Exposes the on-chain jackpot verifier API used by StellPoker.
+
 
 use soroban_sdk::{
     contract, contracterror, contractimpl, contracttype, xdr::ToXdr, Address, Bytes, BytesN, Env,
@@ -37,19 +41,29 @@ pub struct JackpotVerifierContract;
 
 #[contracttype]
 #[derive(Clone, Debug, PartialEq)]
+/// Enum jackpot type.
 pub enum JackpotType {
+    /// Bad beat.
     BadBeat,
+    /// Royal flush.
     RoyalFlush,
+    /// Straight flush.
     StraightFlush,
+    /// Four of akind.
     FourOfAKind,
+    /// Full house.
     FullHouse,
+    /// Flush.
     Flush,
+    /// Straight.
     Straight,
+    /// Custom.
     Custom(Symbol),
 }
 
 #[contracttype]
 #[derive(Clone, Debug)]
+/// Struct jackpot hand data.
 pub struct JackpotHandData {
     /// Seat index of the player claiming the jackpot
     pub claimant_seat: u32,
@@ -77,6 +91,7 @@ pub struct JackpotHandData {
 
 #[contracttype]
 #[derive(Clone, Debug)]
+/// Struct jackpot config.
 pub struct JackpotConfig {
     /// Minimum hand category required for bad-beat (e.g. 7 = FourOfAKind)
     pub min_bad_beat_category: u32,
@@ -95,6 +110,7 @@ pub struct JackpotConfig {
 
 #[contracttype]
 #[derive(Clone, Debug)]
+/// Struct verification result.
 pub struct VerificationResult {
     pub qualifies: bool,
     pub jackpot_type: JackpotType,
@@ -104,12 +120,19 @@ pub struct VerificationResult {
 
 #[contracttype]
 #[derive(Clone)]
+/// Enum data key.
 pub enum DataKey {
+    /// Admin.
     Admin,
+    /// Config.
     Config,
+    /// Vk.
     Vk(JackpotType),
+    /// Verified hand.
     VerifiedHand(BytesN<32>),
+    /// Jackpot pool balance.
     JackpotPoolBalance,
+    /// Paused.
     Paused,
     ClaimHistory(u32, u32), // (table_id, hand_number) -> claimant
 }
@@ -117,21 +140,37 @@ pub enum DataKey {
 #[contracterror]
 #[repr(u32)]
 #[derive(Copy, Clone, Debug, Eq, PartialEq)]
+/// Enum jackpot error.
 pub enum JackpotError {
+    /// Already initialized.
     AlreadyInitialized = 1,
+    /// Not initialized.
     NotInitialized = 2,
+    /// Not admin.
     NotAdmin = 3,
+    /// Not authorized.
     NotAuthorized = 4,
+    /// Proof size error.
     ProofSizeError = 5,
+    /// Public input size error.
     PublicInputSizeError = 6,
+    /// Verification failed.
     VerificationFailed = 7,
+    /// Hand data invalid.
     HandDataInvalid = 8,
+    /// Board incomplete.
     BoardIncomplete = 9,
+    /// Already claimed.
     AlreadyClaimed = 10,
+    /// Jackpot not qualified.
     JackpotNotQualified = 11,
+    /// Contract paused.
     ContractPaused = 12,
+    /// No vk for jackpot.
     NoVkForJackpot = 13,
+    /// Commitment mismatch.
     CommitmentMismatch = 14,
+    /// Invalid jackpot type.
     InvalidJackpotType = 15,
 }
 

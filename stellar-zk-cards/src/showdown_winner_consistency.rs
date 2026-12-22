@@ -11,11 +11,10 @@
 //! Results fall into three classes:
 //!
 //! * **Exact** - same `winner_index` and `tie_mask`.
-//! * **Kicker blind** - the declarations differ, but only because the circuit's
-//!   `score_five` (`circuits/lib/src/cards.nr`) does not encode kickers for
-//!   one pair, two pair, three of a kind or four of a kind. The circuit ties
-//!   seats the contract separates by kicker. Every seat the contract ranks best
-//!   is still in the circuit's `tie_mask`; the circuit only ever adds seats.
+//! * **Kicker blind** - retained as a diagnostic class: the declarations differ
+//!   only because the circuit's `score_five` (`circuits/lib/src/cards.nr`) tied
+//!   seats the contract separates by kicker. Since Issue #989 the circuit
+//!   encodes full kickers for every category, so this class must be empty.
 //! * **Hard** - anything else: the circuit drops or reorders a seat the
 //!   contract ranks best, or ties seats of different categories. This is a
 //!   failure.
@@ -23,8 +22,8 @@
 //! The suite fails on any hard divergence and on any divergence in a kicker-free
 //! category (high card, straight, flush, full house, straight flush, royal
 //! flush). Kicker-blind results are counted and reported so the nightly job
-//! tracks them; `strict_agreement_including_kicker_ties` is the ignored test
-//! that turns them into failures once the circuit encodes kickers.
+//! tracks them; `strict_agreement_including_kicker_ties` is the test that turns
+//! them into failures now that the circuit encodes kickers.
 //!
 //! Iterations and the seed come from the environment so the nightly job can run
 //! far more deals than a pull request does:
@@ -279,11 +278,9 @@ fn circuit_and_contract_agree_on_the_showdown_winner() {
     }
 }
 
-/// The same suite with every divergence a failure. Ignored while the circuit's
-/// `score_five` drops kickers; run it with `-- --ignored` to see the count, and
-/// remove the attribute when the circuit encodes them.
+/// The same suite with every divergence a failure. The circuit's `score_five`
+/// now encodes kickers (Issue #989), so this must hold unconditionally.
 #[test]
-#[ignore = "known divergence: circuit score_five has no kickers for pair, two pair, trips or quads"]
 fn strict_agreement_including_kicker_ties() {
     let iterations = env_u64("SHOWDOWN_CONSISTENCY_ITERATIONS", DEFAULT_ITERATIONS);
     let seed = env_u64("SHOWDOWN_CONSISTENCY_SEED", DEFAULT_SEED);
@@ -313,8 +310,8 @@ fn declaration_rule_matches_the_circuit() {
 }
 
 #[test]
-fn circuit_ignores_the_kicker_on_a_pair_the_contract_ranks() {
-    // Known divergence, pinned so it cannot change unnoticed.
+fn circuit_and_contract_agree_on_the_kicker_of_a_pair() {
+    // Regression pin for Issue #989: the circuit now encodes kickers.
     //
     // Board: 2c 5h 8d 9s Ah. Seat 0 holds Ac Qs, seat 1 holds Ad Kd: both
     // play a pair of aces, and seat 1 has the king kicker to seat 0's queen.
@@ -345,12 +342,12 @@ fn circuit_ignores_the_kicker_on_a_pair_the_contract_ranks() {
     assert_eq!(circuit_scores[0] >> 20, 1);
     assert_eq!(circuit_scores[1] >> 20, 1);
 
-    // The contract's evaluator separates them by kicker; the circuit's does not.
+    // Both evaluators separate them by kicker, in favour of seat 1.
     assert_eq!(declare_winner(&contract_scores), (1, 0b10));
-    assert_eq!(declare_winner(&circuit_scores), (0, 0b11));
+    assert_eq!(declare_winner(&circuit_scores), (1, 0b10));
     assert_eq!(
         classify(&contract_scores, &circuit_scores),
-        (Verdict::KickerBlind, 1)
+        (Verdict::Exact, 1)
     );
 }
 

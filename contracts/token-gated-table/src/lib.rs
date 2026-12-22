@@ -1,4 +1,8 @@
 #![no_std]
+//! Token Gated Table Soroban contract.
+//!
+//! Exposes the on-chain token gated table API used by StellPoker.
+
 use soroban_sdk::{contract, contractimpl, contracttype, token, Address, Env, Symbol, Vec};
 
 /// Token Allowlist Governance contract.
@@ -11,6 +15,7 @@ pub struct TokenAllowlistContract;
 
 #[contracttype]
 #[derive(Clone, Debug)]
+/// Struct token info.
 pub struct TokenInfo {
     pub token_address: Address,
     pub enabled: bool,
@@ -20,9 +25,13 @@ pub struct TokenInfo {
 
 #[contracttype]
 #[derive(Clone)]
+/// Enum allowlist key.
 pub enum AllowlistKey {
+    /// Admin.
     Admin,
+    /// Token.
     Token(Address),
+    /// All tokens.
     AllTokens,
 }
 

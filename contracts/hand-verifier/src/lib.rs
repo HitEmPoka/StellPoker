@@ -1,4 +1,8 @@
 #![no_std]
+//! Hand Verifier Soroban contract.
+//!
+//! Exposes the on-chain hand verifier API used by StellPoker.
+
 
 use soroban_sdk::{
     contract, contracterror, contractimpl, contracttype, Address, Bytes, BytesN, Env, Symbol, Vec,
@@ -9,15 +13,25 @@ use soroban_sdk::{
 #[derive(Copy, Clone, Debug, Eq, PartialEq, PartialOrd, Ord)]
 #[repr(u32)]
 pub enum HandCategory {
+    /// High card.
     HighCard = 0,
+    /// One pair.
     OnePair = 1,
+    /// Two pair.
     TwoPair = 2,
+    /// Three of akind.
     ThreeOfAKind = 3,
+    /// Straight.
     Straight = 4,
+    /// Flush.
     Flush = 5,
+    /// Full house.
     FullHouse = 6,
+    /// Four of akind.
     FourOfAKind = 7,
+    /// Straight flush.
     StraightFlush = 8,
+    /// Royal flush.
     RoyalFlush = 9,
 }
 
@@ -62,6 +76,7 @@ pub struct VerifiedHandRecord {
 
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
+/// Struct verification result.
 pub struct VerificationResult {
     pub valid: bool,
     pub hand_category: u32,
@@ -73,33 +88,51 @@ pub struct VerificationResult {
 
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
+/// Enum data key.
 pub enum DataKey {
+    /// Admin.
     Admin,
+    /// Zk verifier.
     ZkVerifier,
+    /// Verification fee.
     VerificationFee,
     /// (table_id, hand_id, claimant) -> VerifiedHandRecord
     VerifiedHand(u32, u64, Address),
+    /// Paused.
     Paused,
 }
 
 #[contracterror]
 #[derive(Copy, Clone, Debug, Eq, PartialEq, PartialOrd, Ord)]
 #[repr(u32)]
+/// Enum hand verifier error.
 pub enum HandVerifierError {
+    /// Already initialized.
     AlreadyInitialized = 1,
+    /// Not initialized.
     NotInitialized = 2,
+    /// Unauthorized.
     Unauthorized = 3,
+    /// Contract paused.
     ContractPaused = 4,
+    /// Invalid proof.
     InvalidProof = 5,
+    /// Invalid hand category.
     InvalidHandCategory = 6,
+    /// Invalid rank.
     InvalidRank = 7,
+    /// Already verified.
     AlreadyVerified = 8,
+    /// Empty batch.
     EmptyBatch = 9,
+    /// Batch size mismatch.
     BatchSizeMismatch = 10,
+    /// Invalid commitment.
     InvalidCommitment = 11,
 }
 
 #[contract]
+/// Struct hand verifier contract.
 pub struct HandVerifierContract;
 
 #[contractimpl]

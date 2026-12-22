@@ -1,5 +1,9 @@
 #![no_std]
 #![allow(deprecated)]
+//! Zk Verifier Soroban contract.
+//!
+//! Exposes the on-chain zk verifier API used by StellPoker.
+
 
 use soroban_sdk::{
     contract, contracterror, contractimpl, contracttype, xdr::ToXdr, Address, Bytes, BytesN, Env,
@@ -12,29 +16,29 @@ mod governance;
 /// Public input layout for each circuit type (field element positions):
 ///
 /// DealValid  (20 fields = 640 bytes):
-///   [0]  num_players
-///   [1]  deck_root
-///   [2..8)  hand_commitments[0..6]
-///   [8..14) dealt_card1_indices[0..6]
-///   [14..20) dealt_card2_indices[0..6]
+///   \[0\]  num_players
+///   \[1\]  deck_root
+///   \[2..8)  hand_commitments\[0..6\]
+///   \[8..14) dealt_card1_indices\[0..6\]
+///   \[14..20) dealt_card2_indices\[0..6\]
 ///
 /// RevealBoardValid  (25 fields = 800 bytes):
-///   [0]  deck_root
-///   [1]  num_revealed
-///   [2]  num_previously_used
-///   [3..19) previously_used_indices[0..16]
-///   [19..22) revealed_cards[0..3]
-///   [22..25) revealed_indices[0..3]
+///   \[0\]  deck_root
+///   \[1\]  num_revealed
+///   \[2\]  num_previously_used
+///   \[3..19) previously_used_indices\[0..16\]
+///   \[19..22) revealed_cards\[0..3\]
+///   \[22..25) revealed_indices\[0..3\]
 ///
 /// ShowdownValid  (27 fields = 864 bytes):
-///   [0]  num_active_players
-///   [1..7)  hand_commitments[0..6]
-///   [7..12) board_indices[0..5]
-///   [12] deck_root
-///   [13..19) hole_card1[0..6]
-///   [19..25) hole_card2[0..6]
-///   [25] winner_index
-///   [26] tie_mask
+///   \[0\]  num_active_players
+///   \[1..7)  hand_commitments\[0..6\]
+///   \[7..12) board_indices\[0..5\]
+///   \[12\] deck_root
+///   \[13..19) hole_card1\[0..6\]
+///   \[19..25) hole_card2\[0..6\]
+///   \[25\] winner_index
+///   \[26\] tie_mask
 
 const SHOWDOWN_FIELD_COUNT: u32 = 27;
 const SHOWDOWN_BYTES: u32 = SHOWDOWN_FIELD_COUNT * 32;
@@ -80,47 +84,79 @@ pub struct ZkVerifierContract;
 #[contracterror]
 #[repr(u32)]
 #[derive(Copy, Clone, Debug, Eq, PartialEq)]
+/// Enum verifier error.
 pub enum VerifierError {
+    /// Already initialized.
     AlreadyInitialized = 1,
+    /// Not initialized.
     NotInitialized = 2,
+    /// Not admin.
     NotAdmin = 3,
+    /// No vk for circuit.
     NoVkForCircuit = 4,
+    /// Vk parse error.
     VkParseError = 5,
+    /// Proof size error.
     ProofSizeError = 6,
+    /// Verification failed.
     VerificationFailed = 7,
+    /// Public input size error.
     PublicInputSizeError = 8,
+    /// Public input mismatch.
     PublicInputMismatch = 9,
+    /// Wrong commitment count.
     WrongCommitmentCount = 10,
+    /// Wrong board indices count.
     WrongBoardIndicesCount = 11,
+    /// Contract paused.
     ContractPaused = 12,
     // Governance (Issue #504): timelock + multi-sig gated upgrades.
+    /// Not an upgrade signer.
     NotAnUpgradeSigner = 13,
+    /// Not enough upgrade approvals.
     NotEnoughUpgradeApprovals = 14,
+    /// Upgrade timelock pending.
     UpgradeTimelockPending = 15,
+    /// No pending upgrade.
     NoPendingUpgrade = 16,
+    /// Invalid governance config.
     InvalidGovernanceConfig = 17,
+    /// Upgrade already approved.
     UpgradeAlreadyApproved = 18,
+    /// Invalid vk version.
     InvalidVkVersion = 19,
     // Multi-circuit VK hot-swap by ID
+    /// Unknown circuit id.
     UnknownCircuitId = 20,
+    /// Stale circuit id.
     StaleCircuitId = 21,
+    /// Unknown id.
     UnknownId = 22,
+    /// Stale id.
     StaleId = 23,
     // VK version registry and grace-period retirement (Issue #890).
+    /// Invalid grace period.
     InvalidGracePeriod = 24,
+    /// Vk version not found.
     VkVersionNotFound = 25,
+    /// Vk version retired.
     VkVersionRetired = 26,
 }
 
 #[contracttype]
 #[derive(Clone)]
+/// Enum circuit type.
 pub enum CircuitType {
+    /// Deal valid.
     DealValid,
+    /// Reveal board valid.
     RevealBoardValid,
+    /// Showdown valid.
     ShowdownValid,
 }
 
 impl CircuitType {
+    /// Default id.
     pub fn default_id(&self) -> u32 {
         match self {
             CircuitType::DealValid => 1,
@@ -135,8 +171,11 @@ impl CircuitType {
 #[derive(Copy, Clone, Debug, Eq, PartialEq)]
 #[repr(u32)]
 pub enum CircuitStatus {
+    /// Active.
     Active = 1,
+    /// Stale.
     Stale = 2,
+    /// Deprecated.
     Deprecated = 3,
 }
 
@@ -151,17 +190,28 @@ pub struct CircuitEntry {
 
 #[contracttype]
 #[derive(Clone)]
+/// Enum storage key.
 pub enum StorageKey {
+    /// Admin.
     Admin,
+    /// Vk.
     Vk(CircuitType),
+    /// Proof verified.
     ProofVerified(BytesN<32>),
+    /// Paused.
     Paused,
+    /// Upgrade signers.
     UpgradeSigners,
+    /// Upgrade threshold.
     UpgradeThreshold,
+    /// Upgrade delay.
     UpgradeDelay,
+    /// Pending upgrade.
     PendingUpgrade,
     // Multi-circuit VK registry by circuit ID
+    /// Vk by id.
     VkById(u32),
+    /// Circuit status.
     CircuitStatus(u32),
     /// Per-reason failure counter, incremented on each verification failure.
     FailureCounter(FailureReason),
@@ -230,9 +280,13 @@ pub struct PendingUpgrade {
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum FailureReason {
+    /// Bad vk.
     BadVk,
+    /// Bad proof.
     BadProof,
+    /// Malformed inputs.
     MalformedInputs,
+    /// Budget.
     Budget,
 }
 
@@ -922,9 +976,9 @@ impl ZkVerifierContract {
     /// hand_commitments match the supplied values (which get stored on-chain).
     ///
     /// Public output layout (field indices within public_inputs):
-    ///   [0]  num_players
-    ///   [1]  deck_root
-    ///   [2..8)  hand_commitments[0..6]
+    ///   \[0\]  num_players
+    ///   \[1\]  deck_root
+    ///   \[2..8)  hand_commitments\[0..6\]
     ///
     /// Malformed-input rejections increment the labeled failure counter and
     /// return `Ok(false)` (see `verify_proof` for the rollback rationale).
@@ -976,9 +1030,9 @@ impl ZkVerifierContract {
     /// revealed card values, and revealed indices match the supplied values.
     ///
     /// Public input/output layout:
-    ///   [0]  deck_root  (public input)
-    ///   [19..22) revealed_cards[0..3]  (public output)
-    ///   [22..25) revealed_indices[0..3]  (public output)
+    ///   \[0\]  deck_root  (public input)
+    ///   \[19..22) revealed_cards\[0..3\]  (public output)
+    ///   \[22..25) revealed_indices\[0..3\]  (public output)
     pub fn verify_reveal(
         env: Env,
         proof: Bytes,
@@ -1045,12 +1099,12 @@ impl ZkVerifierContract {
     /// (hand_commitments, board_indices, deck_root) match the on-chain state.
     ///
     /// Public input/output layout:
-    ///   [0]  num_active_players
-    ///   [1..7)  hand_commitments[0..6]
-    ///   [7..12) board_indices[0..5]
-    ///   [12] deck_root
-    ///   [25] winner_index
-    ///   [26] tie_mask
+    ///   \[0\]  num_active_players
+    ///   \[1..7)  hand_commitments\[0..6\]
+    ///   \[7..12) board_indices\[0..5\]
+    ///   \[12\] deck_root
+    ///   \[25\] winner_index
+    ///   \[26\] tie_mask
     pub fn verify_showdown(
         env: Env,
         proof: Bytes,

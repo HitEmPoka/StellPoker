@@ -423,6 +423,34 @@ fn score_five(mut ranks: [u32; 5], suits: [u32; 5]) -> u32 {
     let has_pair = (eq0 | eq1 | eq2 | eq3) & !has_three & !has_two_pairs & !has_four;
     let one_pair_rank = if eq0 { ranks[0] } else if eq1 { ranks[1] } else if eq2 { ranks[2] } else { ranks[3] };
 
+    // Kickers for the categories whose tie-break includes them (Issue #989).
+    let quad_kicker = if eq0 & eq1 & eq2 { ranks[4] } else { ranks[0] };
+
+    let mut trip_kickers: [u32; 2] = [0; 2];
+    let mut tk: u32 = 0;
+    for i in 0..5 {
+        if (ranks[i] != three_rank) & (tk < 2) {
+            trip_kickers[tk] = ranks[i];
+            tk = tk + 1;
+        }
+    }
+
+    let mut pair_kickers: [u32; 3] = [0; 3];
+    let mut pk: u32 = 0;
+    for i in 0..5 {
+        if (ranks[i] != one_pair_rank) & (pk < 3) {
+            pair_kickers[pk] = ranks[i];
+            pk = pk + 1;
+        }
+    }
+
+    let mut two_pair_kicker: u32 = 0;
+    for i in 0..5 {
+        if (ranks[i] != pair_rank_hi) & (ranks[i] != pair_rank_lo) {
+            two_pair_kicker = ranks[i];
+        }
+    }
+
     let tb = (ranks[0] << 16) | (ranks[1] << 12) | (ranks[2] << 8) | (ranks[3] << 4) | ranks[4];
 
     // Use conditional accumulation instead of early returns
@@ -435,19 +463,19 @@ fn score_five(mut ranks: [u32; 5], suits: [u32; 5]) -> u32 {
         categorized = true;
     }
     if !categorized & is_flush & (is_straight | is_wheel) {
-        let high = if is_wheel { 3 << 16 } else { tb };
+        let high = if is_wheel { 3 << 16 } else { ranks[0] << 16 };
         score = (8 << 20) | high;
         categorized = true;
     }
     if !categorized & has_four {
-        score = (7 << 20) | (four_rank << 16);
+        score = (7 << 20) | (four_rank << 4) | quad_kicker;
         categorized = true;
     }
     if !categorized & is_full_house {
         let fh = full_house_category();
         let tr = three_rank;
         let pr = full_house_pair_rank;
-        score = (fh << 20) | (tr << 8) | pr;
+        score = (fh << 20) | (tr << 4) | pr;
         categorized = true;
     }
     if !categorized & is_flush {
@@ -462,15 +490,19 @@ fn score_five(mut ranks: [u32; 5], suits: [u32; 5]) -> u32 {
         categorized = true;
     }
     if !categorized & has_three {
-        score = (3 << 20) | (three_rank << 16);
+        score = (3 << 20) | (three_rank << 8) | (trip_kickers[0] << 4) | trip_kickers[1];
         categorized = true;
     }
     if !categorized & has_two_pairs {
-        score = (2 << 20) | (pair_rank_hi << 12) | (pair_rank_lo << 8);
+        score = (2 << 20) | (pair_rank_hi << 8) | (pair_rank_lo << 4) | two_pair_kicker;
         categorized = true;
     }
     if !categorized & has_pair {
-        score = (1 << 20) | (one_pair_rank << 16);
+        score = (1 << 20)
+            | (one_pair_rank << 12)
+            | (pair_kickers[0] << 8)
+            | (pair_kickers[1] << 4)
+            | pair_kickers[2];
         categorized = true;
     }
     if !categorized {
@@ -566,6 +598,43 @@ fn score_five_bitwise(cards: [u32; 5]) -> u32 {
     let has_pair = (n_pairs == 1) & !has_three & !has_four;
     let is_full_house = has_three & (n_pairs >= 1);
 
+    // Kickers for the categories whose tie-break includes them (Issue #989).
+    let mut quad_kicker: u32 = 0;
+    for r in 0..NUM_RANKS {
+        let rank = (NUM_RANKS - 1) - r;
+        if (rank != four_rank) & (rank_count[rank] > 0) & (quad_kicker == 0) {
+            quad_kicker = rank;
+        }
+    }
+
+    let mut trip_kickers: [u32; 2] = [0; 2];
+    let mut tk: u32 = 0;
+    for r in 0..NUM_RANKS {
+        let rank = (NUM_RANKS - 1) - r;
+        if (rank != three_rank) & (rank_count[rank] > 0) & (tk < 2) {
+            trip_kickers[tk] = rank;
+            tk = tk + 1;
+        }
+    }
+
+    let mut pair_kickers: [u32; 3] = [0; 3];
+    let mut pk: u32 = 0;
+    for r in 0..NUM_RANKS {
+        let rank = (NUM_RANKS - 1) - r;
+        if (rank != pair_hi) & (rank_count[rank] > 0) & (pk < 3) {
+            pair_kickers[pk] = rank;
+            pk = pk + 1;
+        }
+    }
+
+    let mut two_pair_kicker: u32 = 0;
+    for r in 0..NUM_RANKS {
+        let rank = (NUM_RANKS - 1) - r;
+        if (rank != pair_hi) & (rank != pair_lo) & (rank_count[rank] > 0) & (two_pair_kicker == 0) {
+            two_pair_kicker = rank;
+        }
+    }
+
     let mut score: u32 = 0;
     let mut categorized = false;
 
@@ -574,19 +643,19 @@ fn score_five_bitwise(cards: [u32; 5]) -> u32 {
         categorized = true;
     }
     if !categorized & is_flush & (is_straight | is_wheel) {
-        let high = if is_wheel { 3 << 16 } else { tb };
+        let high = if is_wheel { 3 << 16 } else { straight_high << 16 };
         score = (8 << 20) | high; // straight flush
         categorized = true;
     }
     if !categorized & has_four {
-        score = (7 << 20) | (four_rank << 16); // four of a kind
+        score = (7 << 20) | (four_rank << 4) | quad_kicker; // four of a kind
         categorized = true;
     }
     if !categorized & is_full_house {
         let fh = full_house_category();
         let tr = three_rank;
         let ph = pair_hi;
-        score = (fh << 20) | (tr << 8) | ph; // full house
+        score = (fh << 20) | (tr << 4) | ph; // full house
         categorized = true;
     }
     if !categorized & is_flush {
@@ -601,15 +670,19 @@ fn score_five_bitwise(cards: [u32; 5]) -> u32 {
         categorized = true;
     }
     if !categorized & has_three {
-        score = (3 << 20) | (three_rank << 16); // three of a kind
+        score = (3 << 20) | (three_rank << 8) | (trip_kickers[0] << 4) | trip_kickers[1]; // three of a kind
         categorized = true;
     }
     if !categorized & has_two_pairs {
-        score = (2 << 20) | (pair_hi << 12) | (pair_lo << 8); // two pair
+        score = (2 << 20) | (pair_hi << 8) | (pair_lo << 4) | two_pair_kicker; // two pair
         categorized = true;
     }
     if !categorized & has_pair {
-        score = (1 << 20) | (pair_hi << 16); // one pair
+        score = (1 << 20)
+            | (pair_hi << 12)
+            | (pair_kickers[0] << 8)
+            | (pair_kickers[1] << 4)
+            | pair_kickers[2]; // one pair
         categorized = true;
     }
     if !categorized {

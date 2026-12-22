@@ -1,0 +1,524 @@
+{
+  "schema": "stellpoker.contract-abi/v1",
+  "contract": "jackpot-verifier",
+  "contract_struct": "JackpotVerifierContract",
+  "functions": [
+    {
+      "name": "claim_jackpot",
+      "inputs": [
+        {
+          "name": "claimant",
+          "type": "Address"
+        },
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "hand_number",
+          "type": "u32"
+        },
+        {
+          "name": "hand_data",
+          "type": "JackpotHandData"
+        },
+        {
+          "name": "proof",
+          "type": "Bytes"
+        },
+        {
+          "name": "public_inputs",
+          "type": "Bytes"
+        },
+        {
+          "name": "jackpot_type",
+          "type": "JackpotType"
+        }
+      ],
+      "output": "Result<VerificationResult, JackpotError>"
+    },
+    {
+      "name": "fund_pool",
+      "inputs": [
+        {
+          "name": "from",
+          "type": "Address"
+        },
+        {
+          "name": "amount",
+          "type": "i128"
+        }
+      ],
+      "output": "Result<i128, JackpotError>"
+    },
+    {
+      "name": "get_config",
+      "inputs": [],
+      "output": "Option<JackpotConfig>"
+    },
+    {
+      "name": "get_pool",
+      "inputs": [],
+      "output": "i128"
+    },
+    {
+      "name": "initialize",
+      "inputs": [
+        {
+          "name": "admin",
+          "type": "Address"
+        },
+        {
+          "name": "config",
+          "type": "JackpotConfig"
+        }
+      ],
+      "output": "Result<(), JackpotError>"
+    },
+    {
+      "name": "is_claimed",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "hand_number",
+          "type": "u32"
+        }
+      ],
+      "output": "bool"
+    },
+    {
+      "name": "is_verified",
+      "inputs": [
+        {
+          "name": "hand_hash",
+          "type": "BytesN<32>"
+        }
+      ],
+      "output": "bool"
+    },
+    {
+      "name": "set_config",
+      "inputs": [
+        {
+          "name": "admin",
+          "type": "Address"
+        },
+        {
+          "name": "config",
+          "type": "JackpotConfig"
+        }
+      ],
+      "output": "Result<(), JackpotError>"
+    },
+    {
+      "name": "set_paused",
+      "inputs": [
+        {
+          "name": "admin",
+          "type": "Address"
+        },
+        {
+          "name": "paused",
+          "type": "bool"
+        }
+      ],
+      "output": "Result<(), JackpotError>"
+    },
+    {
+      "name": "set_verification_key",
+      "inputs": [
+        {
+          "name": "admin",
+          "type": "Address"
+        },
+        {
+          "name": "jackpot_type",
+          "type": "JackpotType"
+        },
+        {
+          "name": "vk_data",
+          "type": "Bytes"
+        }
+      ],
+      "output": "Result<(), JackpotError>"
+    },
+    {
+      "name": "verify_jackpot",
+      "inputs": [
+        {
+          "name": "hand_data",
+          "type": "JackpotHandData"
+        },
+        {
+          "name": "proof",
+          "type": "Bytes"
+        },
+        {
+          "name": "public_inputs",
+          "type": "Bytes"
+        },
+        {
+          "name": "jackpot_type",
+          "type": "JackpotType"
+        }
+      ],
+      "output": "Result<VerificationResult, JackpotError>"
+    }
+  ],
+  "types": {
+    "DataKey": {
+      "kind": "enum",
+      "variants": [
+        {
+          "name": "Admin"
+        },
+        {
+          "name": "Config"
+        },
+        {
+          "name": "Vk",
+          "fields": [
+            "JackpotType"
+          ]
+        },
+        {
+          "name": "VerifiedHand",
+          "fields": [
+            "BytesN<32>"
+          ]
+        },
+        {
+          "name": "JackpotPoolBalance"
+        },
+        {
+          "name": "Paused"
+        },
+        {
+          "name": "ClaimHistory",
+          "fields": [
+            "u32",
+            "u32"
+          ]
+        }
+      ]
+    },
+    "JackpotConfig": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "min_bad_beat_rank",
+          "type": "u32"
+        }
+      ]
+    },
+    "JackpotHandData": {
+      "kind": "struct",
+      "fields": []
+    },
+    "JackpotType": {
+      "kind": "enum",
+      "variants": [
+        {
+          "name": "BadBeat"
+        },
+        {
+          "name": "RoyalFlush"
+        },
+        {
+          "name": "StraightFlush"
+        },
+        {
+          "name": "FourOfAKind"
+        },
+        {
+          "name": "FullHouse"
+        },
+        {
+          "name": "Flush"
+        },
+        {
+          "name": "Straight"
+        },
+        {
+          "name": "Custom",
+          "fields": [
+            "Symbol"
+          ]
+        }
+      ]
+    },
+    "VerificationResult": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "qualifies",
+          "type": "bool"
+        },
+        {
+          "name": "jackpot_type",
+          "type": "JackpotType"
+        },
+        {
+          "name": "hand_score",
+          "type": "u32"
+        },
+        {
+          "name": "message",
+          "type": "Symbol"
+        }
+      ]
+    }
+  },
+  "errors": {
+    "JackpotError": {
+      "variants": [
+        {
+          "name": "AlreadyInitialized",
+          "value": 1
+        },
+        {
+          "name": "NotInitialized",
+          "value": 2
+        },
+        {
+          "name": "NotAdmin",
+          "value": 3
+        },
+        {
+          "name": "NotAuthorized",
+          "value": 4
+        },
+        {
+          "name": "ProofSizeError",
+          "value": 5
+        },
+        {
+          "name": "PublicInputSizeError",
+          "value": 6
+        },
+        {
+          "name": "VerificationFailed",
+          "value": 7
+        },
+        {
+          "name": "HandDataInvalid",
+          "value": 8
+        },
+        {
+          "name": "BoardIncomplete",
+          "value": 9
+        },
+        {
+          "name": "AlreadyClaimed",
+          "value": 10
+        },
+        {
+          "name": "JackpotNotQualified",
+          "value": 11
+        },
+        {
+          "name": "ContractPaused",
+          "value": 12
+        },
+        {
+          "name": "NoVkForJackpot",
+          "value": 13
+        },
+        {
+          "name": "CommitmentMismatch",
+          "value": 14
+        },
+        {
+          "name": "InvalidJackpotType",
+          "value": 15
+        }
+      ]
+    }
+  },
+  "events": [
+    {
+      "name": "jackpot_claimed",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "jackpot_claimed",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "hand_number",
+            "type": "u32"
+          },
+          {
+            "expression": "claimant",
+            "type": "unknown"
+          },
+          {
+            "expression": "payout",
+            "type": "unknown"
+          },
+          {
+            "expression": "jackpot_type",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "jackpot_config_updated",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "jackpot_config_updated",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "single",
+        "fields": [
+          {
+            "expression": "config",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "jackpot_funded",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "jackpot_funded",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "from",
+            "type": "Address"
+          },
+          {
+            "expression": "amount",
+            "type": "i128"
+          },
+          {
+            "expression": "pool",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "jackpot_initialized",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "jackpot_initialized",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "single",
+        "fields": [
+          {
+            "expression": "admin",
+            "type": "Address"
+          }
+        ]
+      }
+    },
+    {
+      "name": "jackpot_not_qualified",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "jackpot_not_qualified",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "hand_data.claimant_seat",
+            "type": "unknown"
+          },
+          {
+            "expression": "jackpot_type.clone()",
+            "type": "unknown"
+          },
+          {
+            "expression": "hand_data.hand_score",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "jackpot_qualified",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "jackpot_qualified",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "hand_data.claimant_seat",
+            "type": "unknown"
+          },
+          {
+            "expression": "jackpot_type.clone()",
+            "type": "unknown"
+          },
+          {
+            "expression": "hand_data.hand_score",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "jackpot_vk_set",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "jackpot_vk_set",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "single",
+        "fields": [
+          {
+            "expression": "jackpot_type",
+            "type": "unknown"
+          }
+        ]
+      }
+    }
+  ]
+}
