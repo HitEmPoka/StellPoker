@@ -268,6 +268,23 @@ abcdef1234567890abcdef1234567890abcdef12
 
 The SHA must be the full 40-character commit hash (available after merging).
 
+## Code ownership
+
+[`CODEOWNERS`](.github/CODEOWNERS) maps security-sensitive paths (contracts,
+circuits, coordinator, node, frontend, workflows) to maintainers who are
+automatically requested for review. To request a change to ownership, open a
+PR editing `.github/CODEOWNERS` that states the affected path(s), the reason,
+and the proposed owner — a current owner must approve it.
+
+## Adding coordinator routes
+
+New or modified HTTP routes under `services/coordinator/` require a security
+review pass documented in
+[docs/coordinator-route-security-checklist.md](docs/coordinator-route-security-checklist.md).
+The checklist covers authentication, rate limiting, input limits, audit logging,
+CORS, and the required route tests (including auth rejection and limit
+boundaries). Authors complete it in the PR; reviewers use it as the gate.
+
 ## Reporting Issues
 
 Open a GitHub issue with steps to reproduce, expected behaviour, and actual behaviour.

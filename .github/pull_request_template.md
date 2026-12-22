@@ -5,6 +5,11 @@
 <!-- Reference the issue(s) this PR closes or relates to, e.g. Closes #123 -->
 Closes #
 
+## Coordinator Route Security Checklist
+<!-- If this PR adds or modifies any HTTP route under services/coordinator/, complete
+docs/coordinator-route-security-checklist.md and check the box below. -->
+- [ ] [docs/coordinator-route-security-checklist.md](docs/coordinator-route-security-checklist.md) reviewed and satisfied (N/A if no coordinator routes change)
+
 ## Scope of Changes
 <!-- Describe what components were modified and the motivation behind the change. -->
 - [ ] `circuits/`
