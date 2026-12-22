@@ -1,0 +1,9 @@
+DROP INDEX IF EXISTS idx_audit_logs_requester_timestamp;
+DROP INDEX IF EXISTS idx_audit_logs_action_timestamp;
+DROP INDEX IF EXISTS idx_audit_logs_table_timestamp;
+DROP INDEX IF EXISTS idx_audit_logs_timestamp_id;
+DROP INDEX IF EXISTS idx_rate_limit_configs_lookup;
+DROP INDEX IF EXISTS idx_rate_limit_configs_enabled_type;
+DROP INDEX IF EXISTS idx_sessions_table_phase;
+DROP INDEX IF EXISTS idx_api_keys_key_hash_active;
+DROP INDEX IF EXISTS idx_api_keys_lookup;

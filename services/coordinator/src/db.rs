@@ -1,14 +1,23 @@
-use sqlx::postgres::PgPoolOptions;
+use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
 use sqlx::PgPool;
 use std::sync::Arc;
 use std::time::Duration;
 
 /// Opens a connection pool to the PostgreSQL coordinator database.
 pub async fn connect(database_url: &str) -> Result<PgPool, sqlx::Error> {
+    let statement_timeout_ms = std::env::var("COORDINATOR_STATEMENT_TIMEOUT_MS")
+        .ok()
+        .and_then(|value| value.parse::<u64>().ok())
+        .filter(|value| *value > 0)
+        .unwrap_or(30_000);
+    let options = database_url
+        .parse::<PgConnectOptions>()?
+        .options([("statement_timeout", format!("{statement_timeout_ms}ms"))]);
+
     PgPoolOptions::new()
         .max_connections(10)
         .acquire_timeout(Duration::from_secs(5))
-        .connect(database_url)
+        .connect_with(options)
         .await
 }
 

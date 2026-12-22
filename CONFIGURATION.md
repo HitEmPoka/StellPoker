@@ -20,6 +20,7 @@ This document lists all environment variables, CLI flags, and configuration opti
 ### Server Configuration
 - `BIND_ADDR`: (string) Coordinator bind address. Default: `0.0.0.0:8080`
 - `DATABASE_URL`: (string) PostgreSQL connection URL for the coordinator database. When set, the coordinator persists data. E.g., `postgres://coordinator:password@localhost:5432/coordinator`
+- `COORDINATOR_STATEMENT_TIMEOUT_MS`: (integer) PostgreSQL statement timeout in milliseconds for coordinator connections. Defaults to `30000` (30 seconds); set only a positive integer.
 
 ### Player Identities (Local/Solo mode)
 - `PLAYER1_ADDRESS`, `PLAYER2_ADDRESS`: (string) On-chain addresses for players.
