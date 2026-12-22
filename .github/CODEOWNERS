@@ -1,0 +1,46 @@
+# CODEOWNERS for HitEmPoka/StellPoker
+#
+# Rules map security-sensitive areas of the repository to the maintainers
+# who are automatically requested for review when those paths change.
+# Docs: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
+#
+# Requests for ownership changes go through a PR, see CONTRIBUTING.md
+# ("Code ownership") — describe the path(s), the reason for the change,
+# and the proposed owner(s).
+
+# Catch-all: every change gets at least one owner review request.
+* @HitEmPoka
+
+# Soroban smart contracts — settlement, betting, proof verification,
+# committee registry.
+/contracts/ @HitEmPoka
+
+# Noir ZK circuits — deal/reveal/showdown soundness.
+/circuits/ @HitEmPoka @precious-akpan
+
+# Reusable card-game library crate used by contracts and circuits.
+/stellar-zk-cards/ @HitEmPoka
+
+# MPC coordinator service (Axum) — session orchestration, admin routes.
+/services/coordinator/ @HitEmPoka @pakkie-pp2
+
+# MPC node service (TACEO coNoir participant).
+/services/node/ @HitEmPoka @preciousjonah2zero
+
+# Frontend (Next.js + Freighter wallet integration).
+/app/ @HitEmPoka @daniella-techie
+
+# CI workflows, PR/issue templates, repo-level policies, dependabot,
+# CodeQL configuration, release automation.
+/.github/ @HitEmPoka @LamsOfJos
+
+# Top-level documentation and contributor guides.
+/docs/ @HitEmPoka @Martinez19th
+/CONTRIBUTING.md @HitEmPoka
+/ARCHITECTURE.md @HitEmPoka
+
+# Build and deployment scripts that touch the stack.
+/scripts/ @HitEmPoka @LamsOfJos
+
+# Infra definitions (staging/production environments).
+/infrastructure/ @HitEmPoka @pakkie-pp2
