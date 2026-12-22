@@ -175,24 +175,14 @@ pub async fn log_audit_entry(
     Ok(())
 }
 
-/// Query audit logs with filters
-pub async fn query_audit_logs(
-    pool: &PgPool,
-    requester_address: Option<&str>,
-    action: Option<&str>,
+fn apply_audit_filters<'a>(
+    mut query: String,
+    requester_address: Option<&'a str>,
+    action: Option<&'a str>,
     table_id: Option<i32>,
     from_timestamp: Option<chrono::DateTime<chrono::Utc>>,
     to_timestamp: Option<chrono::DateTime<chrono::Utc>>,
-    limit: i64,
-    offset: i64,
-) -> Result<Vec<AuditLog>, sqlx::Error> {
-    let mut query = String::from(
-        "SELECT id, request_id, timestamp, requester_address, action, endpoint, method, 
-         ip_address, response_status, error_message, table_id, session_id, 
-         previous_hash, record_hash 
-         FROM audit_logs WHERE 1=1",
-    );
-
+) -> String {
     if requester_address.is_some() {
         query.push_str(" AND requester_address = $1");
     }
@@ -208,11 +198,20 @@ pub async fn query_audit_logs(
     if to_timestamp.is_some() {
         query.push_str(" AND timestamp <= $5");
     }
+    query
+}
 
-    query.push_str(" ORDER BY id DESC LIMIT $6 OFFSET $7");
-
-    let mut q = sqlx::query_as::<_, AuditLog>(&query);
-
+fn bind_audit_filters<'q, T>(
+    mut q: sqlx::query::QueryAs<'q, sqlx::Postgres, T, sqlx::postgres::PgArguments>,
+    requester_address: Option<&'q str>,
+    action: Option<&'q str>,
+    table_id: Option<i32>,
+    from_timestamp: Option<chrono::DateTime<chrono::Utc>>,
+    to_timestamp: Option<chrono::DateTime<chrono::Utc>>,
+) -> sqlx::query::QueryAs<'q, sqlx::Postgres, T, sqlx::postgres::PgArguments>
+where
+    T: for<'r> sqlx::FromRow<'r, sqlx::postgres::PgRow>,
+{
     if let Some(addr) = requester_address {
         q = q.bind(addr);
     }
@@ -228,8 +227,71 @@ pub async fn query_audit_logs(
     if let Some(to) = to_timestamp {
         q = q.bind(to);
     }
+    q
+}
 
+/// Query audit logs with filters
+pub async fn query_audit_logs(
+    pool: &PgPool,
+    requester_address: Option<&str>,
+    action: Option<&str>,
+    table_id: Option<i32>,
+    from_timestamp: Option<chrono::DateTime<chrono::Utc>>,
+    to_timestamp: Option<chrono::DateTime<chrono::Utc>>,
+    limit: i64,
+    offset: i64,
+) -> Result<Vec<AuditLog>, sqlx::Error> {
+    let base = String::from(
+        "SELECT id, request_id, timestamp, requester_address, action, endpoint, method,          ip_address, response_status, error_message, table_id, session_id,          previous_hash, record_hash          FROM audit_logs WHERE 1=1",
+    );
+    let mut query = apply_audit_filters(base, requester_address, action, table_id, from_timestamp, to_timestamp);
+    query.push_str(" ORDER BY id DESC LIMIT $6 OFFSET $7");
+    let q = bind_audit_filters(
+        sqlx::query_as::<_, AuditLog>(&query),
+        requester_address,
+        action,
+        table_id,
+        from_timestamp,
+        to_timestamp,
+    );
     q.bind(limit).bind(offset).fetch_all(pool).await
+}
+
+/// Query audit logs with filters and total count for pagination.
+pub async fn query_audit_logs_page(
+    pool: &PgPool,
+    requester_address: Option<&str>,
+    action: Option<&str>,
+    table_id: Option<i32>,
+    from_timestamp: Option<chrono::DateTime<chrono::Utc>>,
+    to_timestamp: Option<chrono::DateTime<chrono::Utc>>,
+    limit: i64,
+    offset: i64,
+) -> Result<(Vec<AuditLog>, i64), sqlx::Error> {
+    let count_base = String::from("SELECT COUNT(*) FROM audit_logs WHERE 1=1");
+    let count_query = apply_audit_filters(count_base, requester_address, action, table_id, from_timestamp, to_timestamp);
+    let count_q = bind_audit_filters(
+        sqlx::query_as::<_, (i64,)>(&count_query),
+        requester_address,
+        action,
+        table_id,
+        from_timestamp,
+        to_timestamp,
+    );
+    let (total,) = count_q.fetch_one(pool).await?;
+
+    let items = query_audit_logs(
+        pool,
+        requester_address,
+        action,
+        table_id,
+        from_timestamp,
+        to_timestamp,
+        limit,
+        offset,
+    )
+    .await?;
+    Ok((items, total))
 }
 
 /// Verify the integrity of the audit log chain

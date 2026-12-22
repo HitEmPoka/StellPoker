@@ -78,6 +78,34 @@ fn alert_threshold_per_min() -> u64 {
         .unwrap_or(50)
 }
 
+fn admin_requests_per_min() -> usize {
+    std::env::var("ADMIN_RATE_LIMIT_REQUESTS_PER_MIN")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(30)
+}
+
+fn admin_burst_allowance() -> usize {
+    std::env::var("ADMIN_RATE_LIMIT_BURST")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(5)
+}
+
+fn is_admin_or_auth_path(path: &str) -> bool {
+    path.starts_with("/api/admin") || path.starts_with("/api/auth")
+}
+
+fn extract_admin_identity(req: &Request<Body>) -> Option<String> {
+    req.headers()
+        .get("x-admin-address")
+        .and_then(|v| v.to_str().ok())
+        .map(str::trim)
+        .filter(|v| !v.is_empty())
+        .map(|v| v.to_string())
+}
+
+
 // ── Shared state ──────────────────────────────────────────────────────────────
 
 /// In-memory store: hashed_ip → sorted vec of request timestamps (epoch secs).
@@ -156,22 +184,38 @@ pub async fn ip_rate_limit_middleware(
 ) -> Response {
     let ip = extract_ip(&req);
     let ip_hash = hash_ip(&ip);
+    let path = req.uri().path().to_string();
+    let admin_identity = extract_admin_identity(&req);
 
-    let limit = requests_per_min() + burst_allowance();
+    let (limit, bucket_key, tier) = if is_admin_or_auth_path(&path) {
+        let limit = admin_requests_per_min() + admin_burst_allowance();
+        let identity = admin_identity
+            .as_deref()
+            .map(hash_ip)
+            .unwrap_or_else(|| "anon".to_string());
+        (limit, format!("admin:{}:{}:{}", ip_hash, identity, path.starts_with("/api/auth")), "admin")
+    } else {
+        (requests_per_min() + burst_allowance(), format!("public:{}", ip_hash), "public")
+    };
+
     let window = Duration::from_secs(60);
     let now = Instant::now();
 
     // Acquire write lock, prune stale entries, check + insert.
-    let allowed = {
+    let (allowed, retry_after_secs) = {
         let mut store = rl.buckets.write().await;
-        let bucket = store.entry(ip_hash.clone()).or_default();
+        let bucket = store.entry(bucket_key.clone()).or_default();
         bucket.retain(|&ts| now.duration_since(ts) < window);
 
         if bucket.len() < limit {
             bucket.push(now);
-            true
+            (true, 0u64)
         } else {
-            false
+            let oldest = bucket.first().copied();
+            let retry_after = oldest
+                .map(|ts| window.saturating_sub(now.duration_since(ts)).as_secs().max(1))
+                .unwrap_or(60);
+            (false, retry_after)
         }
     };
 
@@ -183,19 +227,32 @@ pub async fn ip_rate_limit_middleware(
         tracing::warn!(
             ip_hash = %ip_hash,
             limit = limit,
+            tier = tier,
+            path = %path,
+            retry_after_secs = retry_after_secs,
             "rate limit exceeded — returning 429"
         );
 
+        let request_id = req
+            .headers()
+            .get("x-request-id")
+            .and_then(|v| v.to_str().ok())
+            .map(str::to_owned);
+        let mut body = crate::errors::ApiError::new("rate_limited").body_with_request_id(request_id);
+        body.message = "Too many requests. See Retry-After header.".to_string();
         let mut resp = Response::builder()
             .status(StatusCode::TOO_MANY_REQUESTS)
-            .body(Body::from(
-                r#"{"error":"rate limit exceeded","message":"Too many requests. See Retry-After header."}"#,
-            ))
-            .expect("static response is valid");
+            .body(Body::from(serde_json::to_vec(&body).unwrap_or_else(|_| {
+                br#"{"code":"rate_limited","message":"Too many requests.","retryable":true}"#.to_vec()
+            })))
+            .unwrap_or_else(|_| Response::new(Body::from("{\"code\":\"rate_limited\",\"message\":\"Too many requests.\",\"retryable\":true}")));
 
-        // Retry-After: the full window (60 s) is safe; clients should back off.
-        resp.headers_mut()
-            .insert("Retry-After", HeaderValue::from_static("60"));
+        let retry_after = retry_after_secs.to_string();
+        if let Ok(v) = HeaderValue::from_str(&retry_after) {
+            resp.headers_mut().insert("Retry-After", v);
+        } else {
+            resp.headers_mut().insert("Retry-After", HeaderValue::from_static("60"));
+        }
         resp.headers_mut().insert(
             axum::http::header::CONTENT_TYPE,
             HeaderValue::from_static("application/json"),

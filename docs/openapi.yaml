@@ -415,14 +415,46 @@ components:
       content:
         application/json:
           schema:
-            type: object
-            properties:
-              error:
-                type: string
-              message:
-                type: string
+            $ref: "#/components/schemas/ErrorResponse"
 
   schemas:
+    ErrorResponse:
+      type: object
+      required: [code, message, retryable]
+      properties:
+        code:
+          type: string
+          description: Stable machine-readable error code.
+        message:
+          type: string
+          description: Human-readable message safe for clients.
+        retryable:
+          type: boolean
+        request_id:
+          type: string
+          nullable: true
+        details:
+          nullable: true
+
+    Pagination:
+      type: object
+      required: [limit, offset, total, has_more]
+      properties:
+        limit:
+          type: integer
+          format: int64
+        offset:
+          type: integer
+          format: int64
+        total:
+          type: integer
+          format: int64
+        next_cursor:
+          type: string
+          nullable: true
+        has_more:
+          type: boolean
+
     HealthResponse:
       type: object
       required: [uptime_seconds, mpc_nodes, soroban_rpc, active_mpc_sessions, request_metrics]

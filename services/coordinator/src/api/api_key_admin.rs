@@ -1,7 +1,7 @@
 //! API key management endpoints for admin users.
 
 use axum::{
-    extract::{Path, State},
+    extract::{Path, Query, State},
     http::StatusCode,
     Json,
 };
@@ -88,12 +88,20 @@ pub async fn create_api_key(
     }))
 }
 
+#[derive(Deserialize)]
+pub struct ListApiKeysQuery {
+    pub limit: Option<usize>,
+    pub offset: Option<usize>,
+    pub cursor: Option<String>,
+}
+
 /// List API keys for a node
 pub async fn list_api_keys(
     State(state): State<AppState>,
     headers: axum::http::HeaderMap,
     Path(node_id): Path<String>,
-) -> Result<Json<Vec<ApiKeyInfo>>, StatusCode> {
+    Query(query): Query<ListApiKeysQuery>,
+) -> Result<Json<serde_json::Value>, StatusCode> {
     let auth =
         validate_admin_request(&state, &headers, "list_api_keys", &state.admin_state).await?;
     require_role(&auth, AdminRole::ReadOnly)?;
@@ -102,12 +110,34 @@ pub async fn list_api_keys(
         .db_pool
         .as_ref()
         .ok_or(StatusCode::INTERNAL_SERVER_ERROR)?;
-    let keys = api_keys::list_api_keys(pool, &node_id)
+    let mut keys = api_keys::list_api_keys(pool, &node_id)
         .await
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
-    let key_infos = keys.into_iter().map(ApiKeyInfo::from).collect();
-    Ok(Json(key_infos))
+    // stable order: newest first by created_at then key_id
+    keys.sort_by(|a, b| b.created_at.cmp(&a.created_at).then_with(|| b.key_id.cmp(&a.key_id)));
+    let total = keys.len();
+    let limit = query.limit.unwrap_or(50).clamp(1, 200);
+    let offset = if let Some(cursor) = query.cursor.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+        cursor.parse::<usize>().map_err(|_| StatusCode::BAD_REQUEST)?
+    } else {
+        query.offset.unwrap_or(0)
+    };
+    let page: Vec<ApiKeyInfo> = keys.into_iter().skip(offset).take(limit).map(ApiKeyInfo::from).collect();
+    let next_offset = offset + page.len();
+    let next_cursor = if next_offset < total { Some(next_offset.to_string()) } else { None };
+
+    Ok(Json(serde_json::json!({
+        "keys": page,
+        "count": page.len(),
+        "pagination": {
+            "limit": limit,
+            "offset": offset,
+            "total": total,
+            "next_cursor": next_cursor,
+            "has_more": next_cursor.is_some()
+        }
+    })))
 }
 
 /// Revoke an API key

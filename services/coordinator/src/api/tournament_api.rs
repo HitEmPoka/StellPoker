@@ -11,10 +11,11 @@
 //!   POST   /:id/cancel                Cancel a tournament in Registration
 
 use axum::{
-    extract::{Path, State},
+    extract::{Path, Query, State},
     http::StatusCode,
     Json,
 };
+use serde::Deserialize;
 use std::collections::HashMap;
 
 use crate::tournament::{
@@ -22,6 +23,13 @@ use crate::tournament::{
     TournamentDetail, TournamentError, TournamentStatus, TournamentSummary,
 };
 use crate::AppState;
+
+#[derive(Debug, Deserialize)]
+pub struct ListTournamentsQuery {
+    pub limit: Option<usize>,
+    pub offset: Option<usize>,
+    pub cursor: Option<String>,
+}
 
 fn tournament_err_status(e: &TournamentError) -> StatusCode {
     match e {
@@ -48,12 +56,37 @@ pub async fn create_tournament(
 }
 
 /// GET /api/tournaments
-pub async fn list_tournaments(State(state): State<AppState>) -> Json<Vec<TournamentSummary>> {
+pub async fn list_tournaments(
+    State(state): State<AppState>,
+    Query(query): Query<ListTournamentsQuery>,
+) -> Json<serde_json::Value> {
+    let limit = query.limit.unwrap_or(50).clamp(1, 200);
+    let offset = if let Some(cursor) = query.cursor.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+        cursor.parse::<usize>().unwrap_or(0)
+    } else {
+        query.offset.unwrap_or(0)
+    };
+
     let store = state.tournaments.read().await;
     let mut list: Vec<TournamentSummary> = store.values().map(TournamentSummary::from).collect();
-    // Most recently created first.
+    // Stable ordering (most recently created first by id).
     list.sort_by(|a, b| b.id.cmp(&a.id));
-    Json(list)
+    let total = list.len();
+    let page: Vec<TournamentSummary> = list.into_iter().skip(offset).take(limit).collect();
+    let next_offset = offset + page.len();
+    let next_cursor = if next_offset < total { Some(next_offset.to_string()) } else { None };
+
+    Json(serde_json::json!({
+        "tournaments": page,
+        "count": page.len(),
+        "pagination": {
+            "limit": limit,
+            "offset": offset,
+            "total": total,
+            "next_cursor": next_cursor,
+            "has_more": next_cursor.is_some()
+        }
+    }))
 }
 
 /// GET /api/tournaments/:id

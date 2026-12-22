@@ -289,6 +289,31 @@ pub async fn admin_delete_cors(
 // Issue #265: Audit Log Query API
 // ============================================================================
 
+const DEFAULT_PAGE_LIMIT: i64 = 50;
+const MAX_PAGE_LIMIT: i64 = 200;
+
+fn clamp_limit(limit: Option<i64>) -> i64 {
+    limit.unwrap_or(DEFAULT_PAGE_LIMIT).clamp(1, MAX_PAGE_LIMIT)
+}
+
+fn normalize_offset(offset: Option<i64>) -> i64 {
+    offset.unwrap_or(0).max(0)
+}
+
+fn encode_cursor(offset: i64) -> String {
+    offset.to_string()
+}
+
+fn decode_cursor(cursor: Option<&str>) -> Result<i64, StatusCode> {
+    match cursor.map(str::trim).filter(|s| !s.is_empty()) {
+        None => Ok(0),
+        Some(raw) => raw
+            .parse::<i64>()
+            .map_err(|_| StatusCode::BAD_REQUEST)
+            .and_then(|v| if v >= 0 { Ok(v) } else { Err(StatusCode::BAD_REQUEST) }),
+    }
+}
+
 #[derive(Debug, Deserialize)]
 pub struct AuditLogQuery {
     pub requester_address: Option<String>,
@@ -298,6 +323,7 @@ pub struct AuditLogQuery {
     pub to_timestamp: Option<String>,
     pub limit: Option<i64>,
     pub offset: Option<i64>,
+    pub cursor: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -347,10 +373,14 @@ pub async fn admin_query_audit_logs(
         .and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok())
         .map(|dt| dt.with_timezone(&chrono::Utc));
 
-    let limit = query.limit.unwrap_or(100).min(1000);
-    let offset = query.offset.unwrap_or(0);
+    let limit = clamp_limit(query.limit);
+    let offset = if query.cursor.is_some() {
+        decode_cursor(query.cursor.as_deref())?
+    } else {
+        normalize_offset(query.offset)
+    };
 
-    let logs = audit_log::query_audit_logs(
+    let (logs, total) = audit_log::query_audit_logs_page(
         pool,
         query.requester_address.as_deref(),
         query.action.as_deref(),
@@ -385,11 +415,19 @@ pub async fn admin_query_audit_logs(
         })
         .collect();
 
+    let next_offset = offset + response_logs.len() as i64;
+    let next_cursor = if next_offset < total { Some(encode_cursor(next_offset)) } else { None };
+
     Ok(Json(serde_json::json!({
         "logs": response_logs,
         "count": response_logs.len(),
-        "limit": limit,
-        "offset": offset
+        "pagination": {
+            "limit": limit,
+            "offset": offset,
+            "total": total,
+            "next_cursor": next_cursor,
+            "has_more": next_cursor.is_some()
+        }
     })))
 }
 
@@ -444,9 +482,17 @@ pub struct MigrationResponse {
     pub initiated_at: String,
 }
 
+#[derive(Debug, Deserialize)]
+pub struct ListMigrationsQuery {
+    pub limit: Option<i64>,
+    pub offset: Option<i64>,
+    pub cursor: Option<String>,
+}
+
 pub async fn admin_list_migrations(
     State(state): State<AppState>,
     headers: HeaderMap,
+    Query(query): Query<ListMigrationsQuery>,
 ) -> Result<Json<serde_json::Value>, StatusCode> {
     let auth = validate_admin_request(
         &state,
@@ -461,7 +507,14 @@ pub async fn admin_list_migrations(
         return Err(StatusCode::SERVICE_UNAVAILABLE);
     };
 
-    let migrations = session_migration::list_pending_migrations(pool, &state.instance_id)
+    let limit = clamp_limit(query.limit);
+    let offset = if query.cursor.is_some() {
+        decode_cursor(query.cursor.as_deref())?
+    } else {
+        normalize_offset(query.offset)
+    };
+
+    let (migrations, total) = session_migration::list_active_migrations_page(pool, limit, offset)
         .await
         .map_err(|e| {
             tracing::error!("Failed to list migrations: {}", e);
@@ -481,10 +534,19 @@ pub async fn admin_list_migrations(
         })
         .collect();
 
+    let next_offset = offset + response_migrations.len() as i64;
+    let next_cursor = if next_offset < total { Some(encode_cursor(next_offset)) } else { None };
+
     Ok(Json(serde_json::json!({
         "migrations": response_migrations,
         "count": response_migrations.len(),
-        "instance_id": state.instance_id
+        "pagination": {
+            "limit": limit,
+            "offset": offset,
+            "total": total,
+            "next_cursor": next_cursor,
+            "has_more": next_cursor.is_some()
+        }
     })))
 }
 

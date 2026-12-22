@@ -146,6 +146,28 @@ pub async fn query_archives(
     limit: usize,
     offset: usize,
 ) -> Vec<ArchivedSession> {
+    let (items, _) = query_archives_page(
+        store,
+        session_id,
+        table_id,
+        from_timestamp,
+        to_timestamp,
+        limit as i64,
+        offset as i64,
+    )
+    .await;
+    items
+}
+
+pub async fn query_archives_page(
+    store: &ArchiveStore,
+    session_id: Option<&str>,
+    table_id: Option<u32>,
+    from_timestamp: Option<DateTime<Utc>>,
+    to_timestamp: Option<DateTime<Utc>>,
+    limit: i64,
+    offset: i64,
+) -> (Vec<ArchivedSession>, i64) {
     let idx = store.read().await;
     let mut results: Vec<ArchivedSession> = idx
         .sessions
@@ -181,7 +203,13 @@ pub async fn query_archives(
         .collect();
 
     results.sort_by(|a, b| b.archived_at.cmp(&a.archived_at));
-    results.into_iter().skip(offset).take(limit).collect()
+    let total = results.len() as i64;
+    let items = results
+        .into_iter()
+        .skip(offset.max(0) as usize)
+        .take(limit.max(0) as usize)
+        .collect();
+    (items, total)
 }
 
 pub async fn purge_old_archives(store: &ArchiveStore, config: &ArchiveConfig) -> usize {

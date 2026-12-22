@@ -9,6 +9,8 @@ use arbitrary::Arbitrary;
 pub struct PaginatedQuery {
     pub offset: Option<u32>,
     pub limit: Option<u32>,
+    /// Opaque cursor. For coordinator list endpoints this is currently an offset cursor.
+    pub cursor: Option<String>,
 }
 
 /// Per-node MPC phase progress for a specific table, returned by
