@@ -107,11 +107,37 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITLEAKS_CONFIG: .gitleaks.toml
+          # .gitleaks.toml uses [[allowlists]] (gitleaks >= 8.25).
+          GITLEAKS_VERSION: 8.30.1
           GITLEAKS_LICENSE: ${{ secrets.GITLEAKS_LICENSE }}
+
+  # ── SOPS rotation drill (Issue #966) ────────────────────────────────────────
+  # Runs the documented age key rotation end to end with throwaway keys.
+  # Add it to security-gate's needs once it has passed on main.
+  secrets-rotation-drill:
+    name: Secrets rotation drill
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      SOPS_VERSION: v3.9.4
+      AGE_VERSION: v1.2.1
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install sops and age
+        run: |
+          curl -fsSLo /tmp/sops "https://github.com/getsops/sops/releases/download/${SOPS_VERSION}/sops-${SOPS_VERSION}.linux.amd64"
+          sudo install -m 0755 /tmp/sops /usr/local/bin/sops
+          curl -fsSL "https://github.com/FiloSottile/age/releases/download/${AGE_VERSION}/age-${AGE_VERSION}-linux-amd64.tar.gz" | tar -xz -C /tmp
+          sudo install -m 0755 /tmp/age/age /tmp/age/age-keygen /usr/local/bin/
+
+      - name: Run rotation drill
+        run: scripts/secrets-rotation-drill.sh
 
   # ── Aggregator: required branch-protection check ────────────────────────────
   # This is the single job name to register in branch protection rules.
-  # All three gates must green before this job runs; if any gate fails,
+  # All gates must be green before this job passes; if any gate fails,
   # this job is skipped (and therefore not green), blocking the merge.
   security-gate:
     name: Security gate

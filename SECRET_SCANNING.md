@@ -1,100 +1,41 @@
-# Defense-in-Depth Secret Scanning
+# Secret Scanning
 
-## Overview
+StellPoker keeps no plaintext secret in git (Issue #966). Real values live in
+SOPS-encrypted files under `secrets/`; see `docs/secrets-management.md`.
 
-StellPoker uses gitleaks for secret scanning in two places:
+## What CI checks
 
-1. **Pre-commit hook** (`.git/hooks/pre-commit`): Runs on every local commit
-2. **CI/CD step** (`.github/workflows/ci.yml`): Runs on every PR and push to main
+`scripts/check-secrets.sh <git-range>` runs in `ci.yml` on every PR (base..head)
+and push (before..after). It fails when:
 
-## What Scanning Detects
+1. a real env file is tracked (anything matching `.env*` that is not `*.example`);
+2. a file under `secrets/` is not SOPS-encrypted;
+3. gitleaks finds a secret in the commits in range, using `.gitleaks.toml`:
+   - the upstream default rules (cloud keys, tokens, private keys, ...);
+   - `stellar-secret-seed`: Stellar `S...` secret seeds (committee, treasury,
+     operator keys);
+   - `database-url-password`: database URLs with an inline password.
 
-gitleaks scans staged/git changes for:
-- API keys and tokens (AWS, Azure, GCP, generic)
-- Private keys (SSH, RSA, EC)
-- Database connection strings
-- Mnemonic phrases and seed words
-- Authorization headers and bearer tokens
-- And many more secret patterns
+`security-regression.yml` also scans the full PR history with the gitleaks
+action and runs the SOPS rotation drill (`scripts/secrets-rotation-drill.sh`).
 
-## Allowlist / False Positive Management
+## Allowlisting
 
-Some files contain expected cryptographic material that triggers false positives. These are managed via:
+- Placeholder values (`S...`, `password`, `${VAR}`, `<value>`) are allowlisted
+  by value in `.gitleaks.toml`. Use one of those in examples and docs.
+- Do not allowlist whole files: a real key pasted into `.env.example` is
+  exactly the leak this is meant to catch.
+- For a reviewed false positive, add its fingerprint to `.gitleaksignore`.
 
-### `.gitleaksignore`
-
-Files/directories listed here are excluded from scanning:
-
-```
-app/src/lib/csp-report.ts
-app/src/app/api/csp-report/route.ts
-services/coordinator/src/api/csp.rs
-app/src/types/db.generated.ts
-docs/
-.env.example
-.gitleaksignore
-CHANGELOG.md
-CONFIGURATION.md
-.env*
-```
-
-These contain test fixtures, documentation, or placeholder values, not actual secrets.
-
-### `.gitleaks.toml`
-
-Custom configuration that disables overly noisy rule providers:
-
-```toml
-[providers.detect.disable]
-aws = ""
-azure = ""
-gcp = ""
-docker-cred = ""
-ssh-private-key = ""
-generic-api-key = ""
-
-[analyzer.disable]
-rsa-private-key = ""
-ec-private-key = ""
-```
-
-## Emergency Bypass Procedure
-
-**DO NOT use the bypass unless absolutely necessary.** Only authorized personnel should use this procedure.
-
-### To bypass a commit block:
+## Run locally
 
 ```bash
-git commit --no-verify
+scripts/check-secrets.sh origin/main..HEAD
 ```
 
-### To bypass a CI check:
+## If a secret was committed
 
-1. Add `skip-ci` to your commit message, OR
-2. Contact a repository maintainer to merge with the proper checks passing
-
-### After bypass:
-
-1. **Immediately audit** what secret was committed
-2. **Rotate/revoke** any compromised credentials
-3. **Add** the pattern to `.gitleaksignore` or `.gitleaks.toml` if it's a legitimate test fixture
-4. **Amend** the commit if possible: `git reset --soft HEAD~1 && git add -A && git commit -m "..."`
-5. **File** a follow-up task to prevent recurrence
-
-## Adding New Allowlist Entries
-
-When a new file legitimately contains cryptographic material:
-
-1. Add the path to `.gitleaksignore`
-2. Run `gitleaks protect --config .gitleaks.toml --staged` to verify
-3. Commit the changes to `.gitleaksignore`
-
-## Verification
-
-Run locally before committing:
-
-```bash
-gitleaks protect --config .gitleaks.toml --staged
-```
-
-Expected output: `no leaks found` ✅
+1. Treat it as compromised: rotate it now (`docs/secrets-management.md`).
+   Removing the commit does not help once it was pushed.
+2. Remove it from the branch before merge.
+3. Record the incident (`docs/incident-response.md`).

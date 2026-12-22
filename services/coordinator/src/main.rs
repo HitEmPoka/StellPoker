@@ -74,6 +74,8 @@ mod proof_cache;
 mod rate_limit;
 mod rate_limit_db;
 mod redact;
+mod node_cert_identity;
+mod request_cancel;
 #[path = "middleware.rs"]
 mod request_log;
 mod session_cache;
@@ -87,7 +89,6 @@ mod soroban;
 mod spectators;
 mod stats;
 mod telemetry;
-mod tls_client;
 mod tournament;
 
 use api::admin::{AdminConfig, AdminState};
@@ -496,7 +497,9 @@ async fn main() {
     };
 
     // Build the shared MPC HTTP client (with optional mTLS / certificate pinning).
-    let mpc_client = match mpc::build_mpc_client() {
+    // Created before the MPC client: node TLS identity checks read it (Issue #967).
+    let committee_registry = mpc_identity::new_registry();
+    let mpc_client = match mpc::build_mpc_client(committee_registry.clone()) {
         Ok(c) => c,
         Err(e) => {
             tracing::error!("Failed to build MPC HTTP client: {}", e);
@@ -576,6 +579,7 @@ async fn main() {
     prometheus_registry
         .register(Box::new(process_memory_bytes.clone()))
         .unwrap();
+    request_cancel::register(&prometheus_registry).unwrap();
 
     // Create session update metrics (Issues #946, #947)
     let session_update_metrics =
@@ -770,7 +774,6 @@ async fn main() {
     let version_registry = mpc_version::new_registry();
     let node_benchmark_store = mpc_node_benchmark::new_store();
     let partition_store = mpc_partition::new_store(mpc_partition::PartitionConfig::from_env());
-    let committee_registry = mpc_identity::new_registry();
     // Seed committee identities from the static MPC_NODE_<n>_ADDRESS env vars,
     // when present, mirroring how MPC_NODE_<n> endpoints are configured.
     {

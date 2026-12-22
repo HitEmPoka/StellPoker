@@ -1,0 +1,15 @@
+# SOPS + age for committed secrets (Issue #966). See docs/secrets-management.md.
+#
+# Each environment is encrypted to its own deploy key plus the offline
+# break-glass key. Replace the placeholders with real age public keys
+# (`age-keygen -y <key file>`) before the first `sops -e`; sops refuses to
+# encrypt while they are placeholders.
+creation_rules:
+  - path_regex: ^secrets/staging\.enc\.yaml$
+    age: >-
+      REPLACE_WITH_STAGING_DEPLOY_AGE_PUBLIC_KEY,
+      REPLACE_WITH_BREAK_GLASS_AGE_PUBLIC_KEY
+  - path_regex: ^secrets/production\.enc\.yaml$
+    age: >-
+      REPLACE_WITH_PRODUCTION_DEPLOY_AGE_PUBLIC_KEY,
+      REPLACE_WITH_BREAK_GLASS_AGE_PUBLIC_KEY

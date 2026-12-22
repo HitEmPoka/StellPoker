@@ -52,8 +52,32 @@ pub fn is_phase_timeout_error(error: &str) -> bool {
 /// - Only trust the configured MPC node server certificates (pinning).
 ///
 /// Falls back to the default system CA bundle when no TLS vars are set.
-pub fn build_mpc_client() -> Result<reqwest::Client, String> {
+///
+/// Issue #967: when `MPC_NODE_CA_PATH` is set, node certificates must chain to
+/// that CA and carry a `stellpoker://node/<node_id>` identity that is present
+/// in the committee registry (see `node_cert_identity`).
+pub fn build_mpc_client(
+    registry: crate::mpc_identity::CommitteeRegistry,
+) -> Result<reqwest::Client, String> {
     let mut builder = reqwest::Client::builder();
+
+    if let Some(path) = std::env::var("MPC_NODE_CA_PATH")
+        .ok()
+        .filter(|p| !p.trim().is_empty())
+    {
+        let raw = std::fs::read(path.trim())
+            .map_err(|e| format!("MPC_NODE_CA_PATH: failed to read '{}': {}", path, e))?;
+        let config = crate::node_cert_identity::client_config(
+            &crate::node_cert_identity::pem_bundle_ders(raw),
+            load_coordinator_client_cert()?,
+            registry,
+        )?;
+        tracing::info!("MPC client: node CA + committee identity verification (mTLS)");
+        return builder
+            .use_preconfigured_tls(config)
+            .build()
+            .map_err(|e| format!("failed to build MPC reqwest client: {}", e));
+    }
 
     // ── Optional: trust only specific node server certificates ───────────────
     let node_cert_ders = load_node_cert_ders()?;
@@ -107,7 +131,43 @@ fn load_node_cert_ders() -> Result<Vec<Vec<u8>>, String> {
 
 /// Load the coordinator's mTLS client identity (cert + key) as a `reqwest::Identity`.
 fn load_coordinator_identity() -> Result<Option<reqwest::Identity>, String> {
-    // Try to load the certificate.
+    let Some((cert, key)) = load_coordinator_cert_and_key()? else {
+        return Ok(None);
+    };
+    // reqwest accepts PEM bundles for identity.  We may have DER bytes;
+    // convert to PEM so reqwest can parse them.
+    let mut bundle = der_to_pem(&cert, "CERTIFICATE");
+    bundle.extend_from_slice(&der_to_pem(&key, "PRIVATE KEY"));
+    let identity = reqwest::Identity::from_pem(&bundle)
+        .map_err(|e| format!("failed to load coordinator mTLS identity: {}", e))?;
+    Ok(Some(identity))
+}
+
+/// The coordinator's client certificate for the CA mode, reloaded from disk
+/// every `TLS_RELOAD_INTERVAL_SECS` (default 60) when given as file paths.
+fn load_coordinator_client_cert(
+) -> Result<Option<std::sync::Arc<crate::node_cert_identity::ReloadingClientCert>>, String> {
+    use crate::node_cert_identity::ReloadingClientCert;
+    if let (Ok(cert), Ok(key)) = (
+        std::env::var("COORDINATOR_CLIENT_CERT_PATH"),
+        std::env::var("COORDINATOR_CLIENT_KEY_PATH"),
+    ) {
+        let secs = std::env::var("TLS_RELOAD_INTERVAL_SECS")
+            .ok()
+            .and_then(|v| v.trim().parse::<u64>().ok())
+            .filter(|s| *s > 0)
+            .unwrap_or(60);
+        return ReloadingClientCert::from_paths(&cert, &key, std::time::Duration::from_secs(secs))
+            .map(|c| Some(std::sync::Arc::new(c)));
+    }
+    match load_coordinator_cert_and_key()? {
+        Some((cert, key)) => ReloadingClientCert::from_der(cert, key).map(|c| Some(std::sync::Arc::new(c))),
+        None => Ok(None),
+    }
+}
+
+/// The coordinator's client certificate and private key, as DER.
+fn load_coordinator_cert_and_key() -> Result<Option<(Vec<u8>, Vec<u8>)>, String> {
     let cert_der = load_der_from_env(
         "COORDINATOR_CLIENT_CERT_PATH",
         "COORDINATOR_CLIENT_CERT_B64",
@@ -115,17 +175,7 @@ fn load_coordinator_identity() -> Result<Option<reqwest::Identity>, String> {
     let key_der = load_der_from_env("COORDINATOR_CLIENT_KEY_PATH", "COORDINATOR_CLIENT_KEY_B64")?;
 
     match (cert_der, key_der) {
-        (Some(cert), Some(key)) => {
-            // reqwest accepts PEM bundles for identity.  We may have DER bytes;
-            // convert to PEM so reqwest can parse them.
-            let cert_pem = der_to_pem(&cert, "CERTIFICATE");
-            let key_pem = der_to_pem(&key, "PRIVATE KEY");
-            let mut bundle = cert_pem;
-            bundle.extend_from_slice(&key_pem);
-            let identity = reqwest::Identity::from_pem(&bundle)
-                .map_err(|e| format!("failed to load coordinator mTLS identity: {}", e))?;
-            Ok(Some(identity))
-        }
+        (Some(cert), Some(key)) => Ok(Some((cert, key))),
         (None, None) => Ok(None),
         (Some(_), None) => Err(
             "COORDINATOR_CLIENT_CERT_PATH/B64 is set but COORDINATOR_CLIENT_KEY_PATH/B64 is missing"

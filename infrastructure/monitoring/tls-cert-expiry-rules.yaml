@@ -1,0 +1,43 @@
+# Prometheus alert rules for internal TLS certificate expiry (Issue #968).
+# Load as a rule file (rule_files:) or wrap in a PrometheusRule for the
+# Prometheus Operator. Thresholds assume the defaults in
+# docs/internal-tls-rotation.md: 7-day certificates renewed with 56h left.
+# Both alerts fire only after renewal should already have happened, and still
+# leave at least a day to act before expiry.
+groups:
+  - name: stellpoker-internal-tls
+    rules:
+      - alert: MpcNodeCertRenewalOverdue
+        expr: mpc_node_cert_expiry_days{cert_type="server"} < 1.5
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "MPC node {{ $labels.instance }} TLS certificate not renewed"
+          description: >-
+            The node's serving certificate expires in {{ $value | humanize }} days
+            and should have been renewed at 2.3 days. Check the issuer and the
+            node log for "TLS reload failed". Runbook: docs/internal-tls-rotation.md
+      - alert: MpcNodeCertExpiringSoon
+        expr: mpc_node_cert_expiry_days{cert_type="server"} < 0.5
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "MPC node {{ $labels.instance }} TLS certificate expires within 12h"
+          description: >-
+            Coordinator calls to this node fail once it expires. Issue a
+            certificate manually (docs/internal-tls-rotation.md, "Emergency
+            renewal"); the node picks it up without a restart.
+      - alert: InternalCertRenewalOverdue
+        # cert-manager exports this for every Certificate it manages,
+        # including the coordinator's client certificate.
+        expr: (certmanager_certificate_expiration_timestamp_seconds - time()) < 1.5 * 86400
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "cert-manager certificate {{ $labels.namespace }}/{{ $labels.name }} not renewed"
+          description: >-
+            Expires in {{ $value | humanizeDuration }}. Runbook:
+            docs/internal-tls-rotation.md
