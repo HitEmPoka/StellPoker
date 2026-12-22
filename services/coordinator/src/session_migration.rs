@@ -173,6 +173,45 @@ pub async fn list_pending_migrations(
     .await
 }
 
+/// List active/pending migrations with pagination (oldest first).
+pub async fn list_active_migrations_page(
+    pool: &PgPool,
+    limit: i64,
+    offset: i64,
+) -> Result<(Vec<SessionMigration>, i64), sqlx::Error> {
+    let (total,): (i64,) = sqlx::query_as(
+        "SELECT COUNT(*) FROM session_migrations 
+         WHERE migration_status IN ('initiated', 'transferring')",
+    )
+    .fetch_one(pool)
+    .await?;
+
+    let items = sqlx::query_as::<_, SessionMigration>(
+        "SELECT id, session_id, table_id, from_instance_id, to_instance_id, 
+                migration_status, state_snapshot, mpc_connections, pending_actions, 
+                initiated_at, completed_at, error_message 
+         FROM session_migrations 
+         WHERE migration_status IN ('initiated', 'transferring') 
+         ORDER BY initiated_at ASC, id ASC
+         LIMIT $1 OFFSET $2",
+    )
+    .bind(limit)
+    .bind(offset)
+    .fetch_all(pool)
+    .await?;
+
+    Ok((items, total))
+}
+
+/// List active migrations (compatibility wrapper).
+pub async fn list_active_migrations(
+    pool: &PgPool,
+) -> Result<Vec<SessionMigration>, sqlx::Error> {
+    let (items, _) = list_active_migrations_page(pool, 100, 0).await?;
+    Ok(items)
+}
+
+
 /// Complete a migration and restore session state
 pub async fn complete_migration(
     pool: &PgPool,

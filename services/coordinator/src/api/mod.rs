@@ -26,7 +26,7 @@ use axum::{
     http::{HeaderMap, StatusCode},
     Json,
 };
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use uuid::Uuid;
 
@@ -691,7 +691,7 @@ pub async fn request_deal(
             pinned_artifact_hashes: HashMap::new(),
         };
         tables.insert(table_id, new_session);
-        tables.get_mut(&table_id).unwrap()
+        tables.get_mut(&table_id).ok_or(StatusCode::INTERNAL_SERVER_ERROR)?
     };
 
     let node_endpoints = session.selected_node_endpoints.clone();
@@ -2417,6 +2417,13 @@ pub async fn admin_health(
     })))
 }
 
+#[derive(Debug, Deserialize)]
+pub struct AdminListSessionsQuery {
+    pub limit: Option<i64>,
+    pub offset: Option<i64>,
+    pub cursor: Option<String>,
+}
+
 /// GET /api/admin/sessions
 ///
 /// List all tracked MPC sessions with status and metadata.
@@ -2424,27 +2431,50 @@ pub async fn admin_health(
 pub async fn admin_list_sessions(
     State(state): State<AppState>,
     headers: HeaderMap,
+    Query(query): Query<AdminListSessionsQuery>,
 ) -> Result<Json<serde_json::Value>, StatusCode> {
     let auth =
         admin::validate_admin_request(&state, &headers, "admin_list_sessions", &state.admin_state)
             .await?;
     admin::require_role(&auth, admin::AdminRole::Operator)?;
 
+    let limit = query.limit.unwrap_or(50).clamp(1, 200) as usize;
+    let offset = if let Some(cursor) = query.cursor.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+        cursor.parse::<usize>().map_err(|_| StatusCode::BAD_REQUEST)?
+    } else {
+        query.offset.unwrap_or(0).max(0) as usize
+    };
+
     let sessions = state.mpc_sessions.read().await;
-    let mut list = Vec::new();
-    for (id, session) in sessions.iter() {
-        list.push(serde_json::json!({
-            "session_id": id,
-            "table_id": session.table_id,
-            "status": session.status.to_string(),
-            "cancel_reason": session.cancel_reason,
-            "elapsed_secs": session.started_at.elapsed().as_secs(),
-        }));
-    }
+    let mut list: Vec<serde_json::Value> = sessions
+        .iter()
+        .map(|(id, session)| {
+            serde_json::json!({
+                "session_id": id,
+                "table_id": session.table_id,
+                "status": session.status.to_string(),
+                "cancel_reason": session.cancel_reason,
+                "elapsed_secs": session.started_at.elapsed().as_secs(),
+            })
+        })
+        .collect();
+    // Stable ordering for cursor pagination.
+    list.sort_by(|a, b| a["session_id"].as_str().cmp(&b["session_id"].as_str()));
+    let total = list.len();
+    let page: Vec<serde_json::Value> = list.into_iter().skip(offset).take(limit).collect();
+    let next_offset = offset + page.len();
+    let next_cursor = if next_offset < total { Some(next_offset.to_string()) } else { None };
 
     Ok(Json(serde_json::json!({
-        "count": list.len(),
-        "sessions": list,
+        "sessions": page,
+        "count": page.len(),
+        "pagination": {
+            "limit": limit,
+            "offset": offset,
+            "total": total,
+            "next_cursor": next_cursor,
+            "has_more": next_cursor.is_some()
+        }
     })))
 }
 
@@ -2733,25 +2763,37 @@ pub async fn admin_list_archives(
         .and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok())
         .map(|dt| dt.with_timezone(&chrono::Utc));
 
-    let limit = query.limit.unwrap_or(50).min(200);
-    let offset = query.offset.unwrap_or(0);
+    let limit = query.limit.unwrap_or(50).clamp(1, 200) as i64;
+    let offset = if let Some(cursor) = query.cursor.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+        cursor.parse::<i64>().map_err(|_| StatusCode::BAD_REQUEST).and_then(|v| if v >= 0 { Ok(v) } else { Err(StatusCode::BAD_REQUEST) })?
+    } else {
+        query.offset.unwrap_or(0).max(0) as i64
+    };
 
-    let archives = crate::archiver::query_archives(
+    let (archives, total) = crate::archiver::query_archives_page(
         &state.archive_store,
         query.session_id.as_deref(),
         query.table_id,
         from_ts,
         to_ts,
-        limit,
-        offset,
+        limit as usize,
+        offset as usize,
     )
     .await;
+
+    let next_offset = offset + archives.len() as i64;
+    let next_cursor = if next_offset < total { Some(next_offset.to_string()) } else { None };
 
     Ok(Json(serde_json::json!({
         "archives": archives,
         "count": archives.len(),
-        "limit": limit,
-        "offset": offset,
+        "pagination": {
+            "limit": limit,
+            "offset": offset,
+            "total": total,
+            "next_cursor": next_cursor,
+            "has_more": next_cursor.is_some()
+        }
     })))
 }
 
@@ -2806,4 +2848,5 @@ pub struct ArchiveQuery {
     pub to_timestamp: Option<String>,
     pub limit: Option<usize>,
     pub offset: Option<usize>,
+    pub cursor: Option<String>,
 }

@@ -230,7 +230,10 @@ impl CspReportStore {
 
     /// Record a violation, evicting the oldest entry once the buffer is full.
     pub fn record(&self, violation: CspViolation) {
-        let mut inner = self.0.lock().expect("CSP report store lock poisoned");
+        let mut inner = match self.0.lock() {
+            Ok(guard) => guard,
+            Err(poisoned) => poisoned.into_inner(),
+        };
         inner.total += 1;
         *inner
             .by_directive
@@ -245,7 +248,10 @@ impl CspReportStore {
     /// Snapshot for `GET /api/csp/reports`: totals by sanitized directive
     /// plus the most recent violations, newest first.
     pub fn summary(&self) -> CspReportSummary {
-        let inner = self.0.lock().expect("CSP report store lock poisoned");
+        let inner = match self.0.lock() {
+            Ok(guard) => guard,
+            Err(poisoned) => poisoned.into_inner(),
+        };
         CspReportSummary {
             total: inner.total,
             by_directive: inner

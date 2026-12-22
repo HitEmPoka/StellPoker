@@ -39,8 +39,19 @@ fn extract_session_id(path: &str) -> Option<String> {
     None
 }
 
-pub async fn log_request(request: Request<Body>, next: Next) -> Response {
-    let request_id = Uuid::new_v4().to_string();
+pub async fn log_request(mut request: Request<Body>, next: Next) -> Response {
+    let request_id = request
+        .headers()
+        .get("x-request-id")
+        .and_then(|v| v.to_str().ok())
+        .filter(|v| !v.is_empty())
+        .map(str::to_owned)
+        .unwrap_or_else(|| Uuid::new_v4().to_string());
+    if request.headers().get("x-request-id").is_none() {
+        if let Ok(v) = axum::http::HeaderValue::from_str(&request_id) {
+            request.headers_mut().insert("x-request-id", v);
+        }
+    }
     let method = request.method().clone();
     let path = request.uri().path().to_string();
     let session_id = extract_session_id(&path);
@@ -62,9 +73,13 @@ pub async fn log_request(request: Request<Body>, next: Next) -> Response {
     );
 
     let start = Instant::now();
-    let response = next.run(request).instrument(span.clone()).await;
+    let mut response = next.run(request).instrument(span.clone()).await;
     let duration_ms = start.elapsed().as_millis();
     let status = response.status();
+
+    if let Ok(v) = axum::http::HeaderValue::from_str(&request_id) {
+        response.headers_mut().insert("x-request-id", v);
+    }
 
     span.record("http.status_code", status.as_u16());
     span.record("duration_ms", duration_ms as u64);
