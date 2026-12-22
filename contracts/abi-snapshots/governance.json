@@ -1,0 +1,483 @@
+{
+  "schema": "stellpoker.contract-abi/v1",
+  "contract": "governance",
+  "contract_struct": "Governance",
+  "functions": [
+    {
+      "name": "accept_admin",
+      "inputs": [
+        {
+          "name": "new_admin",
+          "type": "Address"
+        }
+      ],
+      "output": "Result<(), GovernanceError>"
+    },
+    {
+      "name": "cancel_admin_transfer",
+      "inputs": [
+        {
+          "name": "current_admin",
+          "type": "Address"
+        }
+      ],
+      "output": "Result<(), GovernanceError>"
+    },
+    {
+      "name": "execute",
+      "inputs": [
+        {
+          "name": "caller",
+          "type": "Address"
+        },
+        {
+          "name": "proposal_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<i128, GovernanceError>"
+    },
+    {
+      "name": "get_admin",
+      "inputs": [],
+      "output": "Result<Address, GovernanceError>"
+    },
+    {
+      "name": "get_config",
+      "inputs": [],
+      "output": "(u32, u32, u64)"
+    },
+    {
+      "name": "get_pending_admin",
+      "inputs": [],
+      "output": "Option<Address>"
+    },
+    {
+      "name": "get_proposal",
+      "inputs": [
+        {
+          "name": "proposal_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<Proposal, GovernanceError>"
+    },
+    {
+      "name": "initialize",
+      "inputs": [
+        {
+          "name": "admin",
+          "type": "Address"
+        },
+        {
+          "name": "members",
+          "type": "Vec<Address>"
+        },
+        {
+          "name": "quorum_bps",
+          "type": "u32"
+        },
+        {
+          "name": "approval_threshold_bps",
+          "type": "u32"
+        },
+        {
+          "name": "timelock_seconds",
+          "type": "u64"
+        }
+      ],
+      "output": "Result<(), GovernanceError>"
+    },
+    {
+      "name": "propose",
+      "inputs": [
+        {
+          "name": "proposer",
+          "type": "Address"
+        },
+        {
+          "name": "param_key",
+          "type": "Symbol"
+        },
+        {
+          "name": "new_value",
+          "type": "i128"
+        }
+      ],
+      "output": "Result<u32, GovernanceError>"
+    },
+    {
+      "name": "propose_admin",
+      "inputs": [
+        {
+          "name": "current_admin",
+          "type": "Address"
+        },
+        {
+          "name": "new_admin",
+          "type": "Address"
+        }
+      ],
+      "output": "Result<(), GovernanceError>"
+    },
+    {
+      "name": "vote",
+      "inputs": [
+        {
+          "name": "voter",
+          "type": "Address"
+        },
+        {
+          "name": "proposal_id",
+          "type": "u32"
+        },
+        {
+          "name": "support",
+          "type": "bool"
+        }
+      ],
+      "output": "Result<(), GovernanceError>"
+    }
+  ],
+  "types": {
+    "DataKey": {
+      "kind": "enum",
+      "variants": [
+        {
+          "name": "Admin"
+        },
+        {
+          "name": "Initialized"
+        },
+        {
+          "name": "Members"
+        },
+        {
+          "name": "Member",
+          "fields": [
+            "Address"
+          ]
+        },
+        {
+          "name": "ProposalCount"
+        },
+        {
+          "name": "Proposal",
+          "fields": [
+            "u32"
+          ]
+        },
+        {
+          "name": "Voted",
+          "fields": [
+            "Address",
+            "u32"
+          ]
+        },
+        {
+          "name": "QuorumBps"
+        },
+        {
+          "name": "ApprovalThresholdBps"
+        },
+        {
+          "name": "TimelockSeconds"
+        },
+        {
+          "name": "PendingAdmin"
+        }
+      ]
+    },
+    "Proposal": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "id",
+          "type": "u32"
+        },
+        {
+          "name": "proposer",
+          "type": "Address"
+        },
+        {
+          "name": "e.g. `symbol_short!(\"deal_to\")`.\n    pub param_key",
+          "type": "Symbol"
+        },
+        {
+          "name": "new_value",
+          "type": "i128"
+        },
+        {
+          "name": "votes_for",
+          "type": "u32"
+        },
+        {
+          "name": "votes_against",
+          "type": "u32"
+        },
+        {
+          "name": "executed",
+          "type": "bool"
+        }
+      ]
+    },
+    "ProposalStatus": {
+      "kind": "enum",
+      "variants": [
+        {
+          "name": "Pending"
+        },
+        {
+          "name": "Executed"
+        }
+      ]
+    }
+  },
+  "errors": {
+    "GovernanceError": {
+      "variants": [
+        {
+          "name": "AlreadyInitialized",
+          "value": 1
+        },
+        {
+          "name": "NotInitialized",
+          "value": 2
+        },
+        {
+          "name": "NotMember",
+          "value": 3
+        },
+        {
+          "name": "DuplicateProposal",
+          "value": 4
+        },
+        {
+          "name": "ProposalNotFound",
+          "value": 5
+        },
+        {
+          "name": "AlreadyVoted",
+          "value": 6
+        },
+        {
+          "name": "VotingClosed",
+          "value": 7
+        },
+        {
+          "name": "TimelockNotElapsed",
+          "value": 8
+        },
+        {
+          "name": "QuorumNotMet",
+          "value": 9
+        },
+        {
+          "name": "ThresholdNotMet",
+          "value": 10
+        },
+        {
+          "name": "AlreadyExecuted",
+          "value": 11
+        },
+        {
+          "name": "InvalidParam",
+          "value": 12
+        },
+        {
+          "name": "NoPendingAdminTransfer",
+          "value": 13
+        },
+        {
+          "name": "NotPendingAdmin",
+          "value": 14
+        },
+        {
+          "name": "Unauthorized",
+          "value": 15
+        }
+      ]
+    }
+  },
+  "events": [
+    {
+      "name": "admin_proposal_cancelled",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "admin_proposal_cancelled",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "current_admin",
+            "type": "unknown"
+          },
+          {
+            "expression": "pending_admin",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "admin_proposed",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "admin_proposed",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "current_admin",
+            "type": "unknown"
+          },
+          {
+            "expression": "new_admin.clone()",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "admin_transferred",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "admin_transferred",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "old_admin",
+            "type": "unknown"
+          },
+          {
+            "expression": "new_admin",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "executed",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "executed",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "proposal_id",
+          "type": "unknown"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "proposal.param_key.clone()",
+            "type": "unknown"
+          },
+          {
+            "expression": "proposal.new_value",
+            "type": "unknown"
+          },
+          {
+            "expression": "caller",
+            "type": "Address"
+          }
+        ]
+      }
+    },
+    {
+      "name": "proposal",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "proposal",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "id",
+          "type": "unknown"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "proposer",
+            "type": "unknown"
+          },
+          {
+            "expression": "param_key",
+            "type": "unknown"
+          },
+          {
+            "expression": "new_value",
+            "type": "unknown"
+          },
+          {
+            "expression": "execute_after",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "vote",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "vote",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "proposal_id",
+          "type": "unknown"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "voter",
+            "type": "unknown"
+          },
+          {
+            "expression": "support",
+            "type": "unknown"
+          },
+          {
+            "expression": "proposal.votes_for",
+            "type": "unknown"
+          },
+          {
+            "expression": "proposal.votes_against",
+            "type": "unknown"
+          }
+        ]
+      }
+    }
+  ]
+}

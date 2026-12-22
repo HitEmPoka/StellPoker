@@ -112,7 +112,7 @@ def fmt(v) -> str:
 
 
 IN_USE = {6: "52-card deck (`deal_valid`, `reveal_board_valid`, `showdown_valid`, `muck_valid`)", 7: "104-card double deck",
-          9: "multi-deck shoe (`deal_valid_shoe`, `deal_valid_shoe_8d`)", 12: "rank table (`rank_table.nr`)"}
+          9: "multi-deck shoe (`deal_valid_shoe`, `deal_valid_shoe_8d`)", 13: "rank table (`rank_table.nr`)"}
 
 
 def render(rows: list[dict], max_depth: int, nargo: str, bb: str | None) -> str:
@@ -146,12 +146,12 @@ def render(rows: list[dict], max_depth: int, nargo: str, bb: str | None) -> str:
         "",
         "Root rows stop where a single root computation stops being something a",
         "circuit should do inline; above that depth callers verify inclusion proofs",
-        "against a root computed off-chain (as the rank table does at depth 12).",
+        "against a root computed off-chain (as the rank table does at depth 13).",
         "",
         "## Maximum depth and the failure mode",
         "",
         f"`MAX_TREE_DEPTH` is {max_depth}. Every depth the protocol uses is well below it",
-        "(6, 9 and 12); the cap exists so a mistyped generic argument fails to compile",
+        "(6, 9 and 13); the cap exists so a mistyped generic argument fails to compile",
         "instead of producing a circuit with millions of gates. Passing a larger",
         "depth to `verify_merkle_proof_generic`, `compute_merkle_root_generic` or",
         "`compute_merkle_proof_generic` stops at compile time with:",

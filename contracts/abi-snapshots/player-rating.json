@@ -1,0 +1,601 @@
+{
+  "schema": "stellpoker.contract-abi/v1",
+  "contract": "player-rating",
+  "contract_struct": "PlayerRatingContract",
+  "functions": [
+    {
+      "name": "add_recorder",
+      "inputs": [
+        {
+          "name": "admin",
+          "type": "Address"
+        },
+        {
+          "name": "recorder",
+          "type": "Address"
+        }
+      ],
+      "output": "Result<(), RatingError>"
+    },
+    {
+      "name": "get_config",
+      "inputs": [],
+      "output": "Result<RatingConfig, RatingError>"
+    },
+    {
+      "name": "get_leaderboard",
+      "inputs": [
+        {
+          "name": "offset",
+          "type": "u32"
+        },
+        {
+          "name": "limit",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<Vec<PlayerRating>, RatingError>"
+    },
+    {
+      "name": "get_rating",
+      "inputs": [
+        {
+          "name": "player",
+          "type": "Address"
+        }
+      ],
+      "output": "Result<PlayerRating, RatingError>"
+    },
+    {
+      "name": "get_reputation",
+      "inputs": [
+        {
+          "name": "player",
+          "type": "Address"
+        }
+      ],
+      "output": "Result<PlayerReputation, RatingError>"
+    },
+    {
+      "name": "get_stake_total",
+      "inputs": [
+        {
+          "name": "player",
+          "type": "Address"
+        }
+      ],
+      "output": "i128"
+    },
+    {
+      "name": "initialize",
+      "inputs": [
+        {
+          "name": "admin",
+          "type": "Address"
+        },
+        {
+          "name": "min_hands",
+          "type": "u32"
+        },
+        {
+          "name": "k_factor",
+          "type": "u32"
+        },
+        {
+          "name": "initial_rating",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<(), RatingError>"
+    },
+    {
+      "name": "is_opted_in",
+      "inputs": [
+        {
+          "name": "player",
+          "type": "Address"
+        }
+      ],
+      "output": "bool"
+    },
+    {
+      "name": "is_public_rating",
+      "inputs": [
+        {
+          "name": "player",
+          "type": "Address"
+        }
+      ],
+      "output": "Result<bool, RatingError>"
+    },
+    {
+      "name": "leaderboard_size",
+      "inputs": [],
+      "output": "Result<u32, RatingError>"
+    },
+    {
+      "name": "opt_in_reputation",
+      "inputs": [
+        {
+          "name": "player",
+          "type": "Address"
+        }
+      ],
+      "output": "Result<(), RatingError>"
+    },
+    {
+      "name": "opt_out_reputation",
+      "inputs": [
+        {
+          "name": "player",
+          "type": "Address"
+        }
+      ],
+      "output": "Result<(), RatingError>"
+    },
+    {
+      "name": "pause",
+      "inputs": [
+        {
+          "name": "admin",
+          "type": "Address"
+        }
+      ],
+      "output": "Result<(), RatingError>"
+    },
+    {
+      "name": "record_hand",
+      "inputs": [
+        {
+          "name": "caller",
+          "type": "Address"
+        },
+        {
+          "name": "participants",
+          "type": "Vec<Address>"
+        },
+        {
+          "name": "winner_index",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<(), RatingError>"
+    },
+    {
+      "name": "record_hand_reputation",
+      "inputs": [
+        {
+          "name": "caller",
+          "type": "Address"
+        },
+        {
+          "name": "participants",
+          "type": "Vec<Address>"
+        },
+        {
+          "name": "winner_index",
+          "type": "u32"
+        },
+        {
+          "name": "has_timeout",
+          "type": "bool"
+        },
+        {
+          "name": "timed_out_index",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<(), RatingError>"
+    },
+    {
+      "name": "record_hand_weighted",
+      "inputs": [
+        {
+          "name": "caller",
+          "type": "Address"
+        },
+        {
+          "name": "participants",
+          "type": "Vec<Address>"
+        },
+        {
+          "name": "stakes",
+          "type": "Vec<i128>"
+        },
+        {
+          "name": "winner_index",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<(), RatingError>"
+    },
+    {
+      "name": "remove_recorder",
+      "inputs": [
+        {
+          "name": "admin",
+          "type": "Address"
+        },
+        {
+          "name": "recorder",
+          "type": "Address"
+        }
+      ],
+      "output": "Result<(), RatingError>"
+    },
+    {
+      "name": "set_config",
+      "inputs": [
+        {
+          "name": "admin",
+          "type": "Address"
+        },
+        {
+          "name": "min_hands",
+          "type": "u32"
+        },
+        {
+          "name": "k_factor",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<(), RatingError>"
+    },
+    {
+      "name": "unpause",
+      "inputs": [
+        {
+          "name": "admin",
+          "type": "Address"
+        }
+      ],
+      "output": "Result<(), RatingError>"
+    }
+  ],
+  "types": {
+    "DataKey": {
+      "kind": "enum",
+      "variants": [
+        {
+          "name": "Admin"
+        },
+        {
+          "name": "Config"
+        },
+        {
+          "name": "Player",
+          "fields": [
+            "Address"
+          ]
+        },
+        {
+          "name": "highest"
+        },
+        {
+          "name": "Recorder",
+          "fields": [
+            "Address"
+          ]
+        },
+        {
+          "name": "Paused"
+        },
+        {
+          "name": "Reputation",
+          "fields": [
+            "Address"
+          ]
+        },
+        {
+          "name": "StakeTotal",
+          "fields": [
+            "Address"
+          ]
+        }
+      ]
+    },
+    "PlayerRating": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "address",
+          "type": "Address"
+        },
+        {
+          "name": "hands_played",
+          "type": "u32"
+        },
+        {
+          "name": "hands_won",
+          "type": "u32"
+        },
+        {
+          "name": "last_update_ledger",
+          "type": "u32"
+        }
+      ]
+    },
+    "PlayerReputation": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "address",
+          "type": "Address"
+        },
+        {
+          "name": "opted_in",
+          "type": "bool"
+        },
+        {
+          "name": "last_update_ledger",
+          "type": "u32"
+        }
+      ]
+    },
+    "RatingConfig": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "min_hands",
+          "type": "u32"
+        },
+        {
+          "name": "k_factor",
+          "type": "u32"
+        },
+        {
+          "name": "initial_rating",
+          "type": "u32"
+        }
+      ]
+    }
+  },
+  "errors": {
+    "RatingError": {
+      "variants": [
+        {
+          "name": "AlreadyInitialized",
+          "value": 1
+        },
+        {
+          "name": "NotInitialized",
+          "value": 2
+        },
+        {
+          "name": "Unauthorized",
+          "value": 3
+        },
+        {
+          "name": "Paused",
+          "value": 4
+        },
+        {
+          "name": "EmptyResults",
+          "value": 5
+        },
+        {
+          "name": "InvalidConfig",
+          "value": 6
+        },
+        {
+          "name": "PlayerNotFound",
+          "value": 7
+        },
+        {
+          "name": "LimitTooLarge",
+          "value": 8
+        },
+        {
+          "name": "NotOptedIn",
+          "value": 9
+        }
+      ]
+    }
+  },
+  "events": [
+    {
+      "name": "ReputationOptInToggled",
+      "source": "contractevent",
+      "topics": [
+        {
+          "index": 0,
+          "name": "reputation_opt_in_toggled",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "map",
+        "fields": [
+          {
+            "name": "player",
+            "type": "Address"
+          },
+          {
+            "name": "opted_in",
+            "type": "bool"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ReputationUpdated",
+      "source": "contractevent",
+      "topics": [
+        {
+          "index": 0,
+          "name": "reputation_updated",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "map",
+        "fields": [
+          {
+            "name": "player",
+            "type": "Address"
+          },
+          {
+            "name": "new_score",
+            "type": "u32"
+          },
+          {
+            "name": "hands_completed",
+            "type": "u32"
+          },
+          {
+            "name": "timeouts",
+            "type": "u32"
+          }
+        ]
+      }
+    },
+    {
+      "name": "hand_rated",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "hand_rated",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "winner_index",
+            "type": "unknown"
+          },
+          {
+            "expression": "n",
+            "type": "unknown"
+          },
+          {
+            "expression": "new_winner",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "hand_rated_weighted",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "hand_rated_weighted",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "winner_index",
+            "type": "unknown"
+          },
+          {
+            "expression": "n",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "rating_config_updated",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "rating_config_updated",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "min_hands",
+            "type": "unknown"
+          },
+          {
+            "expression": "k_factor",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "rating_initialized",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "rating_initialized",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "admin",
+            "type": "Address"
+          },
+          {
+            "expression": "min_hands",
+            "type": "unknown"
+          },
+          {
+            "expression": "k_factor",
+            "type": "unknown"
+          },
+          {
+            "expression": "initial_rating",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "recorder_added",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "recorder_added",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "single",
+        "fields": [
+          {
+            "expression": "recorder",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "recorder_removed",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "recorder_removed",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "single",
+        "fields": [
+          {
+            "expression": "recorder",
+            "type": "unknown"
+          }
+        ]
+      }
+    }
+  ]
+}

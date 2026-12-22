@@ -1,14 +1,20 @@
 #![no_std]
 #![allow(deprecated)]
+//! Liquidity Pool Soroban contract.
+//!
+//! Exposes the on-chain liquidity pool API used by StellPoker.
+
 
 use soroban_sdk::{
     contract, contracterror, contractimpl, contracttype, token, Address, Env, Symbol, Vec,
 };
 
+/// Default emergency timeout ledgers constant.
 pub const DEFAULT_EMERGENCY_TIMEOUT_LEDGERS: u32 = 17_280; // ~1 day (5s per ledger)
 
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
+/// Struct player balance.
 pub struct PlayerBalance {
     pub total_deposited: i128,
     pub available_balance: i128,
@@ -17,6 +23,7 @@ pub struct PlayerBalance {
 
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
+/// Struct table sub allocation.
 pub struct TableSubAllocation {
     pub table_id: u32,
     pub allocated_amount: i128,
@@ -25,8 +32,11 @@ pub struct TableSubAllocation {
 
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
+/// Enum data key.
 pub enum DataKey {
+    /// Admin.
     Admin,
+    /// Emergency timeout ledgers.
     EmergencyTimeoutLedgers,
     AuthorizedCaller(Address), // Table contract or coordinator
     Balance(Address, Address), // (Player, Token) -> PlayerBalance
@@ -34,25 +44,37 @@ pub enum DataKey {
     PlayerTables(Address, Address), // (Player, Token) -> Vec<u32>
     TablePlayers(Address, u32), // (Token, TableId) -> Vec<Address>
     TableTotalAllocation(Address, u32), // (Token, TableId) -> i128
+    /// Table last activity.
     TableLastActivity(u32), // TableId -> u32 (ledger sequence)
 }
 
 #[contracterror]
 #[derive(Copy, Clone, Debug, Eq, PartialEq, PartialOrd, Ord)]
 #[repr(u32)]
+/// Enum liquidity pool error.
 pub enum LiquidityPoolError {
+    /// Not initialized.
     NotInitialized = 1,
+    /// Already initialized.
     AlreadyInitialized = 2,
+    /// Unauthorized.
     Unauthorized = 3,
+    /// Insufficient available balance.
     InsufficientAvailableBalance = 4,
+    /// Insufficient table allocation.
     InsufficientTableAllocation = 5,
+    /// Invalid amount.
     InvalidAmount = 6,
+    /// Table not found.
     TableNotFound = 7,
+    /// Settlement mismatch.
     SettlementMismatch = 8,
+    /// Emergency timeout not elapsed.
     EmergencyTimeoutNotElapsed = 9,
 }
 
 #[contract]
+/// Struct cross table liquidity pool.
 pub struct CrossTableLiquidityPool;
 
 #[contractimpl]

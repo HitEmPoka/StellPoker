@@ -1,0 +1,993 @@
+{
+  "schema": "stellpoker.contract-abi/v1",
+  "contract": "auth-manager",
+  "contract_struct": "AuthManagerContract",
+  "functions": [
+    {
+      "name": "add_multisig_admin",
+      "inputs": [
+        {
+          "name": "caller",
+          "type": "Address"
+        },
+        {
+          "name": "new_admin",
+          "type": "Address"
+        }
+      ],
+      "output": "Result<(), AuthError>"
+    },
+    {
+      "name": "approve_action",
+      "inputs": [
+        {
+          "name": "approver",
+          "type": "Address"
+        },
+        {
+          "name": "proposal_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<(), AuthError>"
+    },
+    {
+      "name": "authorize_contract_call",
+      "inputs": [
+        {
+          "name": "admin",
+          "type": "Address"
+        },
+        {
+          "name": "caller_contract",
+          "type": "Address"
+        },
+        {
+          "name": "target_contract",
+          "type": "Address"
+        }
+      ],
+      "output": "Result<(), AuthError>"
+    },
+    {
+      "name": "define_role",
+      "inputs": [
+        {
+          "name": "caller",
+          "type": "Address"
+        },
+        {
+          "name": "role_name",
+          "type": "Symbol"
+        },
+        {
+          "name": "permissions",
+          "type": "u64"
+        }
+      ],
+      "output": "Result<(), AuthError>"
+    },
+    {
+      "name": "execute_action",
+      "inputs": [
+        {
+          "name": "executor",
+          "type": "Address"
+        },
+        {
+          "name": "proposal_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<(), AuthError>"
+    },
+    {
+      "name": "get_multisig_config",
+      "inputs": [],
+      "output": "Option<MultiSigConfig>"
+    },
+    {
+      "name": "get_permissions",
+      "inputs": [
+        {
+          "name": "user",
+          "type": "Address"
+        }
+      ],
+      "output": "u64"
+    },
+    {
+      "name": "get_proposal",
+      "inputs": [
+        {
+          "name": "proposal_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Option<Proposal>"
+    },
+    {
+      "name": "get_user_roles",
+      "inputs": [
+        {
+          "name": "user",
+          "type": "Address"
+        }
+      ],
+      "output": "Vec<Symbol>"
+    },
+    {
+      "name": "grant_permission",
+      "inputs": [
+        {
+          "name": "caller",
+          "type": "Address"
+        },
+        {
+          "name": "user",
+          "type": "Address"
+        },
+        {
+          "name": "permission",
+          "type": "Permission"
+        }
+      ],
+      "output": "Result<(), AuthError>"
+    },
+    {
+      "name": "grant_role",
+      "inputs": [
+        {
+          "name": "caller",
+          "type": "Address"
+        },
+        {
+          "name": "user",
+          "type": "Address"
+        },
+        {
+          "name": "role_name",
+          "type": "Symbol"
+        }
+      ],
+      "output": "Result<(), AuthError>"
+    },
+    {
+      "name": "has_permission",
+      "inputs": [
+        {
+          "name": "user",
+          "type": "Address"
+        },
+        {
+          "name": "permission",
+          "type": "Permission"
+        }
+      ],
+      "output": "bool"
+    },
+    {
+      "name": "has_role",
+      "inputs": [
+        {
+          "name": "user",
+          "type": "Address"
+        },
+        {
+          "name": "role_name",
+          "type": "Symbol"
+        }
+      ],
+      "output": "bool"
+    },
+    {
+      "name": "initialize",
+      "inputs": [
+        {
+          "name": "admin",
+          "type": "Address"
+        },
+        {
+          "name": "threshold",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<(), AuthError>"
+    },
+    {
+      "name": "is_contract_authorized",
+      "inputs": [
+        {
+          "name": "caller",
+          "type": "Address"
+        },
+        {
+          "name": "target",
+          "type": "Address"
+        }
+      ],
+      "output": "bool"
+    },
+    {
+      "name": "is_paused",
+      "inputs": [],
+      "output": "bool"
+    },
+    {
+      "name": "list_roles",
+      "inputs": [],
+      "output": "Vec<Role>"
+    },
+    {
+      "name": "pause",
+      "inputs": [
+        {
+          "name": "caller",
+          "type": "Address"
+        }
+      ],
+      "output": "Result<(), AuthError>"
+    },
+    {
+      "name": "propose_action",
+      "inputs": [
+        {
+          "name": "proposer",
+          "type": "Address"
+        },
+        {
+          "name": "action",
+          "type": "Symbol"
+        },
+        {
+          "name": "target",
+          "type": "Option<Address>"
+        },
+        {
+          "name": "payload",
+          "type": "Bytes"
+        },
+        {
+          "name": "timelock_seconds",
+          "type": "u64"
+        }
+      ],
+      "output": "Result<u32, AuthError>"
+    },
+    {
+      "name": "require_permission",
+      "inputs": [
+        {
+          "name": "user",
+          "type": "Address"
+        },
+        {
+          "name": "permission",
+          "type": "Permission"
+        }
+      ],
+      "output": "Result<(), AuthError>"
+    },
+    {
+      "name": "revoke_contract_call",
+      "inputs": [
+        {
+          "name": "admin",
+          "type": "Address"
+        },
+        {
+          "name": "caller_contract",
+          "type": "Address"
+        },
+        {
+          "name": "target_contract",
+          "type": "Address"
+        }
+      ],
+      "output": "Result<(), AuthError>"
+    },
+    {
+      "name": "revoke_permission",
+      "inputs": [
+        {
+          "name": "caller",
+          "type": "Address"
+        },
+        {
+          "name": "user",
+          "type": "Address"
+        },
+        {
+          "name": "permission",
+          "type": "Permission"
+        }
+      ],
+      "output": "Result<(), AuthError>"
+    },
+    {
+      "name": "revoke_role",
+      "inputs": [
+        {
+          "name": "caller",
+          "type": "Address"
+        },
+        {
+          "name": "user",
+          "type": "Address"
+        },
+        {
+          "name": "role_name",
+          "type": "Symbol"
+        }
+      ],
+      "output": "Result<(), AuthError>"
+    },
+    {
+      "name": "set_threshold",
+      "inputs": [
+        {
+          "name": "caller",
+          "type": "Address"
+        },
+        {
+          "name": "threshold",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<(), AuthError>"
+    },
+    {
+      "name": "unpause",
+      "inputs": [
+        {
+          "name": "caller",
+          "type": "Address"
+        }
+      ],
+      "output": "Result<(), AuthError>"
+    }
+  ],
+  "types": {
+    "DataKey": {
+      "kind": "enum",
+      "variants": [
+        {
+          "name": "Admin"
+        },
+        {
+          "name": "MultiSigConfig"
+        },
+        {
+          "name": "Role",
+          "fields": [
+            "Symbol"
+          ]
+        },
+        {
+          "name": "UserRoles",
+          "fields": [
+            "Address"
+          ]
+        },
+        {
+          "name": "DirectPermissions",
+          "fields": [
+            "Address"
+          ]
+        },
+        {
+          "name": "Proposal",
+          "fields": [
+            "u32"
+          ]
+        },
+        {
+          "name": "NextProposalId"
+        },
+        {
+          "name": "Paused"
+        },
+        {
+          "name": "AuthorizedCaller",
+          "fields": [
+            "Address",
+            "Address"
+          ]
+        }
+      ]
+    },
+    "MultiSigConfig": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "threshold",
+          "type": "u32"
+        },
+        {
+          "name": "admins",
+          "type": "Vec<Address>"
+        }
+      ]
+    },
+    "Permission": {
+      "kind": "enum",
+      "variants": [
+        {
+          "name": "CreateTable"
+        },
+        {
+          "name": "PauseTable"
+        },
+        {
+          "name": "ConfigureTable"
+        },
+        {
+          "name": "CloseTable"
+        },
+        {
+          "name": "WithdrawRake"
+        },
+        {
+          "name": "SweepDeadChips"
+        },
+        {
+          "name": "ManageTreasury"
+        },
+        {
+          "name": "ManageCommittee"
+        },
+        {
+          "name": "VerifyProof"
+        },
+        {
+          "name": "ManageVerifierKeys"
+        },
+        {
+          "name": "ConfigureJackpot"
+        },
+        {
+          "name": "ClaimJackpot"
+        },
+        {
+          "name": "ManageJackpotKeys"
+        },
+        {
+          "name": "BanPlayer"
+        },
+        {
+          "name": "ManageRoles"
+        },
+        {
+          "name": "ManageMembers"
+        },
+        {
+          "name": "UpgradeContract"
+        },
+        {
+          "name": "TransferAdmin"
+        },
+        {
+          "name": "EmergencyWithdraw"
+        },
+        {
+          "name": "ManageTimeBank"
+        },
+        {
+          "name": "ForceFold"
+        },
+        {
+          "name": "CancelHand"
+        }
+      ]
+    },
+    "Proposal": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "id",
+          "type": "u32"
+        },
+        {
+          "name": "proposer",
+          "type": "Address"
+        },
+        {
+          "name": "action",
+          "type": "Symbol"
+        },
+        {
+          "name": "target",
+          "type": "Option<Address>"
+        },
+        {
+          "name": "payload",
+          "type": "Bytes"
+        },
+        {
+          "name": "approvals",
+          "type": "Vec<Address>"
+        },
+        {
+          "name": "executed",
+          "type": "bool"
+        },
+        {
+          "name": "created_at",
+          "type": "u64"
+        },
+        {
+          "name": "execute_after",
+          "type": "u64"
+        }
+      ]
+    },
+    "Role": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "name",
+          "type": "Symbol"
+        },
+        {
+          "name": "permissions",
+          "type": "u64"
+        },
+        {
+          "name": "active",
+          "type": "bool"
+        }
+      ]
+    }
+  },
+  "errors": {
+    "AuthError": {
+      "variants": [
+        {
+          "name": "AlreadyInitialized",
+          "value": 1
+        },
+        {
+          "name": "NotInitialized",
+          "value": 2
+        },
+        {
+          "name": "NotAuthorized",
+          "value": 3
+        },
+        {
+          "name": "NotAdmin",
+          "value": 4
+        },
+        {
+          "name": "RoleAlreadyExists",
+          "value": 5
+        },
+        {
+          "name": "RoleNotFound",
+          "value": 6
+        },
+        {
+          "name": "AlreadyHasRole",
+          "value": 7
+        },
+        {
+          "name": "DoesNotHaveRole",
+          "value": 8
+        },
+        {
+          "name": "InsufficientPermissions",
+          "value": 9
+        },
+        {
+          "name": "ThresholdTooHigh",
+          "value": 10
+        },
+        {
+          "name": "ThresholdTooLow",
+          "value": 11
+        },
+        {
+          "name": "ProposalNotFound",
+          "value": 12
+        },
+        {
+          "name": "AlreadyApproved",
+          "value": 13
+        },
+        {
+          "name": "ProposalAlreadyExecuted",
+          "value": 14
+        },
+        {
+          "name": "ThresholdNotReached",
+          "value": 15
+        },
+        {
+          "name": "TimelockNotElapsed",
+          "value": 16
+        },
+        {
+          "name": "ContractPaused",
+          "value": 17
+        },
+        {
+          "name": "InvalidPermission",
+          "value": 18
+        },
+        {
+          "name": "NotMultiSigAdmin",
+          "value": 19
+        }
+      ]
+    }
+  },
+  "events": [
+    {
+      "name": "auth_initialized",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "auth_initialized",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "admin",
+            "type": "Address"
+          },
+          {
+            "expression": "threshold",
+            "type": "u32"
+          }
+        ]
+      }
+    },
+    {
+      "name": "auth_paused",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "auth_paused",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "single",
+        "fields": [
+          {
+            "expression": "caller",
+            "type": "Address"
+          }
+        ]
+      }
+    },
+    {
+      "name": "auth_unpaused",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "auth_unpaused",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "single",
+        "fields": [
+          {
+            "expression": "caller",
+            "type": "Address"
+          }
+        ]
+      }
+    },
+    {
+      "name": "contract_authorized",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "contract_authorized",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "caller_contract",
+            "type": "unknown"
+          },
+          {
+            "expression": "target_contract",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "contract_revoked",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "contract_revoked",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "caller_contract",
+            "type": "unknown"
+          },
+          {
+            "expression": "target_contract",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "multisig_admin_added",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "multisig_admin_added",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "single",
+        "fields": [
+          {
+            "expression": "new_admin",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "permission_granted",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "permission_granted",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "user",
+            "type": "unknown"
+          },
+          {
+            "expression": "perms",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "permission_revoked",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "permission_revoked",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "user",
+            "type": "unknown"
+          },
+          {
+            "expression": "perms",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "proposal_approved",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "proposal_approved",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "proposal_id",
+          "type": "unknown"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "approver",
+            "type": "unknown"
+          },
+          {
+            "expression": "proposal.approvals.len()",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "proposal_created",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "proposal_created",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "id",
+          "type": "unknown"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "proposer",
+            "type": "unknown"
+          },
+          {
+            "expression": "action",
+            "type": "unknown"
+          },
+          {
+            "expression": "target",
+            "type": "unknown"
+          },
+          {
+            "expression": "cfg.threshold",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "proposal_executed",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "proposal_executed",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "proposal_id",
+          "type": "unknown"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "proposal.action",
+            "type": "unknown"
+          },
+          {
+            "expression": "proposal.approvals.len()",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "role_defined",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "role_defined",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "role_name",
+            "type": "unknown"
+          },
+          {
+            "expression": "permissions",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "role_granted",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "role_granted",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "user",
+            "type": "unknown"
+          },
+          {
+            "expression": "role_name",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "role_revoked",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "role_revoked",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "user",
+            "type": "unknown"
+          },
+          {
+            "expression": "role_name",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "threshold_updated",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "threshold_updated",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "single",
+        "fields": [
+          {
+            "expression": "threshold",
+            "type": "u32"
+          }
+        ]
+      }
+    }
+  ]
+}

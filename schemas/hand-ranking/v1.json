@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://stellpoker.xyz/schemas/hand-ranking/v1.json",
+  "title": "StellPoker Golden Hand-Ranking Vectors v1",
+  "type": "object",
+  "required": ["schema", "version", "generator", "category_names", "vectors", "comparisons"],
+  "properties": {
+    "schema": { "const": "stellpoker.hand-ranking-vectors/v1" },
+    "version": { "const": 1 },
+    "generator": { "type": "string" },
+    "category_names": { "type": "array", "items": { "type": "string" }, "minItems": 10, "maxItems": 10 },
+    "vectors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "hand", "category", "category_name", "tiebreak", "score"],
+        "properties": {
+          "id": { "type": "string" },
+          "hand": { "type": "array", "items": { "type": "integer", "minimum": 0, "maximum": 51 }, "minItems": 7, "maxItems": 7 },
+          "category": { "type": "integer", "minimum": 0, "maximum": 9 },
+          "category_name": { "type": "string" },
+          "tiebreak": { "type": "array", "items": { "type": "integer", "minimum": 0, "maximum": 12 }, "minItems": 5, "maxItems": 5 },
+          "score": { "type": "integer" }
+        }
+      }
+    },
+    "comparisons": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "a", "b", "ordering"],
+        "properties": {
+          "id": { "type": "string" },
+          "a": { "type": "string" },
+          "b": { "type": "string" },
+          "ordering": { "enum": [-1, 0, 1] }
+        }
+      }
+    }
+  }
+}

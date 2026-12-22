@@ -1,0 +1,552 @@
+{
+  "schema": "stellpoker.contract-abi/v1",
+  "contract": "game-hub",
+  "contract_struct": "MockGameHub",
+  "functions": [
+    {
+      "name": "claim_cross_promo",
+      "inputs": [
+        {
+          "name": "player",
+          "type": "Address"
+        },
+        {
+          "name": "target_game",
+          "type": "Address"
+        }
+      ],
+      "output": "Result<i128, GameHubError>"
+    },
+    {
+      "name": "end_game",
+      "inputs": [
+        {
+          "name": "session_id",
+          "type": "u32"
+        },
+        {
+          "name": "player1_won",
+          "type": "bool"
+        }
+      ],
+      "output": "void"
+    },
+    {
+      "name": "get_cross_promo",
+      "inputs": [
+        {
+          "name": "player",
+          "type": "Address"
+        },
+        {
+          "name": "target_game",
+          "type": "Address"
+        }
+      ],
+      "output": "Option<CrossPromoRecord>"
+    },
+    {
+      "name": "get_game",
+      "inputs": [
+        {
+          "name": "game_id",
+          "type": "Address"
+        }
+      ],
+      "output": "Option<GameInfo>"
+    },
+    {
+      "name": "get_player_profile",
+      "inputs": [
+        {
+          "name": "player",
+          "type": "Address"
+        }
+      ],
+      "output": "Option<PlayerProfile>"
+    },
+    {
+      "name": "get_session",
+      "inputs": [
+        {
+          "name": "session_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Option<GameSession>"
+    },
+    {
+      "name": "initialize",
+      "inputs": [
+        {
+          "name": "admin",
+          "type": "Address"
+        }
+      ],
+      "output": "Result<(), GameHubError>"
+    },
+    {
+      "name": "link_player",
+      "inputs": [
+        {
+          "name": "player",
+          "type": "Address"
+        },
+        {
+          "name": "studio_id",
+          "type": "String"
+        }
+      ],
+      "output": "Result<(), GameHubError>"
+    },
+    {
+      "name": "list_games",
+      "inputs": [],
+      "output": "Vec<Address>"
+    },
+    {
+      "name": "record_cross_promo",
+      "inputs": [
+        {
+          "name": "caller",
+          "type": "Address"
+        },
+        {
+          "name": "player",
+          "type": "Address"
+        },
+        {
+          "name": "source_game",
+          "type": "Address"
+        },
+        {
+          "name": "target_game",
+          "type": "Address"
+        },
+        {
+          "name": "reward_points",
+          "type": "i128"
+        }
+      ],
+      "output": "Result<(), GameHubError>"
+    },
+    {
+      "name": "register_game",
+      "inputs": [
+        {
+          "name": "caller",
+          "type": "Address"
+        },
+        {
+          "name": "game_id",
+          "type": "Address"
+        },
+        {
+          "name": "name",
+          "type": "String"
+        },
+        {
+          "name": "metadata_uri",
+          "type": "String"
+        }
+      ],
+      "output": "Result<(), GameHubError>"
+    },
+    {
+      "name": "start_game",
+      "inputs": [
+        {
+          "name": "game_id",
+          "type": "Address"
+        },
+        {
+          "name": "session_id",
+          "type": "u32"
+        },
+        {
+          "name": "player1",
+          "type": "Address"
+        },
+        {
+          "name": "player2",
+          "type": "Address"
+        },
+        {
+          "name": "player1_points",
+          "type": "i128"
+        },
+        {
+          "name": "player2_points",
+          "type": "i128"
+        }
+      ],
+      "output": "void"
+    }
+  ],
+  "types": {
+    "CrossPromoRecord": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "player",
+          "type": "Address"
+        },
+        {
+          "name": "source_game",
+          "type": "Address"
+        },
+        {
+          "name": "target_game",
+          "type": "Address"
+        },
+        {
+          "name": "reward_points",
+          "type": "i128"
+        },
+        {
+          "name": "claimed",
+          "type": "bool"
+        },
+        {
+          "name": "registered_ledger",
+          "type": "u32"
+        }
+      ]
+    },
+    "DataKey": {
+      "kind": "enum",
+      "variants": [
+        {
+          "name": "Admin"
+        },
+        {
+          "name": "Game",
+          "fields": [
+            "Address"
+          ]
+        },
+        {
+          "name": "GameList"
+        },
+        {
+          "name": "Player",
+          "fields": [
+            "Address"
+          ]
+        },
+        {
+          "name": "Session",
+          "fields": [
+            "u32"
+          ]
+        },
+        {
+          "name": "CrossPromo",
+          "fields": [
+            "Address",
+            "Address"
+          ]
+        }
+      ]
+    },
+    "GameInfo": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "game_id",
+          "type": "Address"
+        },
+        {
+          "name": "name",
+          "type": "String"
+        },
+        {
+          "name": "author",
+          "type": "Address"
+        },
+        {
+          "name": "metadata_uri",
+          "type": "String"
+        },
+        {
+          "name": "active",
+          "type": "bool"
+        },
+        {
+          "name": "registered_ledger",
+          "type": "u32"
+        }
+      ]
+    },
+    "GameSession": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "session_id",
+          "type": "u32"
+        },
+        {
+          "name": "game_id",
+          "type": "Address"
+        },
+        {
+          "name": "player1",
+          "type": "Address"
+        },
+        {
+          "name": "player2",
+          "type": "Address"
+        },
+        {
+          "name": "player1_points",
+          "type": "i128"
+        },
+        {
+          "name": "player2_points",
+          "type": "i128"
+        },
+        {
+          "name": "active",
+          "type": "bool"
+        },
+        {
+          "name": "start_ledger",
+          "type": "u32"
+        },
+        {
+          "name": "player1_won",
+          "type": "Option<bool>"
+        }
+      ]
+    },
+    "PlayerProfile": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "player",
+          "type": "Address"
+        },
+        {
+          "name": "studio_id",
+          "type": "String"
+        },
+        {
+          "name": "games_played",
+          "type": "u32"
+        },
+        {
+          "name": "games_won",
+          "type": "u32"
+        },
+        {
+          "name": "total_points",
+          "type": "i128"
+        },
+        {
+          "name": "first_seen_ledger",
+          "type": "u32"
+        },
+        {
+          "name": "last_active_ledger",
+          "type": "u32"
+        }
+      ]
+    }
+  },
+  "errors": {
+    "GameHubError": {
+      "variants": [
+        {
+          "name": "NotInitialized",
+          "value": 1
+        },
+        {
+          "name": "AlreadyInitialized",
+          "value": 2
+        },
+        {
+          "name": "Unauthorized",
+          "value": 3
+        },
+        {
+          "name": "GameNotFound",
+          "value": 4
+        },
+        {
+          "name": "GameInactive",
+          "value": 5
+        },
+        {
+          "name": "SessionNotFound",
+          "value": 6
+        },
+        {
+          "name": "SessionAlreadyActive",
+          "value": 7
+        },
+        {
+          "name": "SessionAlreadyEnded",
+          "value": 8
+        },
+        {
+          "name": "PromoAlreadyClaimed",
+          "value": 9
+        },
+        {
+          "name": "PromoNotFound",
+          "value": 10
+        },
+        {
+          "name": "InvalidPoints",
+          "value": 11
+        }
+      ]
+    }
+  },
+  "events": [
+    {
+      "name": "CrossPromoAwarded",
+      "source": "contractevent",
+      "topics": [
+        {
+          "index": 0,
+          "name": "cross_promo_awarded",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "map",
+        "fields": [
+          {
+            "name": "player",
+            "type": "Address"
+          },
+          {
+            "name": "source_game",
+            "type": "Address"
+          },
+          {
+            "name": "target_game",
+            "type": "Address"
+          },
+          {
+            "name": "reward_points",
+            "type": "i128"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GameEnded",
+      "source": "contractevent",
+      "topics": [
+        {
+          "index": 0,
+          "name": "game_ended",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "map",
+        "fields": [
+          {
+            "name": "session_id",
+            "type": "u32"
+          },
+          {
+            "name": "player1_won",
+            "type": "bool"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GameRegistered",
+      "source": "contractevent",
+      "topics": [
+        {
+          "index": 0,
+          "name": "game_registered",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "map",
+        "fields": [
+          {
+            "name": "game_id",
+            "type": "Address"
+          },
+          {
+            "name": "author",
+            "type": "Address"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GameStarted",
+      "source": "contractevent",
+      "topics": [
+        {
+          "index": 0,
+          "name": "game_started",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "map",
+        "fields": [
+          {
+            "name": "session_id",
+            "type": "u32"
+          },
+          {
+            "name": "game_id",
+            "type": "Address"
+          },
+          {
+            "name": "player1",
+            "type": "Address"
+          },
+          {
+            "name": "player2",
+            "type": "Address"
+          },
+          {
+            "name": "player1_points",
+            "type": "i128"
+          },
+          {
+            "name": "player2_points",
+            "type": "i128"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PlayerLinked",
+      "source": "contractevent",
+      "topics": [
+        {
+          "index": 0,
+          "name": "player_linked",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "map",
+        "fields": [
+          {
+            "name": "player",
+            "type": "Address"
+          },
+          {
+            "name": "studio_id",
+            "type": "String"
+          }
+        ]
+      }
+    }
+  ]
+}

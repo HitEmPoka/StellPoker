@@ -1,5 +1,9 @@
 #![no_std]
 #![allow(deprecated)]
+//! Protocol Treasury Soroban contract.
+//!
+//! Exposes the on-chain protocol treasury API used by StellPoker.
+
 
 use soroban_sdk::{
     contract, contracterror, contractimpl, contracttype, token, Address, Env, Symbol,
@@ -20,19 +24,29 @@ pub struct ProtocolTreasury;
 
 #[contracterror]
 #[derive(Copy, Clone, Debug, Eq, PartialEq)]
+/// Enum treasury error.
 pub enum TreasuryError {
+    /// Already initialized.
     AlreadyInitialized = 1,
+    /// Not initialized.
     NotInitialized = 2,
+    /// Not admin.
     NotAdmin = 3,
+    /// Fee bps exceeds max.
     FeeBpsExceedsMax = 4,
+    /// Non positive amount.
     NonPositiveAmount = 5,
+    /// Exceeds treasury balance.
     ExceedsTreasuryBalance = 6,
 }
 
 #[contracttype]
 #[derive(Clone)]
+/// Enum data key.
 pub enum DataKey {
+    /// Admin.
     Admin,
+    /// Token.
     Token,
     /// Protocol fee switch in basis points.
     FeeBps,

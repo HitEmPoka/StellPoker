@@ -1,0 +1,616 @@
+{
+  "schema": "stellpoker.contract-abi/v1",
+  "contract": "liquidity-pool",
+  "contract_struct": "CrossTableLiquidityPool",
+  "functions": [
+    {
+      "name": "allocate_to_table",
+      "inputs": [
+        {
+          "name": "caller",
+          "type": "Address"
+        },
+        {
+          "name": "player",
+          "type": "Address"
+        },
+        {
+          "name": "token",
+          "type": "Address"
+        },
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "amount",
+          "type": "i128"
+        }
+      ],
+      "output": "Result<(), LiquidityPoolError>"
+    },
+    {
+      "name": "deallocate_from_table",
+      "inputs": [
+        {
+          "name": "caller",
+          "type": "Address"
+        },
+        {
+          "name": "player",
+          "type": "Address"
+        },
+        {
+          "name": "token",
+          "type": "Address"
+        },
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "amount",
+          "type": "i128"
+        }
+      ],
+      "output": "Result<(), LiquidityPoolError>"
+    },
+    {
+      "name": "deposit",
+      "inputs": [
+        {
+          "name": "player",
+          "type": "Address"
+        },
+        {
+          "name": "token",
+          "type": "Address"
+        },
+        {
+          "name": "amount",
+          "type": "i128"
+        }
+      ],
+      "output": "Result<(), LiquidityPoolError>"
+    },
+    {
+      "name": "emergency_unlock",
+      "inputs": [
+        {
+          "name": "player",
+          "type": "Address"
+        },
+        {
+          "name": "token",
+          "type": "Address"
+        },
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<(), LiquidityPoolError>"
+    },
+    {
+      "name": "get_player_balance",
+      "inputs": [
+        {
+          "name": "player",
+          "type": "Address"
+        },
+        {
+          "name": "token",
+          "type": "Address"
+        }
+      ],
+      "output": "PlayerBalance"
+    },
+    {
+      "name": "get_player_tables",
+      "inputs": [
+        {
+          "name": "player",
+          "type": "Address"
+        },
+        {
+          "name": "token",
+          "type": "Address"
+        }
+      ],
+      "output": "Vec<u32>"
+    },
+    {
+      "name": "get_table_allocation",
+      "inputs": [
+        {
+          "name": "player",
+          "type": "Address"
+        },
+        {
+          "name": "token",
+          "type": "Address"
+        },
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "i128"
+    },
+    {
+      "name": "get_table_total_allocation",
+      "inputs": [
+        {
+          "name": "token",
+          "type": "Address"
+        },
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "i128"
+    },
+    {
+      "name": "initialize",
+      "inputs": [
+        {
+          "name": "admin",
+          "type": "Address"
+        },
+        {
+          "name": "emergency_timeout_ledgers",
+          "type": "Option<u32>"
+        }
+      ],
+      "output": "Result<(), LiquidityPoolError>"
+    },
+    {
+      "name": "is_authorized_caller",
+      "inputs": [
+        {
+          "name": "caller",
+          "type": "Address"
+        }
+      ],
+      "output": "bool"
+    },
+    {
+      "name": "set_authorized_caller",
+      "inputs": [
+        {
+          "name": "admin",
+          "type": "Address"
+        },
+        {
+          "name": "caller",
+          "type": "Address"
+        },
+        {
+          "name": "authorized",
+          "type": "bool"
+        }
+      ],
+      "output": "Result<(), LiquidityPoolError>"
+    },
+    {
+      "name": "settle_table_hand",
+      "inputs": [
+        {
+          "name": "caller",
+          "type": "Address"
+        },
+        {
+          "name": "token",
+          "type": "Address"
+        },
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "winners",
+          "type": "Vec<(Address, i128)>"
+        },
+        {
+          "name": "losers",
+          "type": "Vec<(Address, i128)>"
+        },
+        {
+          "name": "rake",
+          "type": "i128"
+        },
+        {
+          "name": "rake_recipient",
+          "type": "Option<Address>"
+        }
+      ],
+      "output": "Result<(), LiquidityPoolError>"
+    },
+    {
+      "name": "withdraw",
+      "inputs": [
+        {
+          "name": "player",
+          "type": "Address"
+        },
+        {
+          "name": "token",
+          "type": "Address"
+        },
+        {
+          "name": "amount",
+          "type": "i128"
+        }
+      ],
+      "output": "Result<(), LiquidityPoolError>"
+    }
+  ],
+  "types": {
+    "DataKey": {
+      "kind": "enum",
+      "variants": [
+        {
+          "name": "Admin"
+        },
+        {
+          "name": "EmergencyTimeoutLedgers"
+        },
+        {
+          "name": "AuthorizedCaller",
+          "fields": [
+            "Address"
+          ]
+        },
+        {
+          "name": "Balance",
+          "fields": [
+            "Address",
+            "Address"
+          ]
+        },
+        {
+          "name": "TableAllocation"
+        },
+        {
+          "name": "Address"
+        },
+        {
+          "name": "u32"
+        },
+        {
+          "name": "Token"
+        },
+        {
+          "name": "TableId"
+        }
+      ]
+    },
+    "PlayerBalance": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "total_deposited",
+          "type": "i128"
+        },
+        {
+          "name": "available_balance",
+          "type": "i128"
+        },
+        {
+          "name": "locked_balance",
+          "type": "i128"
+        }
+      ]
+    },
+    "TableSubAllocation": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "allocated_amount",
+          "type": "i128"
+        },
+        {
+          "name": "last_action_ledger",
+          "type": "u32"
+        }
+      ]
+    }
+  },
+  "errors": {
+    "LiquidityPoolError": {
+      "variants": [
+        {
+          "name": "NotInitialized",
+          "value": 1
+        },
+        {
+          "name": "AlreadyInitialized",
+          "value": 2
+        },
+        {
+          "name": "Unauthorized",
+          "value": 3
+        },
+        {
+          "name": "InsufficientAvailableBalance",
+          "value": 4
+        },
+        {
+          "name": "InsufficientTableAllocation",
+          "value": 5
+        },
+        {
+          "name": "InvalidAmount",
+          "value": 6
+        },
+        {
+          "name": "TableNotFound",
+          "value": 7
+        },
+        {
+          "name": "SettlementMismatch",
+          "value": 8
+        },
+        {
+          "name": "EmergencyTimeoutNotElapsed",
+          "value": 9
+        }
+      ]
+    }
+  },
+  "events": [
+    {
+      "name": "authorized_caller_set",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "authorized_caller_set",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "caller",
+            "type": "Address"
+          },
+          {
+            "expression": "authorized",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "emergency_unlocked",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "emergency_unlocked",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "player",
+            "type": "Address"
+          },
+          {
+            "expression": "token",
+            "type": "Address"
+          },
+          {
+            "expression": "table_id",
+            "type": "u32"
+          },
+          {
+            "expression": "cur_alloc",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "pool_deposit",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "pool_deposit",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "player",
+            "type": "Address"
+          },
+          {
+            "expression": "token",
+            "type": "Address"
+          },
+          {
+            "expression": "amount",
+            "type": "i128"
+          },
+          {
+            "expression": "bal.available_balance",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "pool_initialized",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "pool_initialized",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "admin",
+            "type": "Address"
+          },
+          {
+            "expression": "timeout",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "pool_withdraw",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "pool_withdraw",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "player",
+            "type": "Address"
+          },
+          {
+            "expression": "token",
+            "type": "Address"
+          },
+          {
+            "expression": "amount",
+            "type": "i128"
+          },
+          {
+            "expression": "bal.available_balance",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "table_allocated",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "table_allocated",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "player",
+            "type": "Address"
+          },
+          {
+            "expression": "token",
+            "type": "Address"
+          },
+          {
+            "expression": "table_id",
+            "type": "u32"
+          },
+          {
+            "expression": "amount",
+            "type": "i128"
+          },
+          {
+            "expression": "new_alloc",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "table_deallocated",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "table_deallocated",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "player",
+            "type": "Address"
+          },
+          {
+            "expression": "token",
+            "type": "Address"
+          },
+          {
+            "expression": "table_id",
+            "type": "u32"
+          },
+          {
+            "expression": "amount",
+            "type": "i128"
+          },
+          {
+            "expression": "new_alloc",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "table_hand_settled",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "table_hand_settled",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "token",
+            "type": "Address"
+          },
+          {
+            "expression": "table_id",
+            "type": "u32"
+          },
+          {
+            "expression": "total_won",
+            "type": "unknown"
+          },
+          {
+            "expression": "rake",
+            "type": "i128"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,5 +1,9 @@
 #![no_std]
 #![allow(deprecated)]
+//! Auth Manager Soroban contract.
+//!
+//! Exposes the on-chain auth manager API used by StellPoker.
+
 
 use soroban_sdk::{
     contract, contracterror, contractimpl, contracttype, xdr::ToXdr, Address, Bytes, BytesN, Env,
@@ -29,33 +33,55 @@ pub struct AuthManagerContract;
 #[derive(Clone, Debug, PartialEq)]
 pub enum Permission {
     // Table management
+    /// Create table.
     CreateTable,
+    /// Pause table.
     PauseTable,
+    /// Configure table.
     ConfigureTable,
+    /// Close table.
     CloseTable,
     // Financial
+    /// Withdraw rake.
     WithdrawRake,
+    /// Sweep dead chips.
     SweepDeadChips,
+    /// Manage treasury.
     ManageTreasury,
     // Committee / verifier
+    /// Manage committee.
     ManageCommittee,
+    /// Verify proof.
     VerifyProof,
+    /// Manage verifier keys.
     ManageVerifierKeys,
     // Jackpot
+    /// Configure jackpot.
     ConfigureJackpot,
+    /// Claim jackpot.
     ClaimJackpot,
+    /// Manage jackpot keys.
     ManageJackpotKeys,
     // Membership / access
+    /// Ban player.
     BanPlayer,
+    /// Manage roles.
     ManageRoles,
+    /// Manage members.
     ManageMembers,
     // System
+    /// Upgrade contract.
     UpgradeContract,
+    /// Transfer admin.
     TransferAdmin,
+    /// Emergency withdraw.
     EmergencyWithdraw,
     // Time / game control
+    /// Manage time bank.
     ManageTimeBank,
+    /// Force fold.
     ForceFold,
+    /// Cancel hand.
     CancelHand,
 }
 
@@ -123,41 +149,71 @@ pub struct Proposal {
 
 #[contracttype]
 #[derive(Clone)]
+/// Enum data key.
 pub enum DataKey {
+    /// Admin.
     Admin,
+    /// Multi sig config.
     MultiSigConfig,
+    /// Role.
     Role(Symbol),
+    /// User roles.
     UserRoles(Address),
+    /// Direct permissions.
     DirectPermissions(Address),
+    /// Proposal.
     Proposal(u32),
+    /// Next proposal id.
     NextProposalId,
+    /// Paused.
     Paused,
     // Inter-contract authorization: caller -> target -> allowed
+    /// Authorized caller.
     AuthorizedCaller(Address, Address),
 }
 
 #[contracterror]
 #[repr(u32)]
 #[derive(Copy, Clone, Debug, Eq, PartialEq)]
+/// Enum auth error.
 pub enum AuthError {
+    /// Already initialized.
     AlreadyInitialized = 1,
+    /// Not initialized.
     NotInitialized = 2,
+    /// Not authorized.
     NotAuthorized = 3,
+    /// Not admin.
     NotAdmin = 4,
+    /// Role already exists.
     RoleAlreadyExists = 5,
+    /// Role not found.
     RoleNotFound = 6,
+    /// Already has role.
     AlreadyHasRole = 7,
+    /// Does not have role.
     DoesNotHaveRole = 8,
+    /// Insufficient permissions.
     InsufficientPermissions = 9,
+    /// Threshold too high.
     ThresholdTooHigh = 10,
+    /// Threshold too low.
     ThresholdTooLow = 11,
+    /// Proposal not found.
     ProposalNotFound = 12,
+    /// Already approved.
     AlreadyApproved = 13,
+    /// Proposal already executed.
     ProposalAlreadyExecuted = 14,
+    /// Threshold not reached.
     ThresholdNotReached = 15,
+    /// Timelock not elapsed.
     TimelockNotElapsed = 16,
+    /// Contract paused.
     ContractPaused = 17,
+    /// Invalid permission.
     InvalidPermission = 18,
+    /// Not multi sig admin.
     NotMultiSigAdmin = 19,
 }
 

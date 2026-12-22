@@ -24,18 +24,18 @@ This dominates the showdown circuit's gate count (showdown_valid has ~237,018 ba
 
 ## Solution: Merkle-Committed Lookup Table
 
-A pre-computed table of all 2,847 achievable 5-card hand scores is committed to via Merkle tree
+A pre-computed table of all 7,462 achievable 5-card hand scores is committed to via Merkle tree
 (Issue #222). The prover proves membership in this table rather than deriving scores inline.
 
 ### Implementation Details
 
 **Storage:**
-- Table: 2,847 distinct achievable scores (padded to 4,096 = 2^12)
-- Merkle Tree: 4,096-leaf tree, depth 12
+- Table: 7,462 distinct achievable scores (padded to 8,192 = 2^13)
+- Merkle Tree: 8,192-leaf tree, depth 13
 - Root: Single Field value (public parameter, committed at game start)
 
 **Proof:**
-- Prover supplies: `rank_score`, `rank_index`, `rank_path[12]` per player
+- Prover supplies: `rank_score`, `rank_index`, `rank_path[13]` per player
 - Circuit verifies: Merkle inclusion using `rank_path` and `rank_table_root`
 - Constraint cost: O(log N) = ~12 hash gates per player
 
@@ -43,7 +43,7 @@ A pre-computed table of all 2,847 achievable 5-card hand scores is committed to 
 
 | Factor | Lookup Table | Custom Gates |
 |--------|--------------|--------------|
-| Gate count | 12 per hand | 3,000–5,000 per hand |
+| Gate count | 13 per hand | 3,000–5,000 per hand |
 | Reduction | **98.8% fewer gates** | Baseline |
 | Proving time | 150 ms (6 players) | ~250+ ms (estimated) |
 | Backend-agnostic | ✓ Yes | ✗ No (UltraHonk specific) |

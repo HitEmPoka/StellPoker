@@ -1,0 +1,1344 @@
+{
+  "schema": "stellpoker.contract-abi/v1",
+  "contract": "table-nft",
+  "contract_struct": "TableNftContract",
+  "functions": [
+    {
+      "name": "approve",
+      "inputs": [
+        {
+          "name": "caller",
+          "type": "Address"
+        },
+        {
+          "name": "approved",
+          "type": "Option<Address>"
+        },
+        {
+          "name": "token_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<(), TableNftError>"
+    },
+    {
+      "name": "balance_of",
+      "inputs": [
+        {
+          "name": "owner",
+          "type": "Address"
+        }
+      ],
+      "output": "u32"
+    },
+    {
+      "name": "cancel_queued_transfer",
+      "inputs": [
+        {
+          "name": "caller",
+          "type": "Address"
+        },
+        {
+          "name": "token_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<(), TableNftError>"
+    },
+    {
+      "name": "delist_rental",
+      "inputs": [
+        {
+          "name": "caller",
+          "type": "Address"
+        },
+        {
+          "name": "token_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<(), TableNftError>"
+    },
+    {
+      "name": "direct_lease",
+      "inputs": [
+        {
+          "name": "owner",
+          "type": "Address"
+        },
+        {
+          "name": "token_id",
+          "type": "u32"
+        },
+        {
+          "name": "renter",
+          "type": "Address"
+        },
+        {
+          "name": "duration_seconds",
+          "type": "u64"
+        },
+        {
+          "name": "rent_fee",
+          "type": "i128"
+        },
+        {
+          "name": "payment_token",
+          "type": "Address"
+        }
+      ],
+      "output": "Result<(), TableNftError>"
+    },
+    {
+      "name": "force_clear_hand",
+      "inputs": [
+        {
+          "name": "admin",
+          "type": "Address"
+        },
+        {
+          "name": "token_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<(), TableNftError>"
+    },
+    {
+      "name": "get_approved",
+      "inputs": [
+        {
+          "name": "token_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Option<Address>"
+    },
+    {
+      "name": "get_effective_operator",
+      "inputs": [
+        {
+          "name": "token_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<Address, TableNftError>"
+    },
+    {
+      "name": "get_hand_reporter",
+      "inputs": [],
+      "output": "Option<Address>"
+    },
+    {
+      "name": "get_pending_transfer",
+      "inputs": [
+        {
+          "name": "token_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Option<PendingTransfer>"
+    },
+    {
+      "name": "get_rental_info",
+      "inputs": [
+        {
+          "name": "token_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Option<TableRental>"
+    },
+    {
+      "name": "get_rental_listing",
+      "inputs": [
+        {
+          "name": "token_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Option<RentalListing>"
+    },
+    {
+      "name": "get_table_aesthetics",
+      "inputs": [
+        {
+          "name": "token_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<TableAesthetics, TableNftError>"
+    },
+    {
+      "name": "get_table_ids",
+      "inputs": [],
+      "output": "Vec<u32>"
+    },
+    {
+      "name": "get_table_rules",
+      "inputs": [
+        {
+          "name": "token_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<TableRules, TableNftError>"
+    },
+    {
+      "name": "initialize",
+      "inputs": [
+        {
+          "name": "admin",
+          "type": "Address"
+        },
+        {
+          "name": "name",
+          "type": "String"
+        },
+        {
+          "name": "symbol",
+          "type": "String"
+        }
+      ],
+      "output": "Result<(), TableNftError>"
+    },
+    {
+      "name": "is_approved_for_all",
+      "inputs": [
+        {
+          "name": "owner",
+          "type": "Address"
+        },
+        {
+          "name": "operator",
+          "type": "Address"
+        }
+      ],
+      "output": "bool"
+    },
+    {
+      "name": "is_hand_active",
+      "inputs": [
+        {
+          "name": "token_id",
+          "type": "u32"
+        }
+      ],
+      "output": "bool"
+    },
+    {
+      "name": "is_rented",
+      "inputs": [
+        {
+          "name": "token_id",
+          "type": "u32"
+        }
+      ],
+      "output": "bool"
+    },
+    {
+      "name": "list_for_rent",
+      "inputs": [
+        {
+          "name": "caller",
+          "type": "Address"
+        },
+        {
+          "name": "token_id",
+          "type": "u32"
+        },
+        {
+          "name": "price_per_day",
+          "type": "i128"
+        },
+        {
+          "name": "min_duration_seconds",
+          "type": "u64"
+        },
+        {
+          "name": "max_duration_seconds",
+          "type": "u64"
+        },
+        {
+          "name": "payment_token",
+          "type": "Address"
+        }
+      ],
+      "output": "Result<(), TableNftError>"
+    },
+    {
+      "name": "mint",
+      "inputs": [
+        {
+          "name": "admin",
+          "type": "Address"
+        },
+        {
+          "name": "to",
+          "type": "Address"
+        },
+        {
+          "name": "token_id",
+          "type": "u32"
+        },
+        {
+          "name": "rules",
+          "type": "TableRules"
+        },
+        {
+          "name": "aesthetics",
+          "type": "TableAesthetics"
+        }
+      ],
+      "output": "Result<(), TableNftError>"
+    },
+    {
+      "name": "owner_of",
+      "inputs": [
+        {
+          "name": "token_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<Address, TableNftError>"
+    },
+    {
+      "name": "queue_transfer",
+      "inputs": [
+        {
+          "name": "caller",
+          "type": "Address"
+        },
+        {
+          "name": "from",
+          "type": "Address"
+        },
+        {
+          "name": "to",
+          "type": "Address"
+        },
+        {
+          "name": "token_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<(), TableNftError>"
+    },
+    {
+      "name": "rent_table",
+      "inputs": [
+        {
+          "name": "renter",
+          "type": "Address"
+        },
+        {
+          "name": "token_id",
+          "type": "u32"
+        },
+        {
+          "name": "duration_seconds",
+          "type": "u64"
+        }
+      ],
+      "output": "Result<(), TableNftError>"
+    },
+    {
+      "name": "report_hand_completed",
+      "inputs": [
+        {
+          "name": "reporter",
+          "type": "Address"
+        },
+        {
+          "name": "token_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<(), TableNftError>"
+    },
+    {
+      "name": "report_hand_started",
+      "inputs": [
+        {
+          "name": "reporter",
+          "type": "Address"
+        },
+        {
+          "name": "token_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<(), TableNftError>"
+    },
+    {
+      "name": "set_approval_for_all",
+      "inputs": [
+        {
+          "name": "owner",
+          "type": "Address"
+        },
+        {
+          "name": "operator",
+          "type": "Address"
+        },
+        {
+          "name": "approved",
+          "type": "bool"
+        }
+      ],
+      "output": "Result<(), TableNftError>"
+    },
+    {
+      "name": "set_hand_reporter",
+      "inputs": [
+        {
+          "name": "admin",
+          "type": "Address"
+        },
+        {
+          "name": "reporter",
+          "type": "Address"
+        }
+      ],
+      "output": "Result<(), TableNftError>"
+    },
+    {
+      "name": "set_table_aesthetics",
+      "inputs": [
+        {
+          "name": "caller",
+          "type": "Address"
+        },
+        {
+          "name": "token_id",
+          "type": "u32"
+        },
+        {
+          "name": "aesthetics",
+          "type": "TableAesthetics"
+        }
+      ],
+      "output": "Result<(), TableNftError>"
+    },
+    {
+      "name": "set_table_rules",
+      "inputs": [
+        {
+          "name": "caller",
+          "type": "Address"
+        },
+        {
+          "name": "token_id",
+          "type": "u32"
+        },
+        {
+          "name": "rules",
+          "type": "TableRules"
+        }
+      ],
+      "output": "Result<(), TableNftError>"
+    },
+    {
+      "name": "terminate_expired_rental",
+      "inputs": [
+        {
+          "name": "token_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<(), TableNftError>"
+    },
+    {
+      "name": "total_supply",
+      "inputs": [],
+      "output": "u32"
+    },
+    {
+      "name": "transfer",
+      "inputs": [
+        {
+          "name": "caller",
+          "type": "Address"
+        },
+        {
+          "name": "from",
+          "type": "Address"
+        },
+        {
+          "name": "to",
+          "type": "Address"
+        },
+        {
+          "name": "token_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<(), TableNftError>"
+    }
+  ],
+  "types": {
+    "DataKey": {
+      "kind": "enum",
+      "variants": [
+        {
+          "name": "Admin"
+        },
+        {
+          "name": "Name"
+        },
+        {
+          "name": "Symbol"
+        },
+        {
+          "name": "TotalSupply"
+        },
+        {
+          "name": "Owner",
+          "fields": [
+            "u32"
+          ]
+        },
+        {
+          "name": "Balance",
+          "fields": [
+            "Address"
+          ]
+        },
+        {
+          "name": "Approved",
+          "fields": [
+            "u32"
+          ]
+        },
+        {
+          "name": "OperatorApproval",
+          "fields": [
+            "Address",
+            "Address"
+          ]
+        },
+        {
+          "name": "Rules",
+          "fields": [
+            "u32"
+          ]
+        },
+        {
+          "name": "Aesthetics",
+          "fields": [
+            "u32"
+          ]
+        },
+        {
+          "name": "RentalListing",
+          "fields": [
+            "u32"
+          ]
+        },
+        {
+          "name": "ActiveRental",
+          "fields": [
+            "u32"
+          ]
+        },
+        {
+          "name": "TableIds"
+        },
+        {
+          "name": "HandReporter"
+        },
+        {
+          "name": "HandActive",
+          "fields": [
+            "u32"
+          ]
+        },
+        {
+          "name": "PendingTransfer",
+          "fields": [
+            "u32"
+          ]
+        }
+      ]
+    },
+    "PendingTransfer": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "from",
+          "type": "Address"
+        },
+        {
+          "name": "to",
+          "type": "Address"
+        },
+        {
+          "name": "requested_by",
+          "type": "Address"
+        },
+        {
+          "name": "requested_at",
+          "type": "u64"
+        }
+      ]
+    },
+    "RentalListing": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "is_listed",
+          "type": "bool"
+        },
+        {
+          "name": "price_per_day",
+          "type": "i128"
+        },
+        {
+          "name": "min_duration_seconds",
+          "type": "u64"
+        },
+        {
+          "name": "max_duration_seconds",
+          "type": "u64"
+        },
+        {
+          "name": "payment_token",
+          "type": "Address"
+        }
+      ]
+    },
+    "TableAesthetics": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "table_name",
+          "type": "String"
+        },
+        {
+          "name": "felt_color",
+          "type": "String"
+        },
+        {
+          "name": "card_back_uri",
+          "type": "String"
+        },
+        {
+          "name": "background_uri",
+          "type": "String"
+        },
+        {
+          "name": "avatar_frame_uri",
+          "type": "String"
+        },
+        {
+          "name": "soundtrack_theme",
+          "type": "String"
+        },
+        {
+          "name": "custom_metadata_uri",
+          "type": "String"
+        }
+      ]
+    },
+    "TableRental": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "renter",
+          "type": "Address"
+        },
+        {
+          "name": "rent_price",
+          "type": "i128"
+        },
+        {
+          "name": "payment_token",
+          "type": "Address"
+        },
+        {
+          "name": "start_time",
+          "type": "u64"
+        },
+        {
+          "name": "expires_at",
+          "type": "u64"
+        },
+        {
+          "name": "is_active",
+          "type": "bool"
+        }
+      ]
+    },
+    "TableRules": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "min_buy_in",
+          "type": "i128"
+        },
+        {
+          "name": "max_buy_in",
+          "type": "i128"
+        },
+        {
+          "name": "min_players",
+          "type": "u32"
+        },
+        {
+          "name": "max_players",
+          "type": "u32"
+        },
+        {
+          "name": "rake_bps",
+          "type": "u32"
+        },
+        {
+          "name": "jackpot_share_bps",
+          "type": "u32"
+        },
+        {
+          "name": "allowed_tokens",
+          "type": "Vec<Address>"
+        },
+        {
+          "name": "action_timeout_seconds",
+          "type": "u32"
+        },
+        {
+          "name": "is_private",
+          "type": "bool"
+        },
+        {
+          "name": "allow_straddle",
+          "type": "bool"
+        },
+        {
+          "name": "allow_run_it_twice",
+          "type": "bool"
+        }
+      ]
+    }
+  },
+  "errors": {
+    "TableNftError": {
+      "variants": [
+        {
+          "name": "NotInitialized",
+          "value": 1
+        },
+        {
+          "name": "AlreadyInitialized",
+          "value": 2
+        },
+        {
+          "name": "Unauthorized",
+          "value": 3
+        },
+        {
+          "name": "TokenNotFound",
+          "value": 4
+        },
+        {
+          "name": "TokenAlreadyExists",
+          "value": 5
+        },
+        {
+          "name": "RakeBpsExceedsMax",
+          "value": 6
+        },
+        {
+          "name": "InvalidTableConfig",
+          "value": 7
+        },
+        {
+          "name": "TableAlreadyRented",
+          "value": 8
+        },
+        {
+          "name": "TableNotRented",
+          "value": 9
+        },
+        {
+          "name": "RentalNotListed",
+          "value": 10
+        },
+        {
+          "name": "InvalidRentalDuration",
+          "value": 11
+        },
+        {
+          "name": "RentalExpired",
+          "value": 12
+        },
+        {
+          "name": "RentalStillActive",
+          "value": 13
+        },
+        {
+          "name": "CannotTransferRentedTable",
+          "value": 14
+        },
+        {
+          "name": "InvalidPayment",
+          "value": 15
+        },
+        {
+          "name": "InvalidAmount",
+          "value": 16
+        },
+        {
+          "name": "so"
+        },
+        {
+          "name": "NoHandInProgress",
+          "value": 18
+        },
+        {
+          "name": "HandAlreadyInProgress",
+          "value": 19
+        },
+        {
+          "name": "TransferAlreadyPending",
+          "value": 20
+        },
+        {
+          "name": "NoPendingTransfer",
+          "value": 21
+        },
+        {
+          "name": "TransferPending",
+          "value": 22
+        }
+      ]
+    }
+  },
+  "events": [
+    {
+      "name": "approval_for_all",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "approval_for_all",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "owner",
+            "type": "unknown"
+          },
+          {
+            "expression": "operator",
+            "type": "unknown"
+          },
+          {
+            "expression": "approved",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "hand_completed",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "hand_completed",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "reporter",
+            "type": "unknown"
+          },
+          {
+            "expression": "token_id",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "hand_force_cleared",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "hand_force_cleared",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "admin",
+            "type": "Address"
+          },
+          {
+            "expression": "token_id",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "hand_reporter_set",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "hand_reporter_set",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "admin",
+            "type": "Address"
+          },
+          {
+            "expression": "reporter",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "hand_started",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "hand_started",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "reporter",
+            "type": "unknown"
+          },
+          {
+            "expression": "token_id",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "nft_initialized",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "nft_initialized",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "admin",
+            "type": "Address"
+          },
+          {
+            "expression": "name",
+            "type": "unknown"
+          },
+          {
+            "expression": "symbol",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "queued_transfer_executed",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "queued_transfer_executed",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "pending.from",
+            "type": "unknown"
+          },
+          {
+            "expression": "pending.to",
+            "type": "unknown"
+          },
+          {
+            "expression": "token_id",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "rental_terminated",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "rental_terminated",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "token_id",
+            "type": "unknown"
+          },
+          {
+            "expression": "rental.renter",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "table_aesthetics_updated",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "table_aesthetics_updated",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "caller",
+            "type": "Address"
+          },
+          {
+            "expression": "token_id",
+            "type": "unknown"
+          },
+          {
+            "expression": "aesthetics.table_name.clone()",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "table_approved",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "table_approved",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "owner",
+            "type": "unknown"
+          },
+          {
+            "expression": "approved",
+            "type": "unknown"
+          },
+          {
+            "expression": "token_id",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "table_delisted_rental",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "table_delisted_rental",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "owner",
+            "type": "unknown"
+          },
+          {
+            "expression": "token_id",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "table_direct_leased",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "table_direct_leased",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "owner",
+            "type": "unknown"
+          },
+          {
+            "expression": "renter",
+            "type": "unknown"
+          },
+          {
+            "expression": "token_id",
+            "type": "unknown"
+          },
+          {
+            "expression": "expires_at",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "table_listed_for_rent",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "table_listed_for_rent",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "owner",
+            "type": "unknown"
+          },
+          {
+            "expression": "token_id",
+            "type": "unknown"
+          },
+          {
+            "expression": "price_per_day",
+            "type": "unknown"
+          },
+          {
+            "expression": "payment_token",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "table_minted",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "table_minted",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "to",
+            "type": "Address"
+          },
+          {
+            "expression": "token_id",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "table_rented",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "table_rented",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "owner",
+            "type": "unknown"
+          },
+          {
+            "expression": "renter",
+            "type": "unknown"
+          },
+          {
+            "expression": "token_id",
+            "type": "unknown"
+          },
+          {
+            "expression": "rent_amount",
+            "type": "unknown"
+          },
+          {
+            "expression": "expires_at",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "table_rules_updated",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "table_rules_updated",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "caller",
+            "type": "Address"
+          },
+          {
+            "expression": "token_id",
+            "type": "unknown"
+          },
+          {
+            "expression": "rules.rake_bps",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "table_transferred",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "table_transferred",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "from.clone()",
+            "type": "Address"
+          },
+          {
+            "expression": "to.clone()",
+            "type": "Address"
+          },
+          {
+            "expression": "token_id",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "transfer_cancelled",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "transfer_cancelled",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "pending.from",
+            "type": "unknown"
+          },
+          {
+            "expression": "pending.to",
+            "type": "unknown"
+          },
+          {
+            "expression": "token_id",
+            "type": "unknown"
+          },
+          {
+            "expression": "caller",
+            "type": "Address"
+          }
+        ]
+      }
+    },
+    {
+      "name": "transfer_queued",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "transfer_queued",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "from",
+            "type": "Address"
+          },
+          {
+            "expression": "to",
+            "type": "Address"
+          },
+          {
+            "expression": "token_id",
+            "type": "unknown"
+          },
+          {
+            "expression": "caller",
+            "type": "Address"
+          }
+        ]
+      }
+    }
+  ]
+}

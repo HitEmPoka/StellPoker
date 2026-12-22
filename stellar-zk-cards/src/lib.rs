@@ -225,6 +225,46 @@ impl HandRank {
     pub fn beats(&self, other: &HandRank) -> bool {
         self.score > other.score
     }
+
+    /// Raw tiebreaker payload packed into [`HandRank::score`] (bottom 28 bits).
+    pub fn tiebreak(&self) -> u32 {
+        self.score & 0x0FFF_FFFF
+    }
+
+    /// Canonical five-rank tiebreaker, descending significance, right-padded
+    /// with zeros. Each rank is `0` (two) through `12` (ace).
+    ///
+    /// This is the representation shared with the Noir circuits and the
+    /// TypeScript hand-ranking preview and pinned by the golden vectors in
+    /// `fixtures/hand-ranking/v1/vectors.json`.
+    pub fn canonical_tiebreak(&self) -> [u32; 5] {
+        let tb = self.tiebreak();
+        match self.category() {
+            // High card, flush, royal flush: five ranks packed high-to-low.
+            0 | 5 | 9 => [
+                (tb >> 16) & 0xF,
+                (tb >> 12) & 0xF,
+                (tb >> 8) & 0xF,
+                (tb >> 4) & 0xF,
+                tb & 0xF,
+            ],
+            // Straight / straight flush store the high rank in the top nibble.
+            4 | 8 => [(tb >> 16) & 0xF, 0, 0, 0, 0],
+            // Quads / full house: two ranks packed in the low byte.
+            6 | 7 => [(tb >> 4) & 0xF, tb & 0xF, 0, 0, 0],
+            // Trips / two pair: three ranks packed in the low 12 bits.
+            2 | 3 => [(tb >> 8) & 0xF, (tb >> 4) & 0xF, tb & 0xF, 0, 0],
+            // One pair: four ranks packed in the low 16 bits.
+            1 => [
+                (tb >> 12) & 0xF,
+                (tb >> 8) & 0xF,
+                (tb >> 4) & 0xF,
+                tb & 0xF,
+                0,
+            ],
+            _ => [0; 5],
+        }
+    }
 }
 
 /// Evaluate the best 5-card hand from a 7-card array (2 hole + 5 board).
@@ -334,14 +374,20 @@ fn evaluate_five(cards: &[u32; 5]) -> HandRank {
 
     if is_flush && is_straight {
         if ranks[0] == 12 && ranks[1] == 11 {
-            // Royal flush (A-K-Q-J-10)
-            return HandRank::new(9, ranks[0]);
+            // Royal flush (A-K-Q-J-10): same five-nibble tiebreaker layout as
+            // every other category.
+            let tb = (ranks[0] << 16)
+                | (ranks[1] << 12)
+                | (ranks[2] << 8)
+                | (ranks[3] << 4)
+                | ranks[4];
+            return HandRank::new(9, tb);
         }
-        return HandRank::new(8, if is_wheel { 3 } else { ranks[0] });
+        return HandRank::new(8, if is_wheel { 3 << 16 } else { ranks[0] << 16 });
     }
 
     if is_flush && is_wheel {
-        return HandRank::new(8, 3); // Straight flush, 5-high
+        return HandRank::new(8, 3 << 16); // Straight flush, 5-high
     }
 
     if quads == 1 {
@@ -363,7 +409,7 @@ fn evaluate_five(cards: &[u32; 5]) -> HandRank {
     }
 
     if is_straight || is_wheel {
-        return HandRank::new(4, if is_wheel { 3 } else { ranks[0] });
+        return HandRank::new(4, if is_wheel { 3 << 16 } else { ranks[0] << 16 });
     }
 
     if trips == 1 {
@@ -441,6 +487,9 @@ mod fuzz_hand_eval;
 
 #[cfg(test)]
 mod showdown_winner_consistency;
+
+#[cfg(test)]
+mod hand_ranking_vectors;
 
 #[cfg(test)]
 mod test {

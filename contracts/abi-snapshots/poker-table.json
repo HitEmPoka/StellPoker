@@ -1,0 +1,6894 @@
+{
+  "schema": "stellpoker.contract-abi/v1",
+  "contract": "poker-table",
+  "contract_struct": "PokerTableContract",
+  "functions": [
+    {
+      "name": "accept_admin",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "new_admin",
+          "type": "Address"
+        }
+      ],
+      "output": "Result<(), PokerTableError>"
+    },
+    {
+      "name": "admin_emergency_withdrawal",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<(), PokerTableError>"
+    },
+    {
+      "name": "approve_emergency_withdrawal",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "player",
+          "type": "Address"
+        }
+      ],
+      "output": "Result<bool, PokerTableError>"
+    },
+    {
+      "name": "ban_player",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "player",
+          "type": "Address"
+        },
+        {
+          "name": "reason",
+          "type": "Symbol"
+        }
+      ],
+      "output": "Result<(), PokerTableError>"
+    },
+    {
+      "name": "buy_in_with_currency",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "player",
+          "type": "Address"
+        },
+        {
+          "name": "currency",
+          "type": "Address"
+        },
+        {
+          "name": "currency_amount",
+          "type": "i128"
+        }
+      ],
+      "output": "Result<u32, PokerTableError>"
+    },
+    {
+      "name": "cancel_admin_transfer",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "current_admin",
+          "type": "Address"
+        }
+      ],
+      "output": "Result<(), PokerTableError>"
+    },
+    {
+      "name": "cancel_hand",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "caller",
+          "type": "Address"
+        },
+        {
+          "name": "reason",
+          "type": "hand_cancellation::CancellationReason"
+        }
+      ],
+      "output": "Result<i128, PokerTableError>"
+    },
+    {
+      "name": "cancel_mississippi_straddle",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "player",
+          "type": "Address"
+        }
+      ],
+      "output": "Result<(), PokerTableError>"
+    },
+    {
+      "name": "cancel_pending_upgrade",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "caller",
+          "type": "Address"
+        }
+      ],
+      "output": "Result<(), PokerTableError>"
+    },
+    {
+      "name": "cancel_upgrade",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<(), PokerTableError>"
+    },
+    {
+      "name": "check_permission",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "user",
+          "type": "Address"
+        },
+        {
+          "name": "permission",
+          "type": "Symbol"
+        }
+      ],
+      "output": "Result<bool, PokerTableError>"
+    },
+    {
+      "name": "check_solvency",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<SolvencyReport, PokerTableError>"
+    },
+    {
+      "name": "claim_jackpot_with_proof",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "claimant",
+          "type": "Address"
+        },
+        {
+          "name": "hand_category",
+          "type": "u32"
+        },
+        {
+          "name": "hand_rank",
+          "type": "u32"
+        },
+        {
+          "name": "hand_score",
+          "type": "u32"
+        },
+        {
+          "name": "is_losing_hand",
+          "type": "bool"
+        },
+        {
+          "name": "jackpot_type",
+          "type": "Symbol"
+        },
+        {
+          "name": "proof",
+          "type": "Bytes"
+        },
+        {
+          "name": "public_inputs",
+          "type": "Bytes"
+        }
+      ],
+      "output": "Result<i128, PokerTableError>"
+    },
+    {
+      "name": "claim_settlement_balance",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "player",
+          "type": "Address"
+        }
+      ],
+      "output": "Result<i128, PokerTableError>"
+    },
+    {
+      "name": "claim_timeout",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "claimer",
+          "type": "Address"
+        }
+      ],
+      "output": "Result<(), PokerTableError>"
+    },
+    {
+      "name": "claimable_balance",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "player",
+          "type": "Address"
+        }
+      ],
+      "output": "i128"
+    },
+    {
+      "name": "clear_auth_manager",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<(), PokerTableError>"
+    },
+    {
+      "name": "close_contract_migration_window",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<bool, PokerTableError>"
+    },
+    {
+      "name": "commit_action",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "player",
+          "type": "Address"
+        },
+        {
+          "name": "action_hash",
+          "type": "Bytes"
+        },
+        {
+          "name": "nonce_hash",
+          "type": "Bytes"
+        }
+      ],
+      "output": "Result<(), PokerTableError>"
+    },
+    {
+      "name": "commit_deal",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "committee",
+          "type": "Address"
+        },
+        {
+          "name": "deck_root",
+          "type": "BytesN<32>"
+        },
+        {
+          "name": "hand_commitments",
+          "type": "Vec<BytesN<32>>"
+        },
+        {
+          "name": "dealt_indices",
+          "type": "Vec<u32>"
+        },
+        {
+          "name": "proof",
+          "type": "Bytes"
+        },
+        {
+          "name": "public_inputs",
+          "type": "Bytes"
+        }
+      ],
+      "output": "Result<(), PokerTableError>"
+    },
+    {
+      "name": "compute_config_hash",
+      "inputs": [
+        {
+          "name": "config",
+          "type": "&TableConfig"
+        }
+      ],
+      "output": "BytesN<32>"
+    },
+    {
+      "name": "configure_bomb_pot",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "interval",
+          "type": "u32"
+        },
+        {
+          "name": "ante",
+          "type": "i128"
+        }
+      ],
+      "output": "Result<(), PokerTableError>"
+    },
+    {
+      "name": "configure_straddle",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "multiplier",
+          "type": "u32"
+        },
+        {
+          "name": "position",
+          "type": "StraddlePosition"
+        }
+      ],
+      "output": "Result<(), PokerTableError>"
+    },
+    {
+      "name": "configure_straddle_extended",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "multiplier",
+          "type": "u32"
+        },
+        {
+          "name": "position",
+          "type": "StraddlePosition"
+        },
+        {
+          "name": "live_only",
+          "type": "bool"
+        },
+        {
+          "name": "amount_cap",
+          "type": "i128"
+        },
+        {
+          "name": "allow_reraise",
+          "type": "bool"
+        }
+      ],
+      "output": "Result<(), PokerTableError>"
+    },
+    {
+      "name": "configure_time_bank",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "cfg",
+          "type": "TimeBankConfig"
+        }
+      ],
+      "output": "Result<(), PokerTableError>"
+    },
+    {
+      "name": "configure_upgrade_governance",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "admin",
+          "type": "Address"
+        },
+        {
+          "name": "signers",
+          "type": "Vec<Address>"
+        },
+        {
+          "name": "threshold",
+          "type": "u32"
+        },
+        {
+          "name": "delay_ledgers",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<(), PokerTableError>"
+    },
+    {
+      "name": "create_table",
+      "inputs": [
+        {
+          "name": "admin",
+          "type": "Address"
+        },
+        {
+          "name": "config",
+          "type": "TableConfig"
+        }
+      ],
+      "output": "Result<u32, PokerTableError>"
+    },
+    {
+      "name": "credit_withdrawable",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "player",
+          "type": "&Address"
+        },
+        {
+          "name": "amount",
+          "type": "i128"
+        }
+      ],
+      "output": "void"
+    },
+    {
+      "name": "execute_governance_upgrade",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<(), PokerTableError>"
+    },
+    {
+      "name": "execute_table_closure",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<i128, PokerTableError>"
+    },
+    {
+      "name": "execute_upgrade",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<(), PokerTableError>"
+    },
+    {
+      "name": "export_table_state",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<TableExportV1, PokerTableError>"
+    },
+    {
+      "name": "finalize_sunset",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<SunsetRecord, PokerTableError>"
+    },
+    {
+      "name": "flag_chip_dumping",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "caller",
+          "type": "Address"
+        },
+        {
+          "name": "suspected_dumper",
+          "type": "Address"
+        },
+        {
+          "name": "suspected_receiver",
+          "type": "Address"
+        },
+        {
+          "name": "confidence",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<(), PokerTableError>"
+    },
+    {
+      "name": "force_fold",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "caller",
+          "type": "Address"
+        },
+        {
+          "name": "target_seat",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<(), PokerTableError>"
+    },
+    {
+      "name": "fund_seven_deuce_bounty",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "amount",
+          "type": "i128"
+        }
+      ],
+      "output": "Result<i128, PokerTableError>"
+    },
+    {
+      "name": "get_active_straddle",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Option<ActiveStraddle>"
+    },
+    {
+      "name": "get_admin",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<Address, PokerTableError>"
+    },
+    {
+      "name": "get_auth_manager",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Option<Address>"
+    },
+    {
+      "name": "get_banned_players",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Vec<(Address, Symbol)>"
+    },
+    {
+      "name": "get_bomb_pot_config",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "(u32, i128)"
+    },
+    {
+      "name": "get_color_up_schedule",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "ColorUpSchedule"
+    },
+    {
+      "name": "get_config_change",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "version",
+          "type": "u32"
+        }
+      ],
+      "output": "Option<config_versioning::ConfigChangeEvent>"
+    },
+    {
+      "name": "get_config_history",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Vec<config_versioning::ConfigChangeEvent>"
+    },
+    {
+      "name": "get_config_version",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "u32"
+    },
+    {
+      "name": "get_contract_metrics",
+      "inputs": [],
+      "output": "ContractMetrics"
+    },
+    {
+      "name": "get_contract_migration_window",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Option<ContractMigrationWindow>"
+    },
+    {
+      "name": "get_contract_version",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "u32"
+    },
+    {
+      "name": "get_contract_version_record",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Option<contract_version::ContractVersionRecord>"
+    },
+    {
+      "name": "get_dead_chip_sweep_state",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<SweepState, PokerTableError>"
+    },
+    {
+      "name": "get_free_balance",
+      "inputs": [
+        {
+          "name": "token",
+          "type": "Address"
+        }
+      ],
+      "output": "i128"
+    },
+    {
+      "name": "get_hand",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "hand_number",
+          "type": "u32"
+        }
+      ],
+      "output": "Option<HandRecord>"
+    },
+    {
+      "name": "get_hand_history",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "limit",
+          "type": "u32"
+        }
+      ],
+      "output": "Vec<HandRecord>"
+    },
+    {
+      "name": "get_hand_history_chunk",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "offset",
+          "type": "u32"
+        },
+        {
+          "name": "limit",
+          "type": "u32"
+        }
+      ],
+      "output": "Vec<HandRecord>"
+    },
+    {
+      "name": "get_hand_history_meta",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "HandHistoryMeta"
+    },
+    {
+      "name": "get_hand_jackpot_snapshot",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Option<JackpotSnapshot>"
+    },
+    {
+      "name": "get_history_root",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "BytesN<32>"
+    },
+    {
+      "name": "get_hub",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<Address, PokerTableError>"
+    },
+    {
+      "name": "get_jackpot_balance",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<i128, PokerTableError>"
+    },
+    {
+      "name": "get_jackpot_config",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<(u32, u32, u32), PokerTableError>"
+    },
+    {
+      "name": "get_jackpot_verifier",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Option<Address>"
+    },
+    {
+      "name": "get_join_cooldown",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "u32"
+    },
+    {
+      "name": "get_last_archived_hand",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "u32"
+    },
+    {
+      "name": "get_last_upgrade",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Option<UpgradeRecord>"
+    },
+    {
+      "name": "get_min_buy_in",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<i128, PokerTableError>"
+    },
+    {
+      "name": "get_mississippi_pending",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Option<MississippiStraddle>"
+    },
+    {
+      "name": "get_pending_admin",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Option<Address>"
+    },
+    {
+      "name": "get_pending_contract_version",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Option<u32>"
+    },
+    {
+      "name": "get_pending_upgrade",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<PendingUpgrade, PokerTableError>"
+    },
+    {
+      "name": "get_pending_withdrawals",
+      "inputs": [
+        {
+          "name": "token",
+          "type": "Address"
+        }
+      ],
+      "output": "i128"
+    },
+    {
+      "name": "get_player_buy_in",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "player",
+          "type": "Address"
+        }
+      ],
+      "output": "Result<(i128, u32), PokerTableError>"
+    },
+    {
+      "name": "get_player_count",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<u32, PokerTableError>"
+    },
+    {
+      "name": "get_player_positions",
+      "inputs": [
+        {
+          "name": "player",
+          "type": "Address"
+        },
+        {
+          "name": "table_ids",
+          "type": "Vec<u32>"
+        }
+      ],
+      "output": "Result<Vec<PlayerPosition>, PokerTableError>"
+    },
+    {
+      "name": "get_player_table_count",
+      "inputs": [
+        {
+          "name": "player",
+          "type": "Address"
+        }
+      ],
+      "output": "u32"
+    },
+    {
+      "name": "get_player_tables",
+      "inputs": [
+        {
+          "name": "player",
+          "type": "Address"
+        }
+      ],
+      "output": "Vec<u32>"
+    },
+    {
+      "name": "get_players_paginated",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "offset",
+          "type": "u32"
+        },
+        {
+          "name": "limit",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<Vec<PlayerState>, PokerTableError>"
+    },
+    {
+      "name": "get_queue",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Vec<QueueEntry>"
+    },
+    {
+      "name": "get_rake_balance",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<i128, PokerTableError>"
+    },
+    {
+      "name": "get_rake_bps_at",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "timestamp",
+          "type": "u64"
+        }
+      ],
+      "output": "Result<Option<u32>, PokerTableError>"
+    },
+    {
+      "name": "get_rake_history",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "start",
+          "type": "u32"
+        },
+        {
+          "name": "limit",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<Vec<rake_history::RakeChange>, PokerTableError>"
+    },
+    {
+      "name": "get_rake_history_len",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<u32, PokerTableError>"
+    },
+    {
+      "name": "get_seat_eligibility_ledger",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "player",
+          "type": "Address"
+        }
+      ],
+      "output": "u32"
+    },
+    {
+      "name": "get_seven_deuce_bounty",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "i128"
+    },
+    {
+      "name": "get_showdown_order",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<Vec<u32>, PokerTableError>"
+    },
+    {
+      "name": "get_shown_cards",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "hand_number",
+          "type": "u32"
+        }
+      ],
+      "output": "Vec<ShownCardRecord>"
+    },
+    {
+      "name": "get_straddle_config",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Option<StraddleConfig>"
+    },
+    {
+      "name": "get_sunset_record",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Option<SunsetRecord>"
+    },
+    {
+      "name": "get_table",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<TableState, PokerTableError>"
+    },
+    {
+      "name": "get_table_closure",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<Option<TableClosureProposal>, PokerTableError>"
+    },
+    {
+      "name": "get_table_exposure",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<(i128, i128), PokerTableError>"
+    },
+    {
+      "name": "get_table_metrics",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<TableMetrics, PokerTableError>"
+    },
+    {
+      "name": "get_time_bank",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "player",
+          "type": "Address"
+        }
+      ],
+      "output": "Option<TimeBank>"
+    },
+    {
+      "name": "get_time_bank_config",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Option<TimeBankConfig>"
+    },
+    {
+      "name": "get_upgrade_governance",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "(Vec<Address>, u32, u32)"
+    },
+    {
+      "name": "get_upgrade_proposal",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Option<UpgradeProposal>"
+    },
+    {
+      "name": "get_variance_config",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<VarianceConfig, PokerTableError>"
+    },
+    {
+      "name": "get_variance_stats",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<VarianceStats, PokerTableError>"
+    },
+    {
+      "name": "get_withdrawable_balance",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "player",
+          "type": "Address"
+        }
+      ],
+      "output": "i128"
+    },
+    {
+      "name": "hand_history_capacity",
+      "inputs": [],
+      "output": "u32"
+    },
+    {
+      "name": "has_sufficient_budget",
+      "inputs": [],
+      "output": "bool"
+    },
+    {
+      "name": "is_betting_paused",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "bool"
+    },
+    {
+      "name": "is_currency_whitelisted",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "currency",
+          "type": "Address"
+        }
+      ],
+      "output": "bool"
+    },
+    {
+      "name": "is_paused",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "bool"
+    },
+    {
+      "name": "is_player_banned",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "player",
+          "type": "Address"
+        }
+      ],
+      "output": "bool"
+    },
+    {
+      "name": "is_settlement_paused",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "bool"
+    },
+    {
+      "name": "is_table_sunset",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "bool"
+    },
+    {
+      "name": "join_table",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "player",
+          "type": "Address"
+        },
+        {
+          "name": "buy_in",
+          "type": "i128"
+        }
+      ],
+      "output": "Result<u32, PokerTableError>"
+    },
+    {
+      "name": "leave_queue",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "player",
+          "type": "Address"
+        }
+      ],
+      "output": "Result<i128, PokerTableError>"
+    },
+    {
+      "name": "leave_table",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "player",
+          "type": "Address"
+        }
+      ],
+      "output": "Result<i128, PokerTableError>"
+    },
+    {
+      "name": "migrate_from",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "from_version",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<(), PokerTableError>"
+    },
+    {
+      "name": "pause",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<(), PokerTableError>"
+    },
+    {
+      "name": "pause_betting",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<(), PokerTableError>"
+    },
+    {
+      "name": "pause_settlement",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<(), PokerTableError>"
+    },
+    {
+      "name": "player_action",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "player",
+          "type": "Address"
+        },
+        {
+          "name": "seq",
+          "type": "u32"
+        },
+        {
+          "name": "action",
+          "type": "Action"
+        }
+      ],
+      "output": "Result<(), PokerTableError>"
+    },
+    {
+      "name": "post_dead_blind_payment",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "player",
+          "type": "Address"
+        }
+      ],
+      "output": "Result<(), PokerTableError>"
+    },
+    {
+      "name": "post_mississippi_straddle",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "player",
+          "type": "Address"
+        }
+      ],
+      "output": "Result<(), PokerTableError>"
+    },
+    {
+      "name": "propose_admin",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "current_admin",
+          "type": "Address"
+        },
+        {
+          "name": "new_admin",
+          "type": "Address"
+        }
+      ],
+      "output": "Result<(), PokerTableError>"
+    },
+    {
+      "name": "propose_governance_upgrade",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "signer",
+          "type": "Address"
+        },
+        {
+          "name": "wasm_hash",
+          "type": "BytesN<32>"
+        }
+      ],
+      "output": "Result<u32, PokerTableError>"
+    },
+    {
+      "name": "propose_table_closure",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "caller",
+          "type": "Address"
+        }
+      ],
+      "output": "Result<u64, PokerTableError>"
+    },
+    {
+      "name": "propose_upgrade",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "new_wasm_hash",
+          "type": "BytesN<32>"
+        },
+        {
+          "name": "delay_seconds",
+          "type": "u64"
+        }
+      ],
+      "output": "Result<(), PokerTableError>"
+    },
+    {
+      "name": "propose_versioned_upgrade",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "new_wasm_hash",
+          "type": "BytesN<32>"
+        },
+        {
+          "name": "target_version",
+          "type": "u32"
+        },
+        {
+          "name": "delay_seconds",
+          "type": "u64"
+        }
+      ],
+      "output": "Result<(), PokerTableError>"
+    },
+    {
+      "name": "rabbit_hunt",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "committee",
+          "type": "Address"
+        },
+        {
+          "name": "cards",
+          "type": "Vec<u32>"
+        },
+        {
+          "name": "indices",
+          "type": "Vec<u32>"
+        },
+        {
+          "name": "proof",
+          "type": "Bytes"
+        },
+        {
+          "name": "public_inputs",
+          "type": "Bytes"
+        }
+      ],
+      "output": "Result<(), PokerTableError>"
+    },
+    {
+      "name": "rebuy",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "player",
+          "type": "Address"
+        },
+        {
+          "name": "amount",
+          "type": "i128"
+        }
+      ],
+      "output": "Result<i128, PokerTableError>"
+    },
+    {
+      "name": "reclaim_dead_chips",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "player",
+          "type": "Address"
+        },
+        {
+          "name": "signature",
+          "type": "BytesN<64>"
+        }
+      ],
+      "output": "Result<i128, PokerTableError>"
+    },
+    {
+      "name": "remove_whitelisted_currency",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "currency",
+          "type": "Address"
+        }
+      ],
+      "output": "Result<(), PokerTableError>"
+    },
+    {
+      "name": "request_seat_change",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "player",
+          "type": "Address"
+        },
+        {
+          "name": "target_seat",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<(), PokerTableError>"
+    },
+    {
+      "name": "reveal_action",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "player",
+          "type": "Address"
+        },
+        {
+          "name": "seq",
+          "type": "u32"
+        },
+        {
+          "name": "action",
+          "type": "Action"
+        },
+        {
+          "name": "amount",
+          "type": "i128"
+        },
+        {
+          "name": "nonce",
+          "type": "Bytes"
+        }
+      ],
+      "output": "Result<(), PokerTableError>"
+    },
+    {
+      "name": "reveal_board",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "committee",
+          "type": "Address"
+        },
+        {
+          "name": "cards",
+          "type": "Vec<u32>"
+        },
+        {
+          "name": "indices",
+          "type": "Vec<u32>"
+        },
+        {
+          "name": "proof",
+          "type": "Bytes"
+        },
+        {
+          "name": "public_inputs",
+          "type": "Bytes"
+        }
+      ],
+      "output": "Result<(), PokerTableError>"
+    },
+    {
+      "name": "revert_last_upgrade",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<(), PokerTableError>"
+    },
+    {
+      "name": "rit_opt_in",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "player",
+          "type": "Address"
+        },
+        {
+          "name": "opt_in",
+          "type": "bool"
+        }
+      ],
+      "output": "Result<(), PokerTableError>"
+    },
+    {
+      "name": "set_auth_manager",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "auth_manager",
+          "type": "Address"
+        }
+      ],
+      "output": "Result<(), PokerTableError>"
+    },
+    {
+      "name": "set_color_up_schedule",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "schedule",
+          "type": "ColorUpSchedule"
+        }
+      ],
+      "output": "Result<(), PokerTableError>"
+    },
+    {
+      "name": "set_creation_policy",
+      "inputs": [
+        {
+          "name": "admin",
+          "type": "Address"
+        },
+        {
+          "name": "policy",
+          "type": "table_policy::CreationPolicy"
+        }
+      ],
+      "output": "Result<(), PokerTableError>"
+    },
+    {
+      "name": "set_dust_treasury",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "treasury",
+          "type": "Address"
+        }
+      ],
+      "output": "Result<(), PokerTableError>"
+    },
+    {
+      "name": "set_hub",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "new_hub",
+          "type": "Address"
+        }
+      ],
+      "output": "Result<(), PokerTableError>"
+    },
+    {
+      "name": "set_jackpot_config",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "jackpot_rake_share_bps",
+          "type": "u32"
+        },
+        {
+          "name": "min_category",
+          "type": "u32"
+        },
+        {
+          "name": "min_rank",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<(), PokerTableError>"
+    },
+    {
+      "name": "set_jackpot_verifier",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "verifier",
+          "type": "Address"
+        }
+      ],
+      "output": "Result<(), PokerTableError>"
+    },
+    {
+      "name": "set_join_cooldown",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "ledgers",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<(), PokerTableError>"
+    },
+    {
+      "name": "set_max_rebuys",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "max_rebuys",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<(), PokerTableError>"
+    },
+    {
+      "name": "set_min_buy_in_bb",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "bb",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<(), PokerTableError>"
+    },
+    {
+      "name": "set_min_players",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "min_players",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<(), PokerTableError>"
+    },
+    {
+      "name": "set_rake_bps",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "rake_bps",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<(), PokerTableError>"
+    },
+    {
+      "name": "set_variance_config",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "threshold_bps",
+          "type": "u32"
+        },
+        {
+          "name": "extra_jackpot_share_bps",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<(), PokerTableError>"
+    },
+    {
+      "name": "settlement_deficit",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "i128"
+    },
+    {
+      "name": "should_enforce_timeout",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<bool, PokerTableError>"
+    },
+    {
+      "name": "sit_out_next_big_blind",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "player",
+          "type": "Address"
+        }
+      ],
+      "output": "Result<(), PokerTableError>"
+    },
+    {
+      "name": "start_hand",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<(), PokerTableError>"
+    },
+    {
+      "name": "submit_showdown",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "committee",
+          "type": "Address"
+        },
+        {
+          "name": "hole_cards",
+          "type": "Vec<(u32, u32)>"
+        },
+        {
+          "name": "_salts",
+          "type": "Vec<(BytesN<32>, BytesN<32>)>"
+        },
+        {
+          "name": "proof",
+          "type": "Bytes"
+        },
+        {
+          "name": "public_inputs",
+          "type": "Bytes"
+        },
+        {
+          "name": "bad_beat_scores",
+          "type": "Vec<(u32, u32)>"
+        }
+      ],
+      "output": "Result<(), PokerTableError>"
+    },
+    {
+      "name": "sweep_dead_chips",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<i128, PokerTableError>"
+    },
+    {
+      "name": "unban_player",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "player",
+          "type": "Address"
+        }
+      ],
+      "output": "Result<(), PokerTableError>"
+    },
+    {
+      "name": "unpause",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<(), PokerTableError>"
+    },
+    {
+      "name": "unpause_betting",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<(), PokerTableError>"
+    },
+    {
+      "name": "unpause_settlement",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<(), PokerTableError>"
+    },
+    {
+      "name": "upgrade",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "new_wasm_hash",
+          "type": "BytesN<32>"
+        }
+      ],
+      "output": "Result<(), PokerTableError>"
+    },
+    {
+      "name": "use_time_bank",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "player",
+          "type": "Address"
+        }
+      ],
+      "output": "Result<u64, PokerTableError>"
+    },
+    {
+      "name": "verify_jackpot_with_proof",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "claimant",
+          "type": "Address"
+        },
+        {
+          "name": "hand_category",
+          "type": "u32"
+        },
+        {
+          "name": "hand_rank",
+          "type": "u32"
+        },
+        {
+          "name": "hand_score",
+          "type": "u32"
+        },
+        {
+          "name": "is_losing_hand",
+          "type": "bool"
+        },
+        {
+          "name": "jackpot_type",
+          "type": "Symbol"
+        },
+        {
+          "name": "proof",
+          "type": "Bytes"
+        },
+        {
+          "name": "public_inputs",
+          "type": "Bytes"
+        }
+      ],
+      "output": "Result<bool, PokerTableError>"
+    },
+    {
+      "name": "whitelist_currency",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "currency",
+          "type": "Address"
+        },
+        {
+          "name": "oracle_address",
+          "type": "Address"
+        }
+      ],
+      "output": "Result<(), PokerTableError>"
+    },
+    {
+      "name": "withdraw",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "player",
+          "type": "Address"
+        }
+      ],
+      "output": "Result<i128, PokerTableError>"
+    },
+    {
+      "name": "withdraw_rake",
+      "inputs": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ],
+      "output": "Result<i128, PokerTableError>"
+    }
+  ],
+  "types": {
+    "Action": {
+      "kind": "enum",
+      "variants": [
+        {
+          "name": "Fold"
+        },
+        {
+          "name": "Check"
+        },
+        {
+          "name": "Call"
+        },
+        {
+          "name": "Bet",
+          "fields": [
+            "i128"
+          ]
+        },
+        {
+          "name": "Raise",
+          "fields": [
+            "i128"
+          ]
+        },
+        {
+          "name": "RaiseTo",
+          "fields": [
+            "i128"
+          ]
+        },
+        {
+          "name": "RaiseBy",
+          "fields": [
+            "i128"
+          ]
+        },
+        {
+          "name": "AllIn"
+        }
+      ]
+    },
+    "ActionCommitment": {
+      "kind": "struct",
+      "fields": []
+    },
+    "ActionCommitmentMeta": {
+      "kind": "struct",
+      "fields": []
+    },
+    "ActionKind": {
+      "kind": "enum",
+      "variants": [
+        {
+          "name": "Fold"
+        },
+        {
+          "name": "Check"
+        },
+        {
+          "name": "Call"
+        },
+        {
+          "name": "Bet"
+        },
+        {
+          "name": "Raise"
+        },
+        {
+          "name": "AllIn"
+        }
+      ]
+    },
+    "ActionRecord": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "seat",
+          "type": "u32"
+        },
+        {
+          "name": "kind",
+          "type": "ActionKind"
+        }
+      ]
+    },
+    "ActiveStraddle": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "seat",
+          "type": "u32"
+        },
+        {
+          "name": "amount",
+          "type": "i128"
+        },
+        {
+          "name": "live_only",
+          "type": "bool"
+        },
+        {
+          "name": "allow_reraise",
+          "type": "bool"
+        },
+        {
+          "name": "position",
+          "type": "StraddlePosition"
+        }
+      ]
+    },
+    "AnteMode": {
+      "kind": "enum",
+      "variants": [
+        {
+          "name": "Fixed",
+          "fields": [
+            "i128"
+          ]
+        },
+        {
+          "name": "Percentage",
+          "fields": [
+            "u32"
+          ]
+        },
+        {
+          "name": "None"
+        }
+      ]
+    },
+    "BettingStructure": {
+      "kind": "enum",
+      "variants": [
+        {
+          "name": "NoLimit"
+        },
+        {
+          "name": "PotLimit"
+        },
+        {
+          "name": "FixedLimit",
+          "fields": [
+            "FixedLimitConfig"
+          ]
+        }
+      ]
+    },
+    "BlindLevel": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "small_blind",
+          "type": "i128"
+        },
+        {
+          "name": "big_blind",
+          "type": "i128"
+        },
+        {
+          "name": "before the\n    /// schedule advances to the next level. Ignored on the final level\n    /// (which lasts indefinitely once reached). `0` on a single-level\n    /// schedule means the level never advances (fixed blinds).\n    pub duration_seconds",
+          "type": "u64"
+        },
+        {
+          "name": "before\n    /// the next level starts. During a break no hands are dealt; the\n    /// coordinator must wait for the break to elapse before starting a new\n    /// hand. `0` means no break. Break is only meaningful on non-final\n    /// levels with a nonzero `duration_seconds`.\n    pub break_seconds",
+          "type": "u64"
+        }
+      ]
+    },
+    "BlindsSchedule": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "levels",
+          "type": "Vec<BlindLevel>"
+        }
+      ]
+    },
+    "CancellationReason": {
+      "kind": "enum",
+      "variants": [
+        {
+          "name": "InvalidProof"
+        },
+        {
+          "name": "MpcFailure"
+        },
+        {
+          "name": "PlayerDisconnect"
+        },
+        {
+          "name": "Timeout"
+        }
+      ]
+    },
+    "ChipDumpingFlag": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "suspected_dumper",
+          "type": "Address"
+        },
+        {
+          "name": "suspected_receiver",
+          "type": "Address"
+        },
+        {
+          "name": "reason",
+          "type": "ChipDumpingReason"
+        },
+        {
+          "name": "confidence",
+          "type": "u32"
+        }
+      ]
+    },
+    "ChipDumpingReason": {
+      "kind": "enum",
+      "variants": [
+        {
+          "name": "RepeatedLosses"
+        },
+        {
+          "name": "AbnormalFoldRate"
+        },
+        {
+          "name": "ShortStackTargeting"
+        },
+        {
+          "name": "SuspiciousLossPattern"
+        }
+      ]
+    },
+    "ColorUpRounding": {
+      "kind": "enum",
+      "variants": [
+        {
+          "name": "HighestRemainderClockwise"
+        },
+        {
+          "name": "ClockwiseFromButton"
+        }
+      ]
+    },
+    "ColorUpRule": {
+      "kind": "struct",
+      "fields": []
+    },
+    "ColorUpSchedule": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "rules",
+          "type": "Vec<ColorUpRule>"
+        }
+      ]
+    },
+    "ConfigChangeEvent": {
+      "kind": "struct",
+      "fields": []
+    },
+    "ContractMetrics": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "including the jackpot share. Cumulative",
+          "type": "/// withdrawing rake does not reduce it. pub total_rake: i128"
+        }
+      ]
+    },
+    "ContractMigrationWindow": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "from_version",
+          "type": "u32"
+        },
+        {
+          "name": "to_version",
+          "type": "u32"
+        },
+        {
+          "name": "started_at",
+          "type": "u64"
+        },
+        {
+          "name": "ends_at",
+          "type": "u64"
+        }
+      ]
+    },
+    "ContractVersionRecord": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "version",
+          "type": "u32"
+        },
+        {
+          "name": "wasm_hash",
+          "type": "soroban_sdk::BytesN<32>"
+        },
+        {
+          "name": "activated_at",
+          "type": "u64"
+        }
+      ]
+    },
+    "CreationPolicy": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "escrowed on creation and refunded on a clean close.\n    pub bond",
+          "type": "i128"
+        }
+      ]
+    },
+    "CurrencyInfo": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "token_address",
+          "type": "Address"
+        },
+        {
+          "name": "enabled",
+          "type": "bool"
+        },
+        {
+          "name": "oracle_address",
+          "type": "Address"
+        }
+      ]
+    },
+    "DataKey": {
+      "kind": "enum",
+      "variants": [
+        {
+          "name": "Table",
+          "fields": [
+            "u32"
+          ]
+        },
+        {
+          "name": "Paused",
+          "fields": [
+            "u32"
+          ]
+        },
+        {
+          "name": "BettingPaused",
+          "fields": [
+            "u32"
+          ]
+        },
+        {
+          "name": "SettlementPaused",
+          "fields": [
+            "u32"
+          ]
+        },
+        {
+          "name": "HandRecord",
+          "fields": [
+            "u32",
+            "u32"
+          ]
+        },
+        {
+          "name": "HandHistoryMeta",
+          "fields": [
+            "u32"
+          ]
+        },
+        {
+          "name": "for"
+        },
+        {
+          "name": "UpgradeSigners",
+          "fields": [
+            "u32"
+          ]
+        },
+        {
+          "name": "UpgradeThreshold",
+          "fields": [
+            "u32"
+          ]
+        },
+        {
+          "name": "UpgradeDelay",
+          "fields": [
+            "u32"
+          ]
+        },
+        {
+          "name": "PendingUpgrade",
+          "fields": [
+            "u32"
+          ]
+        },
+        {
+          "name": "ChipDumpingReport",
+          "fields": [
+            "u32"
+          ]
+        },
+        {
+          "name": "PlayerActionCounter",
+          "fields": [
+            "u32",
+            "Address"
+          ]
+        },
+        {
+          "name": "Queue",
+          "fields": [
+            "u32"
+          ]
+        },
+        {
+          "name": "UpgradeProposal",
+          "fields": [
+            "u32"
+          ]
+        },
+        {
+          "name": "LastUpgrade",
+          "fields": [
+            "u32"
+          ]
+        },
+        {
+          "name": "VarianceStats",
+          "fields": [
+            "u32"
+          ]
+        },
+        {
+          "name": "VarianceConfig",
+          "fields": [
+            "u32"
+          ]
+        },
+        {
+          "name": "TableClosure",
+          "fields": [
+            "u32"
+          ]
+        },
+        {
+          "name": "StraddleConfig",
+          "fields": [
+            "u32"
+          ]
+        },
+        {
+          "name": "ActiveStraddleSeat",
+          "fields": [
+            "u32"
+          ]
+        },
+        {
+          "name": "EmergencyApprovals",
+          "fields": [
+            "u32"
+          ]
+        },
+        {
+          "name": "ActionCommitment",
+          "fields": [
+            "u32",
+            "u32",
+            "u32"
+          ]
+        },
+        {
+          "name": "ActionCommitmentMeta",
+          "fields": [
+            "u32"
+          ]
+        },
+        {
+          "name": "HandTypeDistribution"
+        },
+        {
+          "name": "DeadChipSweep",
+          "fields": [
+            "u32"
+          ]
+        },
+        {
+          "name": "player"
+        }
+      ]
+    },
+    "ExportSeat": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "seat_index",
+          "type": "u32"
+        },
+        {
+          "name": "address",
+          "type": "Address"
+        },
+        {
+          "name": "stack",
+          "type": "i128"
+        },
+        {
+          "name": "bet_this_round",
+          "type": "i128"
+        },
+        {
+          "name": "committed",
+          "type": "i128"
+        },
+        {
+          "name": "folded",
+          "type": "bool"
+        },
+        {
+          "name": "all_in",
+          "type": "bool"
+        },
+        {
+          "name": "sitting_out",
+          "type": "bool"
+        }
+      ]
+    },
+    "FixedLimitConfig": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "small_bet",
+          "type": "i128"
+        },
+        {
+          "name": "big_bet",
+          "type": "i128"
+        }
+      ]
+    },
+    "GamePhase": {
+      "kind": "enum",
+      "variants": [
+        {
+          "name": "Waiting"
+        },
+        {
+          "name": "WaitingForPlayers"
+        },
+        {
+          "name": "Dealing"
+        },
+        {
+          "name": "Preflop"
+        },
+        {
+          "name": "DealingFlop"
+        },
+        {
+          "name": "Flop"
+        },
+        {
+          "name": "DealingTurn"
+        },
+        {
+          "name": "Turn"
+        },
+        {
+          "name": "DealingRiver"
+        },
+        {
+          "name": "River"
+        },
+        {
+          "name": "Showdown"
+        },
+        {
+          "name": "Settlement"
+        },
+        {
+          "name": "ready"
+        },
+        {
+          "name": "AwaitingRunItTwice"
+        },
+        {
+          "name": "ShowdownRun1"
+        },
+        {
+          "name": "ShowdownRun2"
+        },
+        {
+          "name": "RitSettlement"
+        }
+      ]
+    },
+    "HandHistoryMeta": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "saturating at the buffer capacity.\n    pub stored",
+          "type": "u32"
+        },
+        {
+          "name": "including evicted ones.\n    pub total_archived",
+          "type": "u32"
+        },
+        {
+          "name": "so a commitment to this root\n    /// pins the exact hand sequence that produced it. All-zero before any hand.\n    pub root",
+          "type": "BytesN<32>"
+        }
+      ]
+    },
+    "HandRecord": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "hand_number",
+          "type": "u32"
+        },
+        {
+          "name": "truncated at\n    /// `history",
+          "type": ":MAX_ACTIONS_PER_HAND`. pub actions: Vec<ActionRecord>"
+        },
+        {
+          "name": "one entry per paid seat.\n    pub payouts",
+          "type": "Vec<Payout>"
+        },
+        {
+          "name": "rake",
+          "type": "i128"
+        },
+        {
+          "name": "false when everyone else folded.\n    pub showdown",
+          "type": "bool"
+        },
+        {
+          "name": "settled_ledger",
+          "type": "u32"
+        }
+      ]
+    },
+    "HandTypeDistribution": {
+      "kind": "struct",
+      "fields": []
+    },
+    "JackpotSnapshot": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "hand_number",
+          "type": "u32"
+        },
+        {
+          "name": "jackpot_enabled",
+          "type": "bool"
+        },
+        {
+          "name": "jackpot_share_bps",
+          "type": "u32"
+        }
+      ]
+    },
+    "MississippiStraddle": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "player",
+          "type": "Address"
+        },
+        {
+          "name": "seat",
+          "type": "u32"
+        },
+        {
+          "name": "amount",
+          "type": "i128"
+        },
+        {
+          "name": "live_only",
+          "type": "bool"
+        },
+        {
+          "name": "allow_reraise",
+          "type": "bool"
+        }
+      ]
+    },
+    "OptionalRitState": {
+      "kind": "enum",
+      "variants": [
+        {
+          "name": "None"
+        },
+        {
+          "name": "Some",
+          "fields": [
+            "RitState"
+          ]
+        }
+      ]
+    },
+    "OptionalStreetTimeLimit": {
+      "kind": "enum",
+      "variants": [
+        {
+          "name": "None"
+        },
+        {
+          "name": "Some",
+          "fields": [
+            "StreetTimeLimit"
+          ]
+        }
+      ]
+    },
+    "Payout": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "seat",
+          "type": "u32"
+        },
+        {
+          "name": "address",
+          "type": "Address"
+        },
+        {
+          "name": "amount",
+          "type": "i128"
+        }
+      ]
+    },
+    "PendingUpgrade": {
+      "kind": "struct",
+      "fields": []
+    },
+    "PlayerInteractionStats": {
+      "kind": "struct",
+      "fields": []
+    },
+    "PlayerPosition": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "but `phase` / `hand_number` still describe the table.\n    pub seated",
+          "type": "bool"
+        },
+        {
+          "name": "seat_index",
+          "type": "u32"
+        },
+        {
+          "name": "not in the pot.\n    pub stack",
+          "type": "i128"
+        },
+        {
+          "name": "so clients can show a countdown.\n    pub eligible_ledger",
+          "type": "u32"
+        },
+        {
+          "name": "phase",
+          "type": "GamePhase"
+        },
+        {
+          "name": "hand_number",
+          "type": "u32"
+        }
+      ]
+    },
+    "PlayerState": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "address",
+          "type": "Address"
+        },
+        {
+          "name": "stack",
+          "type": "i128"
+        },
+        {
+          "name": "bet_this_round",
+          "type": "i128"
+        },
+        {
+          "name": "since a\n    /// player can only win the chips they themselves have contributed to.\n    pub committed",
+          "type": "i128"
+        },
+        {
+          "name": "folded",
+          "type": "bool"
+        },
+        {
+          "name": "all_in",
+          "type": "bool"
+        },
+        {
+          "name": "sitting_out",
+          "type": "bool"
+        },
+        {
+          "name": "seat_index",
+          "type": "u32"
+        },
+        {
+          "name": "checked against `TableConfig",
+          "type": ":max_rebuys`. pub rebuy_count: u32"
+        }
+      ]
+    },
+    "PolicyKey": {
+      "kind": "enum",
+      "variants": [
+        {
+          "name": "in"
+        },
+        {
+          "name": "CreationPolicy"
+        },
+        {
+          "name": "OpenTables",
+          "fields": [
+            "Address"
+          ]
+        },
+        {
+          "name": "CreationWindow",
+          "fields": [
+            "Address"
+          ]
+        },
+        {
+          "name": "TableBond",
+          "fields": [
+            "u32"
+          ]
+        },
+        {
+          "name": "Counted",
+          "fields": [
+            "u32"
+          ]
+        },
+        {
+          "name": "per"
+        }
+      ]
+    },
+    "QueueEntry": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "player",
+          "type": "Address"
+        },
+        {
+          "name": "buy_in",
+          "type": "i128"
+        }
+      ]
+    },
+    "RakeChange": {
+      "kind": "struct",
+      "fields": []
+    },
+    "RitState": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "active",
+          "type": "bool"
+        },
+        {
+          "name": "player2_seat",
+          "type": "u32"
+        },
+        {
+          "name": "player1_opted_in",
+          "type": "bool"
+        },
+        {
+          "name": "player2_opted_in",
+          "type": "bool"
+        }
+      ]
+    },
+    "ShownCardRecord": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "seat",
+          "type": "u32"
+        },
+        {
+          "name": "card_index",
+          "type": "u32"
+        },
+        {
+          "name": "card",
+          "type": "u32"
+        }
+      ]
+    },
+    "SidePot": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "amount",
+          "type": "i128"
+        },
+        {
+          "name": "eligible_players",
+          "type": "Vec<u32>"
+        }
+      ]
+    },
+    "SolvencyReport": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "table_id",
+          "type": "u32"
+        }
+      ]
+    },
+    "StraddleConfig": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "multiplier",
+          "type": "u32"
+        },
+        {
+          "name": "3 = 3x\n    pub position",
+          "type": "StraddlePosition"
+        },
+        {
+          "name": "live_only",
+          "type": "bool"
+        },
+        {
+          "name": "amount_cap",
+          "type": "i128"
+        },
+        {
+          "name": "allow_reraise",
+          "type": "bool"
+        }
+      ]
+    },
+    "StraddlePosition": {
+      "kind": "enum",
+      "variants": [
+        {
+          "name": "BigBlind"
+        },
+        {
+          "name": "Utg"
+        },
+        {
+          "name": "Button"
+        },
+        {
+          "name": "the"
+        },
+        {
+          "name": "Any"
+        },
+        {
+          "name": "Custom",
+          "fields": [
+            "u32"
+          ]
+        }
+      ]
+    },
+    "StreetTimeLimit": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "in seconds.\n    pub preflop_seconds",
+          "type": "u64"
+        },
+        {
+          "name": "in seconds.\n    pub flop_seconds",
+          "type": "u64"
+        },
+        {
+          "name": "in seconds.\n    pub turn_seconds",
+          "type": "u64"
+        },
+        {
+          "name": "in seconds.\n    pub river_seconds",
+          "type": "u64"
+        }
+      ]
+    },
+    "SunsetRecord": {
+      "kind": "struct",
+      "fields": []
+    },
+    "SweepState": {
+      "kind": "struct",
+      "fields": []
+    },
+    "TableClosureProposal": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "execute_after",
+          "type": "u64"
+        }
+      ]
+    },
+    "TableConfig": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "token",
+          "type": "Address"
+        },
+        {
+          "name": "max_buy_in",
+          "type": "i128"
+        },
+        {
+          "name": "betting_structure",
+          "type": "BettingStructure"
+        },
+        {
+          "name": "optionally with an ante at any level.\n    pub blinds_schedule",
+          "type": "BlindsSchedule"
+        },
+        {
+          "name": "timeout_ledgers",
+          "type": "u32"
+        },
+        {
+          "name": "in basis points (100 = 1%). Capped at\n    /// `MAX_RAKE_BPS` (500 = 5%); enforced on table creation.\n    pub rake_bps",
+          "type": "u32"
+        },
+        {
+          "name": "unclaimed chips from abandoned tables are transferred here\n    /// after the dead chip timeout expires.\n    pub treasury",
+          "type": "Option<Address>"
+        }
+      ]
+    },
+    "TableExportV1": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "version",
+          "type": "u32"
+        },
+        {
+          "name": "table_id",
+          "type": "u32"
+        },
+        {
+          "name": "phase",
+          "type": "GamePhase"
+        },
+        {
+          "name": "dealer_seat",
+          "type": "u32"
+        },
+        {
+          "name": "current_turn",
+          "type": "u32"
+        },
+        {
+          "name": "hand_number",
+          "type": "u32"
+        },
+        {
+          "name": "pot",
+          "type": "i128"
+        },
+        {
+          "name": "seats",
+          "type": "Vec<ExportSeat>"
+        },
+        {
+          "name": "board_cards",
+          "type": "Vec<u32>"
+        },
+        {
+          "name": "config",
+          "type": "TableConfig"
+        }
+      ]
+    },
+    "TableMetrics": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "including the jackpot share. Cumulative.\n    pub total_rake",
+          "type": "i128"
+        }
+      ]
+    },
+    "TableState": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "id",
+          "type": "u32"
+        },
+        {
+          "name": "admin",
+          "type": "Address"
+        },
+        {
+          "name": "config",
+          "type": "TableConfig"
+        },
+        {
+          "name": "phase",
+          "type": "GamePhase"
+        },
+        {
+          "name": "players",
+          "type": "Vec<PlayerState>"
+        },
+        {
+          "name": "dealer_seat",
+          "type": "u32"
+        },
+        {
+          "name": "current_turn",
+          "type": "u32"
+        },
+        {
+          "name": "pot",
+          "type": "i128"
+        },
+        {
+          "name": "side_pots",
+          "type": "Vec<SidePot>"
+        },
+        {
+          "name": "deck_root",
+          "type": "BytesN<32>"
+        },
+        {
+          "name": "hand_commitments",
+          "type": "Vec<BytesN<32>>"
+        },
+        {
+          "name": "board_cards",
+          "type": "Vec<u32>"
+        },
+        {
+          "name": "last_action_ledger",
+          "type": "u32"
+        },
+        {
+          "name": "session_id",
+          "type": "u32"
+        },
+        {
+          "name": "withdrawable by `admin`.\n    pub rake_balance",
+          "type": "i128"
+        },
+        {
+          "name": "fed by a share of each hand's rake.\n    /// Paid out when a qualifying bad beat occurs at showdown.\n    pub jackpot_balance",
+          "type": "i128"
+        },
+        {
+          "name": "this is the timestamp (seconds) at\n    /// which the break ends and the next level becomes active. `0` means no\n    /// break is in progress.\n    pub break_ends_at",
+          "type": "u64"
+        }
+      ]
+    },
+    "TableTotals": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "hands_played",
+          "type": "u64"
+        },
+        {
+          "name": "total_rake",
+          "type": "i128"
+        }
+      ]
+    },
+    "TimeBank": {
+      "kind": "struct",
+      "fields": []
+    },
+    "TimeBankConfig": {
+      "kind": "struct",
+      "fields": []
+    },
+    "UpgradeProposal": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "new_wasm_hash",
+          "type": "BytesN<32>"
+        },
+        {
+          "name": "execute_after",
+          "type": "u64"
+        }
+      ]
+    },
+    "UpgradeRecord": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "so there's nothing\n    /// to revert to.\n    pub previous_wasm_hash",
+          "type": "Option<BytesN<32>>"
+        },
+        {
+          "name": "new_wasm_hash",
+          "type": "BytesN<32>"
+        },
+        {
+          "name": "executed_at",
+          "type": "u64"
+        }
+      ]
+    },
+    "VarianceConfig": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "threshold_bps",
+          "type": "u32"
+        },
+        {
+          "name": "extra_jackpot_share_bps",
+          "type": "u32"
+        }
+      ]
+    },
+    "VarianceStats": {
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "hands",
+          "type": "u32"
+        },
+        {
+          "name": "winner_counts",
+          "type": "Vec<u32>"
+        },
+        {
+          "name": "variance_bps",
+          "type": "u32"
+        }
+      ]
+    }
+  },
+  "errors": {
+    "PokerTableError": {
+      "variants": [
+        {
+          "name": "TableNotFound",
+          "value": 1
+        },
+        {
+          "name": "TableNotAcceptingPlayers",
+          "value": 2
+        },
+        {
+          "name": "TableFull",
+          "value": 3
+        },
+        {
+          "name": "InvalidBuyIn",
+          "value": 4
+        },
+        {
+          "name": "AlreadySeated",
+          "value": 5
+        },
+        {
+          "name": "PlayerNotAtTable",
+          "value": 6
+        },
+        {
+          "name": "CannotLeaveDuringActiveHand",
+          "value": 7
+        },
+        {
+          "name": "HandAlreadyInProgress",
+          "value": 8
+        },
+        {
+          "name": "NotEnoughPlayers",
+          "value": 9
+        },
+        {
+          "name": "InvalidPlayerIndex",
+          "value": 10
+        },
+        {
+          "name": "NotYourTurn",
+          "value": 11
+        },
+        {
+          "name": "PlayerAlreadyFolded",
+          "value": 12
+        },
+        {
+          "name": "PlayerAlreadyAllIn",
+          "value": 13
+        },
+        {
+          "name": "MustCallOrFold",
+          "value": 14
+        },
+        {
+          "name": "NothingToCall",
+          "value": 15
+        },
+        {
+          "name": "CannotBetWhenOutstandingBet",
+          "value": 16
+        },
+        {
+          "name": "BetTooSmall",
+          "value": 17
+        },
+        {
+          "name": "RaiseTooSmall",
+          "value": 18
+        },
+        {
+          "name": "NotEnoughChips",
+          "value": 19
+        },
+        {
+          "name": "NotInBettingPhase",
+          "value": 20
+        },
+        {
+          "name": "NotInDealingPhase",
+          "value": 21
+        },
+        {
+          "name": "NotInRevealPhase",
+          "value": 22
+        },
+        {
+          "name": "NotInShowdownPhase",
+          "value": 23
+        },
+        {
+          "name": "WrongCommitmentCount",
+          "value": 24
+        },
+        {
+          "name": "WrongCardCount",
+          "value": 25
+        },
+        {
+          "name": "NotAuthorizedCommittee",
+          "value": 26
+        },
+        {
+          "name": "DealProofVerificationFailed",
+          "value": 27
+        },
+        {
+          "name": "RevealProofVerificationFailed",
+          "value": 28
+        },
+        {
+          "name": "ShowdownProofVerificationFailed",
+          "value": 29
+        },
+        {
+          "name": "BoardNotComplete",
+          "value": 30
+        },
+        {
+          "name": "InvalidHoleCards",
+          "value": 31
+        },
+        {
+          "name": "TimeoutNotReached",
+          "value": 32
+        },
+        {
+          "name": "TimeoutNotApplicable",
+          "value": 33
+        },
+        {
+          "name": "HoleCardMismatch",
+          "value": 34
+        },
+        {
+          "name": "WinnerNotEligibleForPot",
+          "value": 35
+        },
+        {
+          "name": "RakeBpsExceedsMax",
+          "value": 36
+        },
+        {
+          "name": "InvalidPlayerCount",
+          "value": 37
+        },
+        {
+          "name": "CannotChangeMinPlayersMidHand",
+          "value": 38
+        },
+        {
+          "name": "ContractPaused",
+          "value": 39
+        },
+        {
+          "name": "ForceFoldNotAvailable",
+          "value": 40
+        },
+        {
+          "name": "TargetNotActive",
+          "value": 41
+        },
+        {
+          "name": "CannotRebuyDuringActiveHand",
+          "value": 42
+        },
+        {
+          "name": "RebuyLimitReached",
+          "value": 43
+        },
+        {
+          "name": "InvalidRebuyAmount",
+          "value": 44
+        },
+        {
+          "name": "NotInRitPhase",
+          "value": 45
+        },
+        {
+          "name": "RitAlreadyDecided",
+          "value": 46
+        },
+        {
+          "name": "NotHeadsUpAllIn",
+          "value": 47
+        },
+        {
+          "name": "RunItTwiceNotEnabled",
+          "value": 48
+        },
+        {
+          "name": "RitAlreadyActive",
+          "value": 49
+        },
+        {
+          "name": "BoardAlreadyRevealedForRun",
+          "value": 50
+        },
+        {
+          "name": "NotAnUpgradeSigner",
+          "value": 51
+        },
+        {
+          "name": "NotEnoughUpgradeApprovals",
+          "value": 52
+        },
+        {
+          "name": "UpgradeTimelockPending",
+          "value": 53
+        },
+        {
+          "name": "NoPendingUpgrade",
+          "value": 54
+        },
+        {
+          "name": "InvalidGovernanceConfig",
+          "value": 55
+        },
+        {
+          "name": "UpgradeAlreadyApproved",
+          "value": 56
+        },
+        {
+          "name": "NotQueued",
+          "value": 57
+        },
+        {
+          "name": "QueueFull",
+          "value": 58
+        },
+        {
+          "name": "NoUpgradeProposal",
+          "value": 59
+        },
+        {
+          "name": "UpgradeDelayNotElapsed",
+          "value": 60
+        },
+        {
+          "name": "UpgradeDelayTooShort",
+          "value": 61
+        },
+        {
+          "name": "InvalidVarianceConfig",
+          "value": 62
+        },
+        {
+          "name": "TableClosureNotProposed",
+          "value": 63
+        },
+        {
+          "name": "TableClosureNoticeActive",
+          "value": 64
+        },
+        {
+          "name": "TableClosureNotReady",
+          "value": 65
+        },
+        {
+          "name": "TableClosureInProgress",
+          "value": 66
+        },
+        {
+          "name": "InvalidStraddleConfig",
+          "value": 67
+        },
+        {
+          "name": "EmergencyWithdrawalNotApplicable",
+          "value": 68
+        },
+        {
+          "name": "EmergencyTimelockActive",
+          "value": 69
+        },
+        {
+          "name": "AlreadyApprovedEmergencyWithdrawal",
+          "value": 70
+        },
+        {
+          "name": "ActionAlreadyCommitted",
+          "value": 71
+        },
+        {
+          "name": "ActionCommitmentNotFound",
+          "value": 72
+        },
+        {
+          "name": "InvalidActionReveal",
+          "value": 73
+        },
+        {
+          "name": "InvalidHandType",
+          "value": 74
+        },
+        {
+          "name": "TreasuryNotConfigured",
+          "value": 75
+        },
+        {
+          "name": "DeadChipTimeoutNotConfigured",
+          "value": 76
+        },
+        {
+          "name": "DeadChipsNotSweepable",
+          "value": 77
+        },
+        {
+          "name": "DeadChipTimeoutNotReached",
+          "value": 78
+        },
+        {
+          "name": "DeadChipsAlreadySwept",
+          "value": 79
+        },
+        {
+          "name": "DeadChipsNotSwept",
+          "value": 80
+        },
+        {
+          "name": "ReclaimPeriodNotConfigured",
+          "value": 81
+        },
+        {
+          "name": "ReclaimPeriodElapsed",
+          "value": 82
+        },
+        {
+          "name": "NoDeadChipsToReclaim",
+          "value": 83
+        },
+        {
+          "name": "InvalidSignature",
+          "value": 84
+        },
+        {
+          "name": "StraddleNotAllowed",
+          "value": 85
+        },
+        {
+          "name": "StraddleCapExceeded",
+          "value": 86
+        },
+        {
+          "name": "MississippiStraddleAlreadyPosted",
+          "value": 87
+        },
+        {
+          "name": "NoMississippiStraddle",
+          "value": 88
+        },
+        {
+          "name": "TimeBankNotConfigured",
+          "value": 89
+        },
+        {
+          "name": "TimeBankExhausted",
+          "value": 90
+        },
+        {
+          "name": "TimeBankAlreadyUsed",
+          "value": 91
+        },
+        {
+          "name": "InvalidTimeBankConfig",
+          "value": 92
+        },
+        {
+          "name": "NotYourTurnForTimeBank",
+          "value": 93
+        },
+        {
+          "name": "RbacNotConfigured",
+          "value": 94
+        },
+        {
+          "name": "InsufficientPermission",
+          "value": 95
+        },
+        {
+          "name": "JackpotProofInvalid",
+          "value": 96
+        },
+        {
+          "name": "JackpotNotEnabled",
+          "value": 97
+        },
+        {
+          "name": "JackpotAlreadyClaimed",
+          "value": 98
+        },
+        {
+          "name": "InvalidAction",
+          "value": 99
+        },
+        {
+          "name": "NoUpgradeToRevert",
+          "value": 100
+        },
+        {
+          "name": "RollbackWindowExpired",
+          "value": 101
+        },
+        {
+          "name": "ExceedsPotLimit",
+          "value": 102
+        },
+        {
+          "name": "InvalidFixedLimitBet",
+          "value": 103
+        },
+        {
+          "name": "InvalidAntePercentage",
+          "value": 104
+        },
+        {
+          "name": "JackpotNotConfigured",
+          "value": 105
+        },
+        {
+          "name": "BadBeatHandDataInvalid",
+          "value": 106
+        },
+        {
+          "name": "StaleActionSequence",
+          "value": 107
+        },
+        {
+          "name": "EmptyBlindsSchedule",
+          "value": 108
+        },
+        {
+          "name": "InvalidBlindLevel",
+          "value": 109
+        },
+        {
+          "name": "AlreadyQueued",
+          "value": 110
+        },
+        {
+          "name": "DisputeWindowNotOpen",
+          "value": 111
+        },
+        {
+          "name": "DisputeWindowExpired",
+          "value": 112
+        },
+        {
+          "name": "SettlementAlreadyChallenged",
+          "value": 113
+        },
+        {
+          "name": "ChallengeNotFound",
+          "value": 114
+        },
+        {
+          "name": "ChallengeNotResolved",
+          "value": 115
+        },
+        {
+          "name": "InvalidEvidenceHash",
+          "value": 116
+        },
+        {
+          "name": "TokenNotAllowlisted",
+          "value": 117
+        },
+        {
+          "name": "TokenAlreadyAllowlisted",
+          "value": 118
+        },
+        {
+          "name": "TableSunset",
+          "value": 119
+        },
+        {
+          "name": "so"
+        },
+        {
+          "name": "BatchTooLarge",
+          "value": 121
+        },
+        {
+          "name": "InvalidContractVersion",
+          "value": 122
+        },
+        {
+          "name": "InvalidBountyAmount",
+          "value": 123
+        },
+        {
+          "name": "InvalidBombPotConfig",
+          "value": 124
+        },
+        {
+          "name": "or"
+        },
+        {
+          "name": "in"
+        },
+        {
+          "name": "AmbiguousRaiseIntent",
+          "value": 127
+        },
+        {
+          "name": "IllegalRaiseIncrement",
+          "value": 128
+        },
+        {
+          "name": "InvalidColorUpConfig",
+          "value": 129
+        },
+        {
+          "name": "UnsupportedTokenScale",
+          "value": 130
+        },
+        {
+          "name": "BuyInBelowMinimum",
+          "value": 131
+        },
+        {
+          "name": "TableCreationLimitReached",
+          "value": 132
+        },
+        {
+          "name": "TableCreationRateLimited",
+          "value": 133
+        },
+        {
+          "name": "ResidualNotSwept",
+          "value": 134
+        }
+      ]
+    }
+  },
+  "events": [
+    {
+      "name": "action_committed",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "action_committed",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "seat",
+            "type": "u32"
+          },
+          {
+            "expression": "table.hand_number",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "action_revealed",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "action_revealed",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "seat",
+            "type": "u32"
+          },
+          {
+            "expression": "table.hand_number",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "admin_proposal_cancelled",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "admin_proposal_cancelled",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "current_admin",
+            "type": "unknown"
+          },
+          {
+            "expression": "pending_admin",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "admin_proposed",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "admin_proposed",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "current_admin",
+            "type": "unknown"
+          },
+          {
+            "expression": "new_admin.clone()",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "admin_transferred",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "admin_transferred",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "old_admin",
+            "type": "unknown"
+          },
+          {
+            "expression": "new_admin",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "auth_manager_cleared",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "auth_manager_cleared",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": []
+      }
+    },
+    {
+      "name": "auth_manager_set",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "auth_manager_set",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "single",
+        "fields": [
+          {
+            "expression": "auth_manager",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "bad_beat_jackpot",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "bad_beat_jackpot",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table.id",
+          "type": "unknown"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "winner_seat",
+            "type": "unknown"
+          },
+          {
+            "expression": "loser_seat",
+            "type": "unknown"
+          },
+          {
+            "expression": "jackpot",
+            "type": "unknown"
+          },
+          {
+            "expression": "loser_share",
+            "type": "unknown"
+          },
+          {
+            "expression": "winner_share",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "betting_paused",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "betting_paused",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "single",
+        "fields": [
+          {
+            "expression": "table.admin",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "betting_unpaused",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "betting_unpaused",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "single",
+        "fields": [
+          {
+            "expression": "table.admin",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "blind_break_started",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "blind_break_started",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table.id",
+          "type": "unknown"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "table.current_blind_level",
+            "type": "unknown"
+          },
+          {
+            "expression": "level.break_seconds",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "blind_level_advanced",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "blind_level_advanced",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table.id",
+          "type": "unknown"
+        }
+      ],
+      "payload": {
+        "format": "single",
+        "fields": [
+          {
+            "expression": "table.current_blind_level",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "board_revealed",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "board_revealed",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "cards",
+            "type": "unknown"
+          },
+          {
+            "expression": "indices",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "bomb_pot_configured",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "bomb_pot_configured",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "interval",
+            "type": "unknown"
+          },
+          {
+            "expression": "ante",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "button_position_changed",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "button_position_changed",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table.id",
+          "type": "unknown"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "previous_dealer",
+            "type": "unknown"
+          },
+          {
+            "expression": "next_dealer",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "chip_dumping_flagged",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "chip_dumping_flagged",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "suspected_dumper",
+            "type": "unknown"
+          },
+          {
+            "expression": "suspected_receiver",
+            "type": "unknown"
+          },
+          {
+            "expression": "confidence",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "color_up",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "color_up",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table.id",
+          "type": "unknown"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "rule.level_index",
+            "type": "unknown"
+          },
+          {
+            "expression": "rule.denomination",
+            "type": "unknown"
+          },
+          {
+            "expression": "before_stacks",
+            "type": "unknown"
+          },
+          {
+            "expression": "after_stacks",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "color_up_scheduled",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "color_up_scheduled",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "single",
+        "fields": [
+          {
+            "expression": "schedule.rules.len()",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "committee_timeout",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "committee_timeout",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table.id",
+          "type": "unknown"
+        }
+      ],
+      "payload": {
+        "format": "single",
+        "fields": [
+          {
+            "expression": "table.hand_number",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "config_changed",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "config_changed",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "new_version",
+            "type": "unknown"
+          },
+          {
+            "expression": "change_summary",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "contract_migration_closed",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "contract_migration_closed",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": []
+      }
+    },
+    {
+      "name": "contract_version_changed",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "contract_version_changed",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "from_version",
+            "type": "unknown"
+          },
+          {
+            "expression": "to_version",
+            "type": "unknown"
+          },
+          {
+            "expression": "wasm_hash",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "currency_removed",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "currency_removed",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "single",
+        "fields": [
+          {
+            "expression": "currency",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "currency_whitelisted",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "currency_whitelisted",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "single",
+        "fields": [
+          {
+            "expression": "currency",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "dead_blind_posted",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "dead_blind_posted",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "player",
+            "type": "Address"
+          },
+          {
+            "expression": "seat",
+            "type": "u32"
+          }
+        ]
+      }
+    },
+    {
+      "name": "dead_chips_reclaimed",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "dead_chips_reclaimed",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "player.clone()",
+            "type": "Address"
+          },
+          {
+            "expression": "swept_amount",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "dead_chips_swept",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "dead_chips_swept",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "treasury_addr.clone()",
+            "type": "unknown"
+          },
+          {
+            "expression": "total_swept",
+            "type": "unknown"
+          },
+          {
+            "expression": "swept_amounts",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "deal_committed",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "deal_committed",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "table.hand_number",
+            "type": "unknown"
+          },
+          {
+            "expression": "table.hand_commitments.clone()",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "emergency_withdrawal",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "emergency_withdrawal",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table.id",
+          "type": "unknown"
+        }
+      ],
+      "payload": {
+        "format": "single",
+        "fields": [
+          {
+            "expression": "table.hand_number",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "fold_win",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "fold_win",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table.id",
+          "type": "unknown"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "winner.address.clone()",
+            "type": "Address"
+          },
+          {
+            "expression": "winnings",
+            "type": "i128"
+          }
+        ]
+      }
+    },
+    {
+      "name": "force_fold",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "force_fold",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table.id",
+          "type": "unknown"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "target.address.clone()",
+            "type": "Address"
+          },
+          {
+            "expression": "caller.clone()",
+            "type": "Address"
+          }
+        ]
+      }
+    },
+    {
+      "name": "governance_configured",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "governance_configured",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "threshold",
+            "type": "u32"
+          },
+          {
+            "expression": "delay_ledgers",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "hand_archived",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "hand_archived",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table.id",
+          "type": "unknown"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "record.hand_number",
+            "type": "unknown"
+          },
+          {
+            "expression": "slot",
+            "type": "unknown"
+          },
+          {
+            "expression": "total_pot",
+            "type": "i128"
+          }
+        ]
+      }
+    },
+    {
+      "name": "hand_cancelled",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "hand_cancelled",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "caller",
+            "type": "Address"
+          },
+          {
+            "expression": "refunded",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "hand_settled",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "hand_settled",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table.id",
+          "type": "unknown"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "winner.address.clone()",
+            "type": "Address"
+          },
+          {
+            "expression": "total_pot",
+            "type": "i128"
+          },
+          {
+            "expression": "payouts",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "hand_started",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "hand_started",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "single",
+        "fields": [
+          {
+            "expression": "table.hand_number",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "jackpot_claimed",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "jackpot_claimed",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "claimant",
+            "type": "unknown"
+          },
+          {
+            "expression": "jackpot_type",
+            "type": "unknown"
+          },
+          {
+            "expression": "payout",
+            "type": "unknown"
+          },
+          {
+            "expression": "hand_number",
+            "type": "u32"
+          }
+        ]
+      }
+    },
+    {
+      "name": "jackpot_config_updated",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "jackpot_config_updated",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "jackpot_rake_share_bps",
+            "type": "unknown"
+          },
+          {
+            "expression": "min_category",
+            "type": "unknown"
+          },
+          {
+            "expression": "min_rank",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "jackpot_verified",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "jackpot_verified",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "claimant",
+            "type": "unknown"
+          },
+          {
+            "expression": "jackpot_type",
+            "type": "unknown"
+          },
+          {
+            "expression": "hand_category",
+            "type": "unknown"
+          },
+          {
+            "expression": "hand_score",
+            "type": "unknown"
+          },
+          {
+            "expression": "qualifies",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "jackpot_verifier_set",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "jackpot_verifier_set",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "single",
+        "fields": [
+          {
+            "expression": "verifier",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "join_cooldown_hold",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "join_cooldown_hold",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table.id",
+          "type": "unknown"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "p.address.clone()",
+            "type": "Address"
+          },
+          {
+            "expression": "table.hand_number",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "level_up",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "level_up",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table.id",
+          "type": "unknown"
+        }
+      ],
+      "payload": {
+        "format": "single",
+        "fields": [
+          {
+            "expression": "table.current_blind_level",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "max_rebuys_updated",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "max_rebuys_updated",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "single",
+        "fields": [
+          {
+            "expression": "max_rebuys",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "min_players_updated",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "min_players_updated",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "single",
+        "fields": [
+          {
+            "expression": "min_players",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "mississippi_straddle_cancelled",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "mississippi_straddle_cancelled",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "single",
+        "fields": [
+          {
+            "expression": "player",
+            "type": "Address"
+          }
+        ]
+      }
+    },
+    {
+      "name": "mississippi_straddle_posted",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "mississippi_straddle_posted",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "player",
+            "type": "Address"
+          },
+          {
+            "expression": "seat",
+            "type": "u32"
+          },
+          {
+            "expression": "amount",
+            "type": "i128"
+          }
+        ]
+      }
+    },
+    {
+      "name": "phase_change",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "phase_change",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table.id",
+          "type": "unknown"
+        }
+      ],
+      "payload": {
+        "format": "single",
+        "fields": [
+          {
+            "expression": "table.phase.clone()",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "player_action",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "player_action",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table.id",
+          "type": "unknown"
+        },
+        {
+          "index": 2,
+          "expression": "Symbol::new(env, label)",
+          "type": "symbol"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "player.clone()",
+            "type": "Address"
+          },
+          {
+            "expression": "amount",
+            "type": "i128"
+          }
+        ]
+      }
+    },
+    {
+      "name": "player_banned",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "player_banned",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "player",
+            "type": "Address"
+          },
+          {
+            "expression": "reason",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "player_joined",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "player_joined",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "player",
+            "type": "Address"
+          },
+          {
+            "expression": "seat",
+            "type": "u32"
+          }
+        ]
+      }
+    },
+    {
+      "name": "player_left",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "player_left",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "player.clone()",
+            "type": "Address"
+          },
+          {
+            "expression": "withdrawn",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "player_rebuy",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "player_rebuy",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "player",
+            "type": "Address"
+          },
+          {
+            "expression": "amount",
+            "type": "i128"
+          },
+          {
+            "expression": "new_stack",
+            "type": "i128"
+          },
+          {
+            "expression": "rebuy_count",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "player_unbanned",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "player_unbanned",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "single",
+        "fields": [
+          {
+            "expression": "player",
+            "type": "Address"
+          }
+        ]
+      }
+    },
+    {
+      "name": "queue_joined",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "queue_joined",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "player",
+            "type": "Address"
+          },
+          {
+            "expression": "position",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "queue_left",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "queue_left",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "player",
+            "type": "Address"
+          },
+          {
+            "expression": "refund",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "queue_position",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "queue_position",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "entry.player",
+            "type": "unknown"
+          },
+          {
+            "expression": "i",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "queue_seated",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "queue_seated",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "next.player",
+            "type": "unknown"
+          },
+          {
+            "expression": "seat",
+            "type": "u32"
+          }
+        ]
+      }
+    },
+    {
+      "name": "rabbit_hunt",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "rabbit_hunt",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "table.hand_number",
+            "type": "unknown"
+          },
+          {
+            "expression": "cards",
+            "type": "unknown"
+          },
+          {
+            "expression": "indices",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "rake_bps_updated",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "rake_bps_updated",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "single",
+        "fields": [
+          {
+            "expression": "rake_bps",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "rake_collected",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "rake_collected",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table.id",
+          "type": "unknown"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "table.hand_number",
+            "type": "unknown"
+          },
+          {
+            "expression": "house_rake",
+            "type": "unknown"
+          },
+          {
+            "expression": "jackpot_rake",
+            "type": "unknown"
+          },
+          {
+            "expression": "table.rake_balance",
+            "type": "unknown"
+          },
+          {
+            "expression": "table.jackpot_balance",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "rake_config_changed",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "rake_config_changed",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "index",
+            "type": "unknown"
+          },
+          {
+            "expression": "previous_bps",
+            "type": "unknown"
+          },
+          {
+            "expression": "rake_bps",
+            "type": "unknown"
+          },
+          {
+            "expression": "timestamp",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "rake_withdrawn",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "rake_withdrawn",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "table.admin.clone()",
+            "type": "unknown"
+          },
+          {
+            "expression": "amount",
+            "type": "i128"
+          }
+        ]
+      }
+    },
+    {
+      "name": "rbac_proposal",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "rbac_proposal",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table.id",
+          "type": "unknown"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "caller.clone()",
+            "type": "Address"
+          },
+          {
+            "expression": "action",
+            "type": "unknown"
+          },
+          {
+            "expression": "payload",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "rit_activated",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "rit_activated",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "p1_seat",
+            "type": "unknown"
+          },
+          {
+            "expression": "p2_seat",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "rit_declined",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "rit_declined",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "player",
+            "type": "Address"
+          },
+          {
+            "expression": "seat",
+            "type": "u32"
+          }
+        ]
+      }
+    },
+    {
+      "name": "rit_opted_in",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "rit_opted_in",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "player",
+            "type": "Address"
+          },
+          {
+            "expression": "seat",
+            "type": "u32"
+          }
+        ]
+      }
+    },
+    {
+      "name": "rit_settled",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "rit_settled",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table.id",
+          "type": "unknown"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "winner1",
+            "type": "unknown"
+          },
+          {
+            "expression": "winner2",
+            "type": "unknown"
+          },
+          {
+            "expression": "net_pot",
+            "type": "unknown"
+          },
+          {
+            "expression": "rake",
+            "type": "i128"
+          }
+        ]
+      }
+    },
+    {
+      "name": "rit_timeout",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "rit_timeout",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table.id",
+          "type": "unknown"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": []
+      }
+    },
+    {
+      "name": "seat_changed",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "seat_changed",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "player",
+            "type": "Address"
+          },
+          {
+            "expression": "target_seat",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "settlement_paused",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "settlement_paused",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "single",
+        "fields": [
+          {
+            "expression": "table.admin",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "settlement_unpaused",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "settlement_unpaused",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "single",
+        "fields": [
+          {
+            "expression": "table.admin",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "settlement_vk_version",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "settlement_vk_version",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "table.hand_number",
+            "type": "unknown"
+          },
+          {
+            "expression": "vk_version",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "seven_deuce_bounty_funded",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "seven_deuce_bounty_funded",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "amount",
+            "type": "i128"
+          },
+          {
+            "expression": "balance",
+            "type": "i128"
+          }
+        ]
+      }
+    },
+    {
+      "name": "seven_deuce_bounty_paid",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "seven_deuce_bounty_paid",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table.id",
+          "type": "unknown"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "table.hand_number",
+            "type": "unknown"
+          },
+          {
+            "expression": "winner.address",
+            "type": "Address"
+          },
+          {
+            "expression": "bounty",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "showdown_run1",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "showdown_run1",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "winner_index",
+            "type": "unknown"
+          },
+          {
+            "expression": "tie_mask",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "showdown_run2",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "showdown_run2",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "winner_index",
+            "type": "unknown"
+          },
+          {
+            "expression": "tie_mask",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "solvency_breach",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "solvency_breach",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "total_liability",
+            "type": "unknown"
+          },
+          {
+            "expression": "token_balance",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "storage_migrated",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "storage_migrated",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "from_version",
+            "type": "unknown"
+          },
+          {
+            "expression": "table.storage_version",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "straddle_configured",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "straddle_configured",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "multiplier",
+            "type": "unknown"
+          },
+          {
+            "expression": "position",
+            "type": "unknown"
+          },
+          {
+            "expression": "live_only",
+            "type": "unknown"
+          },
+          {
+            "expression": "amount_cap",
+            "type": "unknown"
+          },
+          {
+            "expression": "allow_reraise",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "straddle_posted",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "straddle_posted",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table.id",
+          "type": "unknown"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "seat",
+            "type": "u32"
+          },
+          {
+            "expression": "straddle.multiplier",
+            "type": "unknown"
+          },
+          {
+            "expression": "straddle.live_only",
+            "type": "unknown"
+          },
+          {
+            "expression": "capped",
+            "type": "unknown"
+          },
+          {
+            "expression": "straddle.allow_reraise",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "table_closed",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "table_closed",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "single",
+        "fields": [
+          {
+            "expression": "refunded",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "table_closure_proposed",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "table_closure_proposed",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "caller",
+            "type": "Address"
+          },
+          {
+            "expression": "execute_after",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "table_created",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "table_created",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "single",
+        "fields": [
+          {
+            "expression": "admin",
+            "type": "Address"
+          }
+        ]
+      }
+    },
+    {
+      "name": "table_paused",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "table_paused",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "single",
+        "fields": [
+          {
+            "expression": "table.admin",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "table_sunset",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "table_sunset",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "table.admin.clone()",
+            "type": "unknown"
+          },
+          {
+            "expression": "rake_swept",
+            "type": "unknown"
+          },
+          {
+            "expression": "jackpot_swept",
+            "type": "unknown"
+          },
+          {
+            "expression": "queue_refunded",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "table_unpaused",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "table_unpaused",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "single",
+        "fields": [
+          {
+            "expression": "table.admin",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "time_bank_configured",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "time_bank_configured",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table.id",
+          "type": "unknown"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "cfg.initial_seconds",
+            "type": "unknown"
+          },
+          {
+            "expression": "cfg.max_seconds",
+            "type": "unknown"
+          },
+          {
+            "expression": "cfg.extension_seconds",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "time_bank_used",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "time_bank_used",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table.id",
+          "type": "unknown"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "player.clone()",
+            "type": "Address"
+          },
+          {
+            "expression": "cfg.extension_seconds",
+            "type": "unknown"
+          },
+          {
+            "expression": "bank.remaining_seconds",
+            "type": "unknown"
+          },
+          {
+            "expression": "table.action_deadline",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "timeout_fold",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "timeout_fold",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table.id",
+          "type": "unknown"
+        }
+      ],
+      "payload": {
+        "format": "single",
+        "fields": [
+          {
+            "expression": "p.address.clone()",
+            "type": "Address"
+          }
+        ]
+      }
+    },
+    {
+      "name": "upgrade_cancelled",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "upgrade_cancelled",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "single",
+        "fields": [
+          {
+            "expression": "caller",
+            "type": "Address"
+          }
+        ]
+      }
+    },
+    {
+      "name": "upgrade_executed",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "upgrade_executed",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "single",
+        "fields": [
+          {
+            "expression": "pending.wasm_hash",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "upgrade_proposed",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "upgrade_proposed",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "wasm_hash",
+            "type": "unknown"
+          },
+          {
+            "expression": "approvals",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "upgrade_reverted",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "upgrade_reverted",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "single",
+        "fields": [
+          {
+            "expression": "previous_hash",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "variance_config_updated",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "variance_config_updated",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "threshold_bps",
+            "type": "unknown"
+          },
+          {
+            "expression": "extra_jackpot_share_bps",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "variance_jackpot_funded",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "variance_jackpot_funded",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table.id",
+          "type": "unknown"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "table.hand_number",
+            "type": "unknown"
+          },
+          {
+            "expression": "variance.variance_bps",
+            "type": "unknown"
+          },
+          {
+            "expression": "extra_jackpot",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "version_rollback",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "version_rollback",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "current_version",
+            "type": "unknown"
+          },
+          {
+            "expression": "previous_version",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "versioned_upgrade_proposed",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "versioned_upgrade_proposed",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "new_wasm_hash",
+            "type": "unknown"
+          },
+          {
+            "expression": "target_version",
+            "type": "unknown"
+          },
+          {
+            "expression": "execute_after",
+            "type": "unknown"
+          }
+        ]
+      }
+    },
+    {
+      "name": "withdrawn",
+      "source": "publish",
+      "topics": [
+        {
+          "index": 0,
+          "name": "withdrawn",
+          "type": "symbol"
+        },
+        {
+          "index": 1,
+          "expression": "table_id",
+          "type": "u32"
+        }
+      ],
+      "payload": {
+        "format": "tuple",
+        "fields": [
+          {
+            "expression": "player",
+            "type": "Address"
+          },
+          {
+            "expression": "amount",
+            "type": "i128"
+          }
+        ]
+      }
+    }
+  ]
+}

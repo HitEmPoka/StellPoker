@@ -22,6 +22,7 @@ const MAX_APPROVED_NFTS: u32 = 32;
 
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
+/// Enum avatar kind.
 pub enum AvatarKind {
     /// No custom avatar set — frontend falls back to Identicon.
     None,
@@ -44,6 +45,7 @@ pub enum AvatarKind {
 
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
+/// Struct player avatar.
 pub struct PlayerAvatar {
     pub kind: AvatarKind,
     /// Ledger timestamp of last update — used by the coordinator's
@@ -53,8 +55,11 @@ pub struct PlayerAvatar {
 
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
+/// Enum data key.
 pub enum DataKey {
+    /// Admin.
     Admin,
+    /// Paused.
     Paused,
     /// Avatar state per player address.
     Avatar(Address),
@@ -67,18 +72,28 @@ pub enum DataKey {
 #[contracterror]
 #[derive(Copy, Clone, Debug, Eq, PartialEq, PartialOrd, Ord)]
 #[repr(u32)]
+/// Enum avatar error.
 pub enum AvatarError {
+    /// Not initialized.
     NotInitialized = 1,
+    /// Already initialized.
     AlreadyInitialized = 2,
+    /// Unauthorized.
     Unauthorized = 3,
+    /// Paused.
     Paused = 4,
+    /// Params too long.
     ParamsTooLong = 5,
+    /// Nft not approved.
     NftNotApproved = 6,
+    /// Template id invalid.
     TemplateIdInvalid = 7,
+    /// Approved list full.
     ApprovedListFull = 8,
 }
 
 #[contract]
+/// Struct player avatar contract.
 pub struct PlayerAvatarContract;
 
 #[contractimpl]

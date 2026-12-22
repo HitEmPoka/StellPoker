@@ -1,15 +1,21 @@
 #![no_std]
 #![allow(deprecated)]
+//! Protocol Governance Soroban contract.
+//!
+//! Exposes the on-chain protocol governance API used by StellPoker.
+
 
 use soroban_sdk::{
     contract, contracterror, contractimpl, contracttype, token, Address, BytesN, Env, String,
     Symbol,
 };
 
+/// Bps scale constant.
 pub const BPS_SCALE: i128 = 10_000;
 
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
+/// Struct rake payload.
 pub struct RakePayload {
     pub default_rake_bps: u32,
     pub max_rake_bps: u32,
@@ -17,6 +23,7 @@ pub struct RakePayload {
 
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
+/// Struct committee payload.
 pub struct CommitteePayload {
     pub min_stake: i128,
     pub reward_rate_bps: u32,
@@ -25,6 +32,7 @@ pub struct CommitteePayload {
 
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
+/// Struct circuit payload.
 pub struct CircuitPayload {
     pub new_verifier: Address,
     pub new_circuit_hash: BytesN<32>,
@@ -33,6 +41,7 @@ pub struct CircuitPayload {
 
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
+/// Struct table limits payload.
 pub struct TableLimitsPayload {
     pub min_buy_in_floor: i128,
     pub max_players_limit: u32,
@@ -42,6 +51,7 @@ pub struct TableLimitsPayload {
 
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
+/// Enum proposal action.
 pub enum ProposalAction {
     /// 1. Vote on protocol rake percentage and maximum cap
     SetRakePercentage(RakePayload),
@@ -55,26 +65,39 @@ pub enum ProposalAction {
 
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
+/// Enum proposal status.
 pub enum ProposalStatus {
+    /// Pending.
     Pending,
+    /// Active.
     Active,
+    /// Defeated.
     Defeated,
+    /// Succeeded.
     Succeeded,
+    /// Queued.
     Queued,
+    /// Executed.
     Executed,
+    /// Cancelled.
     Cancelled,
 }
 
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
+/// Enum vote type.
 pub enum VoteType {
+    /// Against.
     Against = 0,
+    /// For.
     For = 1,
+    /// Abstain.
     Abstain = 2,
 }
 
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
+/// Struct governance config.
 pub struct GovernanceConfig {
     pub proposal_threshold: i128,     // Min staked tokens to submit proposal
     pub voting_delay_ledgers: u32,   // Delay before voting starts
@@ -86,6 +109,7 @@ pub struct GovernanceConfig {
 
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
+/// Struct proposal.
 pub struct Proposal {
     pub id: u32,
     pub proposer: Address,
@@ -103,6 +127,7 @@ pub struct Proposal {
 
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
+/// Struct active protocol params.
 pub struct ActiveProtocolParams {
     pub default_rake_bps: u32,
     pub max_rake_bps: u32,
@@ -119,40 +144,67 @@ pub struct ActiveProtocolParams {
 
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
+/// Enum data key.
 pub enum DataKey {
+    /// Admin.
     Admin,
+    /// Governance token.
     GovernanceToken,
+    /// Config.
     Config,
+    /// Next proposal id.
     NextProposalId,
+    /// Total staked.
     TotalStaked,
+    /// Staked balance.
     StakedBalance(Address),
+    /// Proposal.
     Proposal(u32),
+    /// Has voted.
     HasVoted(u32, Address),
+    /// Active params.
     ActiveParams,
 }
 
 #[contracterror]
 #[derive(Copy, Clone, Debug, Eq, PartialEq, PartialOrd, Ord)]
 #[repr(u32)]
+/// Enum governance error.
 pub enum GovernanceError {
+    /// Not initialized.
     NotInitialized = 1,
+    /// Already initialized.
     AlreadyInitialized = 2,
+    /// Unauthorized.
     Unauthorized = 3,
+    /// Insufficient voting power.
     InsufficientVotingPower = 4,
+    /// Proposal not found.
     ProposalNotFound = 5,
+    /// Proposal not active.
     ProposalNotActive = 6,
+    /// Already voted.
     AlreadyVoted = 7,
+    /// Voting not ended.
     VotingNotEnded = 8,
+    /// Quorum not met.
     QuorumNotMet = 9,
+    /// Proposal not passed.
     ProposalNotPassed = 10,
+    /// Timelock not elapsed.
     TimelockNotElapsed = 11,
+    /// Proposal already executed.
     ProposalAlreadyExecuted = 12,
+    /// Invalid status.
     InvalidStatus = 13,
+    /// Invalid config.
     InvalidConfig = 14,
+    /// Invalid amount.
     InvalidAmount = 15,
 }
 
 #[contract]
+/// Struct protocol governance contract.
 pub struct ProtocolGovernanceContract;
 
 #[contractimpl]

@@ -21,6 +21,9 @@
 # Reusable card-game library crate used by contracts and circuits.
 /stellar-zk-cards/ @HitEmPoka
 
+# Vendored third-party crates (e.g. UltraHonk verifier).
+/vendor/ @HitEmPoka
+
 # MPC coordinator service (Axum) — session orchestration, admin routes.
 /services/coordinator/ @HitEmPoka @pakkie-pp2
 

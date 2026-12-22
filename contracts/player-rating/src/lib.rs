@@ -20,11 +20,15 @@ const DEFAULT_MIN_HANDS: u32 = 10;
 /// Maximum leaderboard page size.
 const MAX_LEADERBOARD_LIMIT: u32 = 50;
 
+/// Initial reputation constant.
 pub const INITIAL_REPUTATION: u32 = 500;
+/// Max reputation constant.
 pub const MAX_REPUTATION: u32 = 1000;
+/// Min reputation constant.
 pub const MIN_REPUTATION: u32 = 0;
 
 #[contract]
+/// Struct player rating contract.
 pub struct PlayerRatingContract;
 
 #[cfg(test)]
@@ -32,6 +36,7 @@ mod stake_weight_test;
 
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
+/// Struct player rating.
 pub struct PlayerRating {
     pub address: Address,
     /// Current ELO rating (integer, starts at 1500).
@@ -64,6 +69,7 @@ pub struct PlayerReputation {
 
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
+/// Struct rating config.
 pub struct RatingConfig {
     pub min_hands: u32,
     pub k_factor: u32,
@@ -72,15 +78,21 @@ pub struct RatingConfig {
 
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
+/// Enum data key.
 pub enum DataKey {
+    /// Admin.
     Admin,
+    /// Config.
     Config,
+    /// Player.
     Player(Address),
     /// Sorted leaderboard addresses (eligible players only), highest rating first.
     Leaderboard,
     /// Addresses authorized to call `record_hand` (e.g. poker-table / coordinator).
     Recorder(Address),
+    /// Paused.
     Paused,
+    /// Reputation.
     Reputation(Address),
     /// Cumulative stake a player has put into rated hands (#917).
     StakeTotal(Address),
@@ -89,25 +101,37 @@ pub enum DataKey {
 #[contracterror]
 #[derive(Copy, Clone, Debug, Eq, PartialEq, PartialOrd, Ord)]
 #[repr(u32)]
+/// Enum rating error.
 pub enum RatingError {
+    /// Already initialized.
     AlreadyInitialized = 1,
+    /// Not initialized.
     NotInitialized = 2,
+    /// Unauthorized.
     Unauthorized = 3,
+    /// Paused.
     Paused = 4,
+    /// Empty results.
     EmptyResults = 5,
+    /// Invalid config.
     InvalidConfig = 6,
+    /// Player not found.
     PlayerNotFound = 7,
+    /// Limit too large.
     LimitTooLarge = 8,
+    /// Not opted in.
     NotOptedIn = 9,
 }
 
 #[contractevent]
+/// Struct reputation opt in toggled.
 pub struct ReputationOptInToggled {
     pub player: Address,
     pub opted_in: bool,
 }
 
 #[contractevent]
+/// Struct reputation updated.
 pub struct ReputationUpdated {
     pub player: Address,
     pub new_score: u32,

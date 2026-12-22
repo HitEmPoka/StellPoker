@@ -1,4 +1,8 @@
 #![no_std]
+//! Game Hub Soroban contract.
+//!
+//! Exposes the on-chain game hub API used by StellPoker.
+
 
 use soroban_sdk::{
     contract, contracterror, contractevent, contractimpl, contracttype, Address, Env, String,
@@ -12,6 +16,7 @@ pub struct MockGameHub;
 
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
+/// Struct game info.
 pub struct GameInfo {
     pub game_id: Address,
     pub name: String,
@@ -23,6 +28,7 @@ pub struct GameInfo {
 
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
+/// Struct player profile.
 pub struct PlayerProfile {
     pub player: Address,
     pub studio_id: String,
@@ -35,6 +41,7 @@ pub struct PlayerProfile {
 
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
+/// Struct game session.
 pub struct GameSession {
     pub session_id: u32,
     pub game_id: Address,
@@ -49,6 +56,7 @@ pub struct GameSession {
 
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
+/// Struct cross promo record.
 pub struct CrossPromoRecord {
     pub player: Address,
     pub source_game: Address,
@@ -60,45 +68,67 @@ pub struct CrossPromoRecord {
 
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
+/// Enum data key.
 pub enum DataKey {
+    /// Admin.
     Admin,
+    /// Game.
     Game(Address),
+    /// Game list.
     GameList,
+    /// Player.
     Player(Address),
+    /// Session.
     Session(u32),
+    /// Cross promo.
     CrossPromo(Address, Address), // (player, target_game)
 }
 
 #[contracterror]
 #[derive(Copy, Clone, Debug, Eq, PartialEq, PartialOrd, Ord)]
 #[repr(u32)]
+/// Enum game hub error.
 pub enum GameHubError {
+    /// Not initialized.
     NotInitialized = 1,
+    /// Already initialized.
     AlreadyInitialized = 2,
+    /// Unauthorized.
     Unauthorized = 3,
+    /// Game not found.
     GameNotFound = 4,
+    /// Game inactive.
     GameInactive = 5,
+    /// Session not found.
     SessionNotFound = 6,
+    /// Session already active.
     SessionAlreadyActive = 7,
+    /// Session already ended.
     SessionAlreadyEnded = 8,
+    /// Promo already claimed.
     PromoAlreadyClaimed = 9,
+    /// Promo not found.
     PromoNotFound = 10,
+    /// Invalid points.
     InvalidPoints = 11,
 }
 
 #[contractevent]
+/// Struct game registered.
 pub struct GameRegistered {
     pub game_id: Address,
     pub author: Address,
 }
 
 #[contractevent]
+/// Struct player linked.
 pub struct PlayerLinked {
     pub player: Address,
     pub studio_id: String,
 }
 
 #[contractevent]
+/// Struct game started.
 pub struct GameStarted {
     pub session_id: u32,
     pub game_id: Address,
@@ -109,12 +139,14 @@ pub struct GameStarted {
 }
 
 #[contractevent]
+/// Struct game ended.
 pub struct GameEnded {
     pub session_id: u32,
     pub player1_won: bool,
 }
 
 #[contractevent]
+/// Struct cross promo awarded.
 pub struct CrossPromoAwarded {
     pub player: Address,
     pub source_game: Address,

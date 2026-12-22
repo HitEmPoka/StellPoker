@@ -1,8 +1,5 @@
 [workspace]
 resolver = "2"
-
-[workspace.package]
-rust-version = "1.93.0"
 members = [
     "contracts/poker-table",
     "contracts/zk-verifier",
@@ -26,6 +23,9 @@ members = [
     "circuits/test-vectors",
     "xtask",
 ]
+
+[workspace.package]
+rust-version = "1.93.0"
 
 [workspace.dependencies]
 soroban-sdk = { git = "https://github.com/stellar/rs-soroban-sdk.git", rev = "acffbbd45be6a0a551146eebfc268d6f95078246" }
