@@ -1,38 +1,33 @@
-# gitleaks configuration for StellPoker
-# Custom rules tuned for this Rust/Next.js project
+# gitleaks v8 configuration for StellPoker (Issue #966).
+# Extends the upstream default rules with the secrets this project holds:
+# Stellar secret seeds (committee, treasury, operator keys) and database
+# URLs with inline passwords. Do not allowlist whole files: a real key pasted
+# into an example file is exactly the leak this is meant to catch.
 
-version = 1
-mode = "live"
+title = "StellPoker gitleaks config"
 
-[commit]
-  # Check only staged changes on commit
-  only_staged = true
+[extend]
+useDefault = true
 
-[providers.detect]
-  # Enable default detectors
-  default = true
+[[rules]]
+id = "stellar-secret-seed"
+description = "Stellar secret seed (committee, treasury or operator key)"
+regex = '''\bS[A-D][A-Z2-7]{54}\b'''
+tags = ["key", "stellar"]
 
-  # Disable overly noisy rules for this codebase
-  [providers.detect.disable]
-    # These are typically found in test fixtures, not real secrets
-    aws = ""
-    azure = ""
-    gcp = ""
-    docker-cred = ""
-    ssh-private-key = ""
-    generic-api-key = ""
+[[rules]]
+id = "database-url-password"
+description = "Database URL with an inline password"
+regex = '''(?i)\b(?:postgres(?:ql)?|mysql|mariadb|redis|rediss|mongodb(?:\+srv)?)://[^\s:/@'"]+:([^\s@'"]{3,})@'''
+secretGroup = 1
+keywords = ["postgres", "mysql", "mariadb", "redis", "mongodb"]
+tags = ["database", "password"]
 
-[analyzer]
-  # Custom rules or disabled analyzers
-  # Disable the generic regex analyzer for some patterns that cause false positives
-  [analyzer.disable]
-    rsa-private-key = ""
-    ec-private-key = ""
+# Placeholder passwords used in examples, docs and local docker-compose.
+[[rules.allowlists]]
+regexTarget = "secret"
+regexes = ['''^(?i:password|passwd|pass|change[_-]?me|secret|example|postgres|coordinator|test|dev|local|\$\{[A-Z0-9_]+\}|\$[A-Z0-9_]+|<[^>]+>|x+|\*+)$''']
 
-[events.push]
-  # For push events, check all branches
-  only_staged = false
-
-[logging]
-  # Log level
-  mode = "verbose"
+[[allowlists]]
+description = "Build output and vendored code"
+paths = ['''(^|/)target/''', '''(^|/)node_modules/''', '''^vendor/''']

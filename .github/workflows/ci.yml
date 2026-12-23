@@ -36,14 +36,28 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Install gitleaks
         run: brew install gitleaks
 
-      - name: Run gitleaks secret scanning
+      # Issue #966: `protect --staged` scanned nothing on a fresh checkout.
+      # Scan the commits this PR or push adds instead.
+      - name: Run secret scanning
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
         run: |
-          gitleaks protect --config .gitleaks.toml --staged
-        working-directory: .
+          if [ "$EVENT" = "pull_request" ]; then
+            range="$PR_BASE..HEAD"
+          elif [ -n "$PUSH_BEFORE" ] && [ "$PUSH_BEFORE" != "0000000000000000000000000000000000000000" ]; then
+            range="$PUSH_BEFORE..HEAD"
+          else
+            range="HEAD~1..HEAD"
+          fi
+          scripts/check-secrets.sh "$range"
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable

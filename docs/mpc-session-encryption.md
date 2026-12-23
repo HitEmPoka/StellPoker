@@ -40,3 +40,12 @@ let encryption_key = &keys.encryption_key;
 
 // End session
 manager.cleanup_session(session_id);
+```
+
+## Transport authentication
+
+Session keys protect message contents. The connection itself is mutually
+authenticated: nodes accept only coordinator client certificates from the
+internal CA, and the coordinator accepts only node certificates whose
+`stellpoker://node/<id>` identity is in the committee registry. Setup,
+revocation and rotation: [internal-tls-rotation.md](internal-tls-rotation.md).

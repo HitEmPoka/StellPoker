@@ -31,6 +31,7 @@ All joined with `_`, all lowercase, ASCII only, must match
 - `coordinator_requests_total`
 - `coordinator_request_latency_seconds`
 - `coordinator_process_memory_bytes`
+- `coordinator_request_outcomes_total` (labels `phase`, `outcome`)
 - `mpc_node_active_sessions`
 - `mpc_node_proofs_generated_total`
 - `mpc_node_cert_expiry_days`

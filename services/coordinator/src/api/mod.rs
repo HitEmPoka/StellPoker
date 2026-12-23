@@ -30,6 +30,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use uuid::Uuid;
 
+use crate::request_cancel::{self, client_closed, Disconnect};
 use crate::{
     anti_dumping, circuit_pins, feature_flags, mpc, mpc_validation, rate_limit, session_cache,
     session_gc, session_recovery, soroban, try_admit_mpc_session, AppState, PrometheusMetrics,
@@ -163,6 +164,8 @@ pub struct SessionGuard {
     node_endpoints: Vec<String>,
     started_at: std::time::Instant,
     successful: bool,
+    /// Issue #965: the client disconnected before the commit point.
+    cancelled: bool,
     /// Issue #604: which handler opened this session (deal/reveal/showdown),
     /// so phase duration can be broken out in Grafana.
     phase: String,
@@ -182,12 +185,18 @@ impl SessionGuard {
             node_endpoints: node_endpoints.to_vec(),
             started_at: std::time::Instant::now(),
             successful: false,
+            cancelled: false,
             phase: phase.into(),
         }
     }
 
     pub fn mark_success(&mut self) {
         self.successful = true;
+    }
+
+    /// A client disconnect is not a node error; keep it out of the error count.
+    pub fn mark_cancelled(&mut self) {
+        self.cancelled = true;
     }
 }
 
@@ -208,7 +217,7 @@ impl Drop for SessionGuard {
             .observe(duration);
         if self.successful {
             self.metrics.mpc_session_success_total.inc();
-        } else {
+        } else if !self.cancelled {
             self.metrics.mpc_session_errors_total.inc();
         }
     }
@@ -636,6 +645,19 @@ pub async fn request_deal(
     headers: HeaderMap,
     Json(req): Json<DealRequest>,
 ) -> Result<Json<DealResponse>, StatusCode> {
+    request_cancel::run_detached("deal", move |disconnect| {
+        request_deal_inner(state, table_id, headers, req, disconnect)
+    })
+    .await
+}
+
+async fn request_deal_inner(
+    state: AppState,
+    table_id: u32,
+    headers: HeaderMap,
+    req: DealRequest,
+    mut disconnect: Disconnect,
+) -> Result<Json<DealResponse>, StatusCode> {
     validate_table_id(table_id)?;
     enforce_rate_limit(&state, &headers, table_id, "request_deal").await?;
     rate_limit::check_table_session_cap(&state.mpc_sessions, table_id).await?;
@@ -710,18 +732,20 @@ pub async fn request_deal(
     );
     let _deal_span_guard = deal_span.enter();
 
-    let prepared_deal = mpc::prepare_deal_from_nodes(
-        &state.mpc_client,
-        &node_endpoints,
-        &state.mpc_config.circuit_dir,
-        table_id,
-        &players,
-    )
-    .await
-    .map_err(|e| {
-        tracing::error!("Deal preparation failed: {}", e);
-        StatusCode::BAD_GATEWAY
-    })?;
+    let prepared_deal = disconnect
+        .until(mpc::prepare_deal_from_nodes(
+            &state.mpc_client,
+            &node_endpoints,
+            &state.mpc_config.circuit_dir,
+            table_id,
+            &players,
+        ))
+        .await
+        .map_err(|_| client_closed())?
+        .map_err(|e| {
+            tracing::error!("Deal preparation failed: {}", e);
+            StatusCode::BAD_GATEWAY
+        })?;
 
     let proof_session_id = format!("table-{}-deal-{}", table_id, Uuid::new_v4());
     // Issue #12: enforce single-use — reject if this session ID was already consumed.
@@ -747,22 +771,28 @@ pub async fn request_deal(
     let deal_circuit = parameterised_circuit_name(&req.circuit_name, players.len());
     deal_span.record("circuit", deal_circuit.as_str());
     deal_span.record("proof_session_id", proof_session_id.as_str());
-    let deal_proof = match mpc::generate_proof_from_share_sets(
-        &state.mpc_client,
-        table_id,
-        &prepared_deal.share_set_ids,
-        &proof_session_id,
-        &deal_circuit,
-        &state.mpc_config.circuit_dir,
-        &node_endpoints,
-    )
-    .await
+    let deal_proof = match disconnect
+        .until(mpc::generate_proof_from_share_sets(
+            &state.mpc_client,
+            table_id,
+            &prepared_deal.share_set_ids,
+            &proof_session_id,
+            &deal_circuit,
+            &state.mpc_config.circuit_dir,
+            &node_endpoints,
+        ))
+        .await
     {
-        Ok(proof) => {
+        // Issue #965: client gone before the commit point; stop here.
+        Err(_) => {
+            _guard.mark_cancelled();
+            return Err(client_closed());
+        }
+        Ok(Ok(proof)) => {
             _guard.mark_success();
             proof
         }
-        Err(e) => {
+        Ok(Err(e)) => {
             tracing::error!("Deal proof generation failed: {}", e);
             // Issue #96: a committee node that went down mid-session can't be
             // recovered by retrying this same session (REP3 needs all 3
@@ -907,6 +937,19 @@ pub async fn request_reveal(
     Path((table_id, phase)): Path<(u32, String)>,
     headers: HeaderMap,
 ) -> Result<Json<RevealResponse>, StatusCode> {
+    request_cancel::run_detached("reveal", move |disconnect| {
+        request_reveal_inner(state, table_id, phase, headers, disconnect)
+    })
+    .await
+}
+
+async fn request_reveal_inner(
+    state: AppState,
+    table_id: u32,
+    phase: String,
+    headers: HeaderMap,
+    mut disconnect: Disconnect,
+) -> Result<Json<RevealResponse>, StatusCode> {
     validate_table_id(table_id)?;
     validate_reveal_phase(&phase)?;
 
@@ -1006,20 +1049,22 @@ pub async fn request_reveal(
     );
     let _reveal_span_guard = reveal_span.enter();
 
-    let prepared_reveal = mpc::prepare_reveal_from_nodes(
-        &state.mpc_client,
-        &node_endpoints,
-        &state.mpc_config.circuit_dir,
-        table_id,
-        &phase,
-        &session.dealt_indices,
-        &session.deck_root,
-    )
-    .await
-    .map_err(|e| {
-        tracing::error!("Reveal preparation failed: {}", e);
-        StatusCode::BAD_GATEWAY
-    })?;
+    let prepared_reveal = disconnect
+        .until(mpc::prepare_reveal_from_nodes(
+            &state.mpc_client,
+            &node_endpoints,
+            &state.mpc_config.circuit_dir,
+            table_id,
+            &phase,
+            &session.dealt_indices,
+            &session.deck_root,
+        ))
+        .await
+        .map_err(|_| client_closed())?
+        .map_err(|e| {
+            tracing::error!("Reveal preparation failed: {}", e);
+            StatusCode::BAD_GATEWAY
+        })?;
 
     let proof_session_id = next_proof_session_id(session, &format!("reveal-{}", phase));
     // Issue #12: enforce single-use — reject if this session ID was already consumed.
@@ -1043,22 +1088,28 @@ pub async fn request_reveal(
         &node_endpoints,
         "reveal",
     );
-    let reveal_proof = match mpc::generate_proof_from_share_sets(
-        &state.mpc_client,
-        table_id,
-        &prepared_reveal.share_set_ids,
-        &proof_session_id,
-        "reveal_board_valid",
-        &state.mpc_config.circuit_dir,
-        &node_endpoints,
-    )
-    .await
+    let reveal_proof = match disconnect
+        .until(mpc::generate_proof_from_share_sets(
+            &state.mpc_client,
+            table_id,
+            &prepared_reveal.share_set_ids,
+            &proof_session_id,
+            "reveal_board_valid",
+            &state.mpc_config.circuit_dir,
+            &node_endpoints,
+        ))
+        .await
     {
-        Ok(proof) => {
+        // Issue #965: client gone before the commit point; stop here.
+        Err(_) => {
+            _guard.mark_cancelled();
+            return Err(client_closed());
+        }
+        Ok(Ok(proof)) => {
             _guard.mark_success();
             proof
         }
-        Err(e) => {
+        Ok(Err(e)) => {
             tracing::error!("Reveal proof generation failed: {}", e);
             // Issue #96: see the deal-proof call site above. Issue #235:
             // attempt recovery before signalling the caller to retry.
@@ -1174,6 +1225,18 @@ pub async fn request_showdown(
     Path(table_id): Path<u32>,
     headers: HeaderMap,
 ) -> Result<Json<ShowdownResponse>, StatusCode> {
+    request_cancel::run_detached("showdown", move |disconnect| {
+        request_showdown_inner(state, table_id, headers, disconnect)
+    })
+    .await
+}
+
+async fn request_showdown_inner(
+    state: AppState,
+    table_id: u32,
+    headers: HeaderMap,
+    mut disconnect: Disconnect,
+) -> Result<Json<ShowdownResponse>, StatusCode> {
     validate_table_id(table_id)?;
 
     enforce_rate_limit(&state, &headers, table_id, "request_showdown").await?;
@@ -1255,21 +1318,23 @@ pub async fn request_showdown(
     );
     let _showdown_span_guard = showdown_span.enter();
 
-    let prepared_showdown = mpc::prepare_showdown_from_nodes(
-        &state.mpc_client,
-        &node_endpoints,
-        &state.mpc_config.circuit_dir,
-        table_id,
-        &showdown_board_indices,
-        session.player_order.len() as u32,
-        &session.hand_commitments,
-        &session.deck_root,
-    )
-    .await
-    .map_err(|e| {
-        tracing::error!("Showdown preparation failed: {}", e);
-        StatusCode::BAD_GATEWAY
-    })?;
+    let prepared_showdown = disconnect
+        .until(mpc::prepare_showdown_from_nodes(
+            &state.mpc_client,
+            &node_endpoints,
+            &state.mpc_config.circuit_dir,
+            table_id,
+            &showdown_board_indices,
+            session.player_order.len() as u32,
+            &session.hand_commitments,
+            &session.deck_root,
+        ))
+        .await
+        .map_err(|_| client_closed())?
+        .map_err(|e| {
+            tracing::error!("Showdown preparation failed: {}", e);
+            StatusCode::BAD_GATEWAY
+        })?;
 
     let proof_session_id = next_proof_session_id(session, "showdown");
     // Issue #12: enforce single-use — reject if this session ID was already consumed.
@@ -1295,22 +1360,28 @@ pub async fn request_showdown(
         &node_endpoints,
         "showdown",
     );
-    let showdown_proof = match mpc::generate_proof_from_share_sets(
-        &state.mpc_client,
-        table_id,
-        &prepared_showdown.share_set_ids,
-        &proof_session_id,
-        &showdown_circuit,
-        &state.mpc_config.circuit_dir,
-        &node_endpoints,
-    )
-    .await
+    let showdown_proof = match disconnect
+        .until(mpc::generate_proof_from_share_sets(
+            &state.mpc_client,
+            table_id,
+            &prepared_showdown.share_set_ids,
+            &proof_session_id,
+            &showdown_circuit,
+            &state.mpc_config.circuit_dir,
+            &node_endpoints,
+        ))
+        .await
     {
-        Ok(proof) => {
+        // Issue #965: client gone before the commit point; stop here.
+        Err(_) => {
+            _guard.mark_cancelled();
+            return Err(client_closed());
+        }
+        Ok(Ok(proof)) => {
             _guard.mark_success();
             proof
         }
-        Err(e) => {
+        Ok(Err(e)) => {
             tracing::error!("Showdown proof generation failed: {}", e);
             // Issue #96: see the deal-proof call site above. Issue #235:
             // attempt recovery before signalling the caller to retry.

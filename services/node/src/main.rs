@@ -12,17 +12,13 @@
 //!
 //! co-noir handles peer-to-peer MPC communication internally via TCP (ports 10000-10002).
 //!
-//! ## TLS and coordinator certificate pinning
+//! ## TLS and coordinator authentication
 //!
 //! When TLS environment variables are set (`TLS_SERVER_CERT_PATH` / `TLS_SERVER_KEY_PATH`
-//! or the `_B64` variants), the node serves HTTPS instead of plain HTTP.
-//!
-//! Optionally, the coordinator's identity can be pinned via:
-//! - `COORDINATOR_TLS_PIN_PUBKEY_HASH` – SHA-256 hex of the coordinator's SPKI
-//! - `COORDINATOR_TLS_PIN_CERT_PATH` / `COORDINATOR_TLS_PIN_CERT_B64` – full cert pin
-//!
-//! When a pin is set, the node demands mutual TLS (mTLS) and rejects any
-//! connection whose client certificate does not match the pin.
+//! or the `_B64` variants), the node serves HTTPS instead of plain HTTP and
+//! requires the coordinator to present a client certificate, verified against
+//! `MPC_CLIENT_CA_PATH` (plus CRLs) or a `COORDINATOR_TLS_PIN_*` pin.
+//! Certificates are re-read every `TLS_RELOAD_INTERVAL_SECS`. See `tls.rs`.
 
 mod config_validation;
 mod crypto;
@@ -44,9 +40,9 @@ mod limits;
 mod metrics;
 mod pool;
 mod private_table;
+mod profiling;
 mod proof_cache;
 mod redact;
-mod profiling;
 mod session;
 mod tls;
 mod trace_context;
@@ -259,30 +255,7 @@ async fn main() {
         });
     }
 
-    // ── Certificate expiry metric ─────────────────────────────────────────────
-    {
-        let metrics = state.metrics.clone();
-        tokio::spawn(async move {
-            loop {
-                let expiry = std::env::var("MPC_NODE_CERT_EXPIRY_TIMESTAMP")
-                    .ok()
-                    .and_then(|ts| ts.parse::<i64>().ok())
-                    .map(|ts| {
-                        let now = std::time::SystemTime::now()
-                            .duration_since(std::time::UNIX_EPOCH)
-                            .unwrap_or_default()
-                            .as_secs() as i64;
-                        (ts - now) as f64 / 86400.0
-                    })
-                    .unwrap_or(365.0);
-                metrics
-                    .cert_expiry_days
-                    .with_label_values(&["server"])
-                    .set(expiry);
-                tokio::time::sleep(tokio::time::Duration::from_secs(3600)).await;
-            }
-        });
-    }
+    let tls_metrics = state.metrics.clone();
 
     let app = Router::new()
         .route("/health", get(api::get_health))
@@ -330,23 +303,35 @@ async fn main() {
 
         // ── TLS / mTLS ────────────────────────────────────────────────────────
         Some(cfg) => {
-            let pin_mode = if cfg.pinned_spki_hash.is_some() {
-                "mTLS with SPKI hash pin"
-            } else if cfg.pinned_cert_der.is_some() {
-                "mTLS with full cert pin"
-            } else {
-                "TLS (no coordinator pin)"
-            };
-            tracing::info!("Listening on {} ({}) ", addr, pin_mode);
+            tracing::info!("Listening on {} ({})", addr, cfg.client_auth_mode());
 
-            let server_config = match tls::build_server_config(cfg) {
-                Ok(c) => c,
+            let mut reloader = match tls::TlsReloader::new(&cfg) {
+                Ok(r) => r,
                 Err(e) => {
                     tracing::error!("Failed to build TLS server config: {}", e);
                     std::process::exit(1);
                 }
             };
-            let acceptor = tokio_rustls::TlsAcceptor::from(server_config);
+            let acceptor = reloader.acceptor();
+            record_cert_expiry(&tls_metrics, &cfg);
+
+            // Issue #968: pick up renewed certificates without a restart.
+            let interval = tls::reload_interval_from_env();
+            tokio::spawn(async move {
+                loop {
+                    tokio::time::sleep(interval).await;
+                    match reloader.reload_with(&|k| std::env::var(k).ok()) {
+                        Ok(Some(cfg)) => {
+                            tracing::info!("TLS certificates reloaded");
+                            record_cert_expiry(&tls_metrics, &cfg);
+                        }
+                        Ok(None) => {}
+                        Err(e) => {
+                            tracing::warn!("TLS reload failed, keeping current certificates: {}", e)
+                        }
+                    }
+                }
+            });
 
             let tcp_listener = tokio::net::TcpListener::bind(&addr).await.unwrap();
             serve_tls(tcp_listener, acceptor, app).await;
@@ -354,15 +339,20 @@ async fn main() {
     }
 }
 
+fn record_cert_expiry(metrics: &metrics::NodeMetrics, cfg: &tls::NodeTlsConfig) {
+    if let Some(days) = cfg.server_cert_days_left() {
+        metrics
+            .cert_expiry_days
+            .with_label_values(&["server"])
+            .set(days);
+    }
+}
+
 /// Accept TLS connections in a loop and hand them to hyper-util for HTTP serving.
 ///
 /// Each accepted TLS stream is served in its own `tokio::spawn`'d task so that
 /// a slow or stalled client does not block other connections.
-async fn serve_tls(
-    listener: tokio::net::TcpListener,
-    acceptor: tokio_rustls::TlsAcceptor,
-    app: Router,
-) {
+async fn serve_tls(listener: tokio::net::TcpListener, acceptor: tls::SharedAcceptor, app: Router) {
     use hyper_util::{
         rt::{TokioExecutor, TokioIo},
         server::conn::auto::Builder,
@@ -378,7 +368,7 @@ async fn serve_tls(
             }
         };
 
-        let acceptor = acceptor.clone();
+        let acceptor = tls::current_acceptor(&acceptor);
         // Clone the Axum Router (it is cheap — backed by Arc).
         let svc = app.clone();
 

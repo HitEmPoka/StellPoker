@@ -176,10 +176,30 @@ Real-money table joins can be gated on wallet age verification (`services/coordi
 
 ---
 
-## Quick Reference: Key Env Variables
+## Secrets
+
+Secret values (committee key, treasury signer, database password) are not
+set in plaintext env files on hosts. They live in SOPS-encrypted
+`secrets/<env>.enc.yaml` and are decrypted at deploy time; see
+[secrets-management.md](secrets-management.md).
+
+## Internal TLS
+
+Coordinator → MPC node traffic uses mutual TLS with short-lived certificates
+from a private CA, reloaded without restarts. See
+[internal-tls-rotation.md](internal-tls-rotation.md).
+
+| Knob | Env variable | Default | Notes |
+|---|---|---|---|
+| Node client CA | `MPC_CLIENT_CA_PATH` | unset | Required (or a `COORDINATOR_TLS_PIN_*` pin) whenever node TLS is on. |
+| Node CRLs | `MPC_CLIENT_CRL_PATHS` | unset | Comma-separated. |
+| Allowed coordinators | `MPC_ALLOWED_CLIENT_IDS` | any `stellpoker://coordinator/*` | Comma-separated URI SANs. |
+| Coordinator node CA | `MPC_NODE_CA_PATH` | unset | Enables committee identity checks on node certs. |
+| Reload interval | `TLS_RELOAD_INTERVAL_SECS` | `60` | Node and coordinator. |
+
 
 ```bash
-# Database
+# Database (production: from secrets/<env>.enc.yaml, never a plaintext .env)
 DATABASE_URL=postgres://coordinator:password@host:5432/coordinator
 
 # Stats cache

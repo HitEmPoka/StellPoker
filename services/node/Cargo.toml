@@ -19,7 +19,7 @@ ark-ff = "0.4"
 ark-bn254 = "0.4"
 hex = "0.4"
 reqwest = { version = "0.12", features = ["json"] }
-rustls = { version = "0.23", default-features = false, features = ["ring", "tls12"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 tokio-rustls = "0.26"
 rustls-pki-types = "1"
 hyper = { version = "1", features = ["server", "http1", "http2"] }
@@ -44,6 +44,9 @@ libc = "0.2"
 
 [dev-dependencies]
 criterion = "0.5"
+rcgen = "0.13"
+tempfile = "3"
+time = "0.3"
 
 [[bench]]
 name = "mpc_message_size"
