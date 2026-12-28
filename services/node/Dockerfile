@@ -1,5 +1,5 @@
 # rust:1.93.0
-FROM rust@sha256:bbde3ca426faeebab3eb58b8005d3d6da70607817a14bb92a55c94611d4d905f AS builder
+FROM rust@sha256:d8efef4176c256ac3b3a94cb964ce570e37906df5a818b4e8a0993a886b5932f AS builder
 WORKDIR /app
 COPY Cargo.toml Cargo.lock ./
 COPY contracts/ ./contracts/
@@ -13,11 +13,11 @@ RUN cargo build --release --locked -p mpc-node
 
 # Build co-noir from source
 # rust:1.93.0
-FROM rust@sha256:bbde3ca426faeebab3eb58b8005d3d6da70607817a14bb92a55c94611d4d905f AS conoir-builder
+FROM rust@sha256:d8efef4176c256ac3b3a94cb964ce570e37906df5a818b4e8a0993a886b5932f AS conoir-builder
 RUN cargo install --git https://github.com/TaceoLabs/co-snarks --branch main co-noir
 
 # debian:bookworm-slim
-FROM debian@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c
+FROM debian@sha256:db311a288aef4e4e0a3c2c1de9a948150774c7a16ac449fc117c899faff8902c
 RUN apt-get update && apt-get install -y ca-certificates curl && rm -rf /var/lib/apt/lists/* && \
     groupadd -r -g 1000 stellpoker && \
     useradd -r -u 1000 -g stellpoker -d /app -s /sbin/nologin stellpoker
